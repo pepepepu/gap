@@ -1,12 +1,14 @@
 import { create } from "zustand";
-import type {
-  Composition,
-  Format,
-  Order,
-  Orientation,
-  Position,
-  Separator,
-  Shape,
+import {
+  DEFAULT_PHOTO_VIEW,
+  type Composition,
+  type Format,
+  type Order,
+  type Orientation,
+  type PhotoView,
+  type Position,
+  type Separator,
+  type Shape,
 } from "../constants/composicao";
 import type { ImageSource } from "../render/desenho";
 import { theme } from "../styles/theme";
@@ -44,6 +46,7 @@ interface LacunaState extends Composition {
   setExportedArt: (exportedArt: string | null) => void;
   setNotice: (notice: string | null) => void;
   randomizePositions: () => void;
+  setPhotoView: (photoView: PhotoView) => void;
   setCutoutPosition: (index: number, position: Position) => void;
 }
 
@@ -67,6 +70,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   exportedArt: null,
   notice: null,
   cutoutPositions: createRandomPositions(),
+  photoView: DEFAULT_PHOTO_VIEW,
   setText: (text) => set({ text }),
   setFormat: (format) => set({ format }),
   setOrientation: (orientation) => set({ orientation }),
@@ -81,17 +85,19 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   invertColors: () =>
     set((state) => ({ bgColor: state.textColor, textColor: state.bgColor })),
   setImage: (image) =>
-    set(
-      image ?? {
+    set({
+      ...(image ?? {
         previewSource: null,
         imageFile: null,
         imageName: null,
         photoColors: [],
-      },
-    ),
+      }),
+      photoView: DEFAULT_PHOTO_VIEW,
+    }),
   setIsExporting: (status) => set({ isExporting: status }),
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),
+  setPhotoView: (photoView) => set({ photoView }),
   randomizePositions: () => set({ cutoutPositions: createRandomPositions() }),
   setCutoutPosition: (index, position) =>
     set((state) => ({
@@ -120,4 +126,5 @@ export const selectComposition = (state: LacunaState): Composition => ({
   bgColor: state.bgColor,
   textColor: state.textColor,
   cutoutPositions: state.cutoutPositions,
+  photoView: state.photoView,
 });

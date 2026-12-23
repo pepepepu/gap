@@ -2,6 +2,7 @@ import React from "react";
 import styled from "styled-components";
 import { PLACEHOLDER_TEXT } from "../../../constants/composicao";
 import { useCanvasDaArte } from "../../../hooks/useCanvasDaArte";
+import { IndicadorDeZoom } from "../IndicadorDeZoom";
 
 interface CanvasArteProps {
   margin: string;
@@ -15,9 +16,13 @@ const Stage = styled.div<{ $margin: string }>`
   justify-content: center;
 `;
 
+const Frame = styled.div`
+  position: relative;
+  flex-shrink: 0;
+`;
+
 const Canvas = styled.canvas<{ $isInteractive: boolean }>`
   display: block;
-  flex-shrink: 0;
   box-shadow: 0 10px 40px rgba(20, 20, 22, 0.14);
   touch-action: ${({ $isInteractive }) => ($isInteractive ? "none" : "auto")};
   user-select: none;
@@ -32,16 +37,19 @@ export const CanvasArte: React.FC<CanvasArteProps> = ({ margin }) => {
 
   return (
     <Stage ref={containerRef} $margin={margin}>
-      <Canvas
-        ref={canvasRef}
-        width={0}
-        height={0}
-        $isInteractive={isEnabled}
-        style={{ cursor }}
-        {...handlers}
-        role="img"
-        aria-label={`Prévia da arte: ${text.trim() || PLACEHOLDER_TEXT}`}
-      />
+      <Frame>
+        <Canvas
+          ref={canvasRef}
+          width={0}
+          height={0}
+          $isInteractive={isEnabled}
+          style={{ cursor }}
+          {...handlers}
+          role="img"
+          aria-label={`Prévia da arte: ${text.trim() || PLACEHOLDER_TEXT}`}
+        />
+        <IndicadorDeZoom />
+      </Frame>
     </Stage>
   );
 };

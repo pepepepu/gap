@@ -4,12 +4,8 @@ import {
   type Shape,
 } from "../constants/composicao";
 import { theme } from "../styles/theme";
-import {
-  getCoverArea,
-  getCutoutCenter,
-  type Area,
-  type Geometry,
-} from "./geometria";
+import { getPhotoArea } from "./foto";
+import { getCutoutCenter, type Area, type Geometry } from "./geometria";
 import { layoutText } from "./texto";
 
 export type ImageSource = HTMLImageElement | HTMLCanvasElement;
@@ -60,8 +56,15 @@ const drawTextSection = (
   geometry: Geometry,
   source: ImageSource | null,
 ) => {
-  const { bgColor, textColor, textSize, size, shape, cutoutPositions } =
-    composition;
+  const {
+    bgColor,
+    textColor,
+    textSize,
+    size,
+    shape,
+    cutoutPositions,
+    photoView,
+  } = composition;
   const { text: area, image: imageArea } = geometry;
 
   context.fillStyle = bgColor;
@@ -79,7 +82,7 @@ const drawTextSection = (
 
   layout.cutouts.forEach(({ index, x, y }) => {
     const position = cutoutPositions[index];
-    const cover = getCoverArea(source, {
+    const photo = getPhotoArea(photoView, source, {
       x: x + size / 2 - (position.x / 100) * imageArea.width,
       y: y + size / 2 - (position.y / 100) * imageArea.height,
       width: imageArea.width,
@@ -89,7 +92,7 @@ const drawTextSection = (
     context.save();
     traceShape(context, shape, x, y, size);
     context.clip();
-    context.drawImage(source, cover.x, cover.y, cover.width, cover.height);
+    context.drawImage(source, photo.x, photo.y, photo.width, photo.height);
     context.restore();
   });
 };
@@ -117,9 +120,10 @@ const drawImageSection = (
     return;
   }
 
-  const { bgColor, cutoutPositions, quantity, shape, size } = composition;
-  const cover = getCoverArea(source, area);
-  context.drawImage(source, cover.x, cover.y, cover.width, cover.height);
+  const { bgColor, cutoutPositions, photoView, quantity, shape, size } =
+    composition;
+  const photo = getPhotoArea(photoView, source, area);
+  context.drawImage(source, photo.x, photo.y, photo.width, photo.height);
 
   context.fillStyle = bgColor;
   cutoutPositions.slice(0, quantity).forEach((position) => {

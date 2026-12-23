@@ -77,8 +77,10 @@ export const useCanvasDaArte = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const geometryRef = useRef(getGeometry(format, orientation, order));
-  const { isEnabled, activeCutout, cursor, handlers } =
-    useGestosDoCanvas(geometryRef);
+  const { isEnabled, activeCutout, cursor, handlers } = useGestosDoCanvas(
+    canvasRef,
+    geometryRef,
+  );
 
   useLayoutEffect(() => {
     sceneRef.current = {

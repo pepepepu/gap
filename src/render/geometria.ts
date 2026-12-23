@@ -69,25 +69,6 @@ export const mixGeometry = (
   image: mixArea(from.image, to.image, progress),
 });
 
-export const getCoverArea = (
-  source: { width: number; height: number },
-  target: Area,
-): Area => {
-  const scale = Math.max(
-    target.width / source.width,
-    target.height / source.height,
-  );
-  const width = source.width * scale;
-  const height = source.height * scale;
-
-  return {
-    x: target.x + (target.width - width) / 2,
-    y: target.y + (target.height - height) / 2,
-    width,
-    height,
-  };
-};
-
 const clampPercentage = (value: number) => Math.min(100, Math.max(0, value));
 
 export const getCutoutCenter = (position: Position, area: Area): Point => ({

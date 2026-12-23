@@ -9,6 +9,12 @@ export interface Position {
   y: number;
 }
 
+export interface PhotoView {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
 export interface Dimensions {
   width: number;
   height: number;
@@ -27,9 +33,12 @@ export interface Composition {
   bgColor: string;
   textColor: string;
   cutoutPositions: Position[];
+  photoView: PhotoView;
 }
 
 export const PLACEHOLDER_TEXT = "preencha o espaço";
+export const DEFAULT_PHOTO_VIEW: PhotoView = { zoom: 1, x: 0.5, y: 0.5 };
+
 export const MAX_TEXT_LENGTH = 100;
 export const MAX_CUTOUTS = Math.floor(MAX_TEXT_LENGTH / 2);
 
