@@ -7,6 +7,7 @@ interface SelectionGroupProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   options: SelectionOption<T>[];
+  hideLabelsOnMobile?: boolean;
 }
 
 const OptionsContainer = styled.div`
@@ -14,6 +15,11 @@ const OptionsContainer = styled.div`
   gap: 8px;
   width: 100%;
   flex-wrap: wrap;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}px) {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
 `;
 
 const OptionButton = styled.button<{ $isSelected: boolean }>`
@@ -36,6 +42,13 @@ const OptionButton = styled.button<{ $isSelected: boolean }>`
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease;
 
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}px) {
+    min-width: 0;
+    height: 52px;
+    gap: 4px;
+    padding: 0;
+  }
+
   @media (hover: hover) {
     &:hover {
       background-color: ${({ theme, $isSelected }) =>
@@ -44,11 +57,22 @@ const OptionButton = styled.button<{ $isSelected: boolean }>`
   }
 `;
 
+const OptionLabel = styled.span<{ $hideOnMobile: boolean }>`
+  font-size: 0.75rem;
+  text-align: center;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}px) {
+    display: ${({ $hideOnMobile }) => ($hideOnMobile ? "none" : "inline")};
+    font-size: 0.7rem;
+  }
+`;
+
 const SelectionGroup = <T extends string>({
   label,
   value,
   onChange,
   options,
+  hideLabelsOnMobile = false,
 }: SelectionGroupProps<T>) => {
   return (
     <Box
@@ -67,6 +91,8 @@ const SelectionGroup = <T extends string>({
           <OptionButton
             key={opt.value}
             $isSelected={value === opt.value}
+            aria-label={opt.label}
+            title={opt.label}
             aria-pressed={value === opt.value}
             onClick={() => onChange(opt.value)}
             type="button"
@@ -82,9 +108,9 @@ const SelectionGroup = <T extends string>({
               </Text>
             )}
             {opt.icon && <Icone name={opt.icon} size="1.5rem" />}
-            <Text as="span" size="0.75rem" align="center">
+            <OptionLabel $hideOnMobile={hideLabelsOnMobile}>
               {opt.label}
-            </Text>
+            </OptionLabel>
           </OptionButton>
         ))}
       </OptionsContainer>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
+import { theme } from "../styles/theme";
 
-export function useMobile(breakpoint = 1000) {
+export function useMobile(breakpoint = theme.breakpoints.mobile) {
   const [isMobile, setIsMobile] = useState(window.innerWidth <= breakpoint);
 
   useEffect(() => {

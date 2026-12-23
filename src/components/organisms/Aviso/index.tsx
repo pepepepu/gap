@@ -5,7 +5,7 @@ import { Button, Icone, Text } from "../../atoms";
 
 const Container = styled.div`
   position: fixed;
-  top: 86px;
+  top: calc(76px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   width: min(420px, calc(100vw - 2rem));

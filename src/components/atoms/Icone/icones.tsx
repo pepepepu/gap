@@ -1,15 +1,12 @@
 import type { ReactNode } from "react";
 import {
   PiBoxArrowUpFill,
-  PiBracketsCurlyFill,
-  PiCaretLeft,
   PiCircle,
   PiColumns,
   PiDeviceMobile,
   PiExportFill,
   PiFrameCornersFill,
   PiImage,
-  PiLayoutFill,
   PiMinusBold,
   PiPaletteFill,
   PiPlusBold,
@@ -33,15 +30,12 @@ export type IconName =
   | "remover"
   | "embaralhar"
   | "exportar"
-  | "voltar"
   | "fechar"
   | "mais"
   | "menos"
   | "texto"
   | "cores"
   | "formato"
-  | "layout"
-  | "separador"
   | "recorte"
   | "quadrado"
   | "retrato"
@@ -61,15 +55,12 @@ export const ICONS: Record<IconName, ReactNode> = {
   remover: <PiTrashFill size={24} />,
   embaralhar: <PiShuffleBold size={24} />,
   exportar: <PiExportFill size={24} />,
-  voltar: <PiCaretLeft size={24} />,
   fechar: <PiXBold size={24} />,
   mais: <PiPlusBold size={24} />,
   menos: <PiMinusBold size={24} />,
   texto: <PiTextAaFill size={24} />,
   cores: <PiPaletteFill size={24} />,
   formato: <PiFrameCornersFill size={24} />,
-  layout: <PiLayoutFill size={24} />,
-  separador: <PiBracketsCurlyFill size={24} />,
   recorte: <PiScissorsFill size={24} />,
   quadrado: <PiSquare size={24} />,
   retrato: <PiDeviceMobile size={24} />,

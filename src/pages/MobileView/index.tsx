@@ -1,6 +1,7 @@
 import React from "react";
 import styled from "styled-components";
-import { Box, Button, Icone, Logo, Text } from "../../components";
+import { Button, Icone, Logo } from "../../components";
+import { useExportacao } from "../../hooks/useExportacao";
 import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
 import { ControlAreaMobile } from "./ControlAreaMobile";
 import { PreviewAreaMobile } from "./PreviewAreaMobile";
@@ -9,21 +10,44 @@ const Container = styled.div`
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  width: 100vw;
+  width: 100%;
   overflow: hidden;
   background-color: ${({ theme }) => theme.colors.background};
 `;
 
 const Header = styled.header`
-  height: 70px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 1.5rem;
-  background-color: ${({ theme }) => theme.colors.background};
+  gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right)) 8px
+    max(1rem, env(safe-area-inset-left));
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
   z-index: 10;
+`;
+
+const Actions = styled.div`
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+`;
+
+const FileName = styled.span`
+  display: none;
+
+  @media (min-width: 430px) {
+    display: block;
+    max-width: 14ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4;
+  }
+`;
+
+const HeaderButton = styled(Button)`
+  padding: 0 12px;
 `;
 
 export const MobileView: React.FC = () => {
@@ -35,11 +59,12 @@ export const MobileView: React.FC = () => {
     handleImageUpload,
     handleRemoveImage,
   } = useUploadDeImagem();
+  const { isExporting, handleExport } = useExportacao();
 
   return (
     <Container>
       <Header>
-        <Logo width="84px" />
+        <Logo width="76px" />
 
         <input
           type="file"
@@ -50,37 +75,41 @@ export const MobileView: React.FC = () => {
           onChange={handleImageUpload}
         />
 
-        {hasImage ? (
-          <Box display="flex" gap="8px" alignItems="center">
-            <Button onClick={openFilePicker} title="Trocar imagem">
-              <Icone name="imagem" />
-              <Text
-                as="span"
-                size="0.8rem"
-                style={{
-                  maxWidth: "80px",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  lineHeight: 1.4,
-                }}
+        <Actions>
+          {hasImage ? (
+            <>
+              <HeaderButton
+                aria-label={`Trocar imagem: ${imageName}`}
+                title="Trocar imagem"
+                onClick={openFilePicker}
               >
-                {imageName || "Imagem"}
-              </Text>
-            </Button>
-            <Button
-              isSquare
-              aria-label="Remover imagem"
-              onClick={handleRemoveImage}
-            >
-              <Icone name="remover" />
-            </Button>
-          </Box>
-        ) : (
-          <Button onClick={openFilePicker}>
-            <Icone name="enviar" />
-            Enviar imagem
-          </Button>
-        )}
+                <Icone name="imagem" />
+                <FileName>{imageName}</FileName>
+              </HeaderButton>
+              <Button
+                isSquare
+                aria-label="Remover imagem"
+                title="Remover imagem"
+                onClick={handleRemoveImage}
+              >
+                <Icone name="remover" />
+              </Button>
+            </>
+          ) : (
+            <HeaderButton aria-label="Enviar imagem" onClick={openFilePicker}>
+              <Icone name="enviar" />
+              Enviar
+            </HeaderButton>
+          )}
+          <HeaderButton
+            variant="primary"
+            onClick={handleExport}
+            disabled={isExporting}
+            aria-busy={isExporting}
+          >
+            {isExporting ? "Exportando" : "Exportar"}
+          </HeaderButton>
+        </Actions>
       </Header>
 
       <PreviewAreaMobile />

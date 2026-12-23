@@ -142,6 +142,7 @@ export const ControleSeparador: React.FC = () => {
       value={separator}
       onChange={setSeparator}
       options={SEPARATOR_OPTIONS}
+      hideLabelsOnMobile
     />
   );
 };

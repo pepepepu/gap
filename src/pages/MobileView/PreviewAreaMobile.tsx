@@ -4,6 +4,6 @@ import { PanelMobile } from "../../components/molecules/CanvasComponents";
 
 export const PreviewAreaMobile: React.FC = () => (
   <PanelMobile>
-    <CanvasArte margin="24px" />
+    <CanvasArte margin="16px" />
   </PanelMobile>
 );

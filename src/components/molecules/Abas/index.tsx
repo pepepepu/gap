@@ -1,0 +1,199 @@
+import React, { useId, useRef, useState } from "react";
+import styled, { keyframes } from "styled-components";
+import { useIndicadorDeRolagem } from "../../../hooks/useIndicadorDeRolagem";
+import { Icone, Text } from "../../atoms";
+import type { IconName } from "../../atoms/Icone/icones";
+
+export interface Aba {
+  id: string;
+  label: string;
+  icon: IconName;
+  content: React.ReactNode;
+}
+
+interface AbasProps {
+  label: string;
+  tabs: Aba[];
+  action?: React.ReactNode;
+}
+
+const fadeIn = keyframes`
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+`;
+
+const Panel = styled.div`
+  position: relative;
+  height: min(200px, 30dvh);
+`;
+
+const PanelScroll = styled.div`
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+`;
+
+const PanelContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem max(1rem, env(safe-area-inset-right)) 1rem
+    max(1rem, env(safe-area-inset-left));
+  animation: ${fadeIn} 0.15s ease;
+`;
+
+const ScrollHint = styled.div<{ $isVisible: boolean }>`
+  position: absolute;
+  inset: auto 0 0;
+  height: 32px;
+  background: linear-gradient(
+    to top,
+    ${({ theme }) => theme.colors.background},
+    transparent
+  );
+  opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+`;
+
+const Bar = styled.div`
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid ${({ theme }) => theme.colors.border};
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+`;
+
+const TabList = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+`;
+
+const Tab = styled.button<{ $isActive: boolean }>`
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background-color: ${({ theme, $isActive }) =>
+    $isActive ? theme.colors.surface : "transparent"};
+  box-shadow: inset 0 4px 0
+    ${({ theme, $isActive }) => ($isActive ? theme.colors.cyan : "transparent")};
+  color: ${({ theme, $isActive }) =>
+    $isActive ? theme.colors.ink : theme.colors.muted};
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+`;
+
+const Action = styled.div`
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  border-left: 1px solid ${({ theme }) => theme.colors.border};
+`;
+
+const PainelRolavel: React.FC<React.PropsWithChildren> = ({ children }) => {
+  const { scrollRef, contentRef, hasMore } = useIndicadorDeRolagem();
+
+  return (
+    <>
+      <PanelScroll ref={scrollRef}>
+        <PanelContent ref={contentRef}>{children}</PanelContent>
+      </PanelScroll>
+      <ScrollHint $isVisible={hasMore} />
+    </>
+  );
+};
+
+const Abas: React.FC<AbasProps> = ({ label, tabs, action }) => {
+  const id = useId();
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const [activeId, setActiveId] = useState(tabs[0].id);
+  const activeTab = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
+
+  const selectTab = (index: number) => {
+    setActiveId(tabs[index].id);
+    const buttons =
+      tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    buttons?.[index].focus();
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent, index: number) => {
+    const targets: Record<string, number> = {
+      ArrowRight: (index + 1) % tabs.length,
+      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    const target = targets[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    selectTab(target);
+  };
+
+  return (
+    <>
+      <Panel
+        id={`${id}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${id}-${activeTab.id}`}
+      >
+        <PainelRolavel key={activeTab.id}>{activeTab.content}</PainelRolavel>
+      </Panel>
+      <Bar>
+        <TabList ref={tabListRef} role="tablist" aria-label={label}>
+          {tabs.map((tab, index) => {
+            const isActive = tab.id === activeTab.id;
+            return (
+              <Tab
+                key={tab.id}
+                id={`${id}-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`${id}-panel`}
+                tabIndex={isActive ? 0 : -1}
+                $isActive={isActive}
+                onClick={() => setActiveId(tab.id)}
+                onKeyDown={(event) => handleKeyDown(event, index)}
+              >
+                <Icone name={tab.icon} />
+                <Text as="span" size="0.7rem" weight={isActive ? "700" : "500"}>
+                  {tab.label}
+                </Text>
+              </Tab>
+            );
+          })}
+        </TabList>
+        {action && <Action>{action}</Action>}
+      </Bar>
+    </>
+  );
+};
+
+export default Abas;

@@ -14,6 +14,9 @@ export const theme = {
     magenta: "#EC008C",
     magentaDark: "#DD0083",
   },
+  breakpoints: {
+    mobile: 1000,
+  },
   fonts: {
     body: "'Google Sans Code', monospace",
   },
