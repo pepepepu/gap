@@ -1,58 +1,37 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import { useLacunaStore } from "../store/useLacunaStore";
-
-const getImageSectionDimensions = (format: string, orientation: string) => {
-  let w = 500,
-    h = 500;
-  if (format === "9:16") {
-    w = 360;
-    h = 640;
-  } else if (format === "16:9") {
-    w = 640;
-    h = 360;
-  }
-  if (orientation === "horizontal") return { w: w / 2, h };
-  return { w, h: h / 2 };
-};
-
-const getSeparatorChars = (sep: string) => {
-  if (sep === "()") return ["(", ")"];
-  if (sep === "[]") return ["[", "]"];
-  if (sep === "{}") return ["{", "}"];
-  if (sep === "**") return ["*", "*"];
-  return ["", ""];
-};
+import { useShallow } from "zustand/react/shallow";
+import { SEPARATOR_CHARS } from "../constants/composicao";
+import { selectVisibleQuantity, useLacunaStore } from "../store/useLacunaStore";
+import { getImageSectionDimensions, getWords } from "../utils/composicao";
 
 export const useCanvasDePrevia = () => {
-  const {
-    orientation,
-    order,
-    format,
-    text,
-    separator,
-    textSize,
-    bgColor,
-    textColor,
-    previewImage,
-    exportImage,
-    isExporting,
-    shape,
-    size,
-    quantity,
-    cutoutPositions,
-  } = useLacunaStore();
+  const composition = useLacunaStore(
+    useShallow((state) => ({
+      orientation: state.orientation,
+      order: state.order,
+      format: state.format,
+      text: state.text,
+      separator: state.separator,
+      textSize: state.textSize,
+      bgColor: state.bgColor,
+      textColor: state.textColor,
+      shape: state.shape,
+      size: state.size,
+      cutoutPositions: state.cutoutPositions,
+      activeImage: state.isExporting ? state.exportImage : state.previewImage,
+      actualQuantity: selectVisibleQuantity(state),
+    })),
+  );
+  const { orientation, order, format, separator, text } = composition;
 
   const textRef = useRef<HTMLDivElement>(null);
 
-  const activeImage = isExporting ? exportImage : previewImage;
-
-  const currentText = text.trim() === "" ? "preencha o espaço" : text;
-  const words = currentText.trim().split(/\s+/);
-
-  const { w: imgW, h: imgH } = getImageSectionDimensions(format, orientation);
-  const [prefix, suffix] = getSeparatorChars(separator);
-  const actualQuantity = Math.min(quantity, Math.max(0, words.length - 1));
+  const { width: imgW, height: imgH } = getImageSectionDimensions(
+    format,
+    orientation,
+  );
+  const [prefix, suffix] = SEPARATOR_CHARS[separator];
 
   useEffect(() => {
     if (textRef.current) {
@@ -65,23 +44,12 @@ export const useCanvasDePrevia = () => {
   }, [separator, format, orientation, order]);
 
   return {
-    orientation,
-    order,
-    format,
-    separator,
-    textSize,
-    bgColor,
-    textColor,
-    shape,
-    size,
-    cutoutPositions,
+    ...composition,
     textRef,
-    activeImage,
-    words,
+    words: getWords(text),
     imgW,
     imgH,
     prefix,
     suffix,
-    actualQuantity,
   };
 };

@@ -16,6 +16,7 @@ import {
   TextSection,
   WordWrapper,
 } from "../../components/molecules/CanvasComponents";
+import { FORMAT_DIMENSIONS } from "../../constants/composicao";
 import { useCanvasDePrevia } from "../../hooks/useCanvasDePrevia";
 
 export const PreviewAreaMobile: React.FC = () => {
@@ -40,8 +41,7 @@ export const PreviewAreaMobile: React.FC = () => {
     actualQuantity,
   } = useCanvasDePrevia();
 
-  const canvasNativeW = format === "9:16" ? 360 : format === "16:9" ? 640 : 500;
-  const canvasNativeH = format === "9:16" ? 640 : format === "16:9" ? 360 : 500;
+  const { width, height } = FORMAT_DIMENSIONS[format];
 
   return (
     <PanelMobile>
@@ -62,7 +62,7 @@ export const PreviewAreaMobile: React.FC = () => {
             justifyContent: "center",
           }}
         >
-          <ScaleWrapper $w={canvasNativeW} $h={canvasNativeH}>
+          <ScaleWrapper $w={width} $h={height}>
             <CanvasArea id="export-canvas" $format={format}>
               <TextSection
                 $orientation={orientation}

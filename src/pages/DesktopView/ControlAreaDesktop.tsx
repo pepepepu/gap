@@ -1,66 +1,38 @@
 import React from "react";
 import {
   PiBoxArrowUpFill,
-  PiCircle,
-  PiColumns,
-  PiDeviceMobile,
   PiExportFill,
-  PiImage,
   PiImageFill,
-  PiProhibit,
   PiPuzzlePieceFill,
-  PiRectangle,
-  PiRows,
-  PiSquare,
-  PiStar,
-  PiTextAa,
   PiTrashFill,
-  PiTriangle,
 } from "react-icons/pi";
 import logo from "../../assets/images/logomark02.png";
 import {
   Box,
   Button,
-  ColorPicker,
+  ControleCorFundo,
+  ControleCorTexto,
+  ControleForma,
+  ControleFormato,
+  ControleOrdem,
+  ControleOrientacao,
+  ControleQuantidade,
+  ControleSeparador,
+  ControleTamanhoRecorte,
+  ControleTamanhoTexto,
+  ControleTexto,
   Image,
-  LabelInput,
   PanelContainer,
-  SelectionGroup,
-  Slider,
   Text,
 } from "../../components";
 import { usePainelDeControle } from "../../hooks/usePainelDeControle";
-import { MAX_TEXT_LENGTH } from "../../store/useLacunaStore";
 import { theme } from "../../styles/theme";
 
 export const ControlAreaDesktop: React.FC = () => {
   const {
-    text,
-    format,
-    orientation,
-    order,
-    separator,
-    shape,
-    quantity,
-    size,
-    textSize,
-    bgColor,
-    textColor,
     previewImage,
     imageName,
-    maxCutouts,
     fileInputRef,
-    setText,
-    setFormat,
-    setOrientation,
-    setOrder,
-    setSeparator,
-    setShape,
-    setQuantity,
-    setSize,
-    setTextSize,
-    setBgColor,
-    setTextColor,
     randomizePositions,
     handleImageUpload,
     handleRemoveImage,
@@ -156,124 +128,21 @@ export const ControlAreaDesktop: React.FC = () => {
           </Button>
         )}
 
-        <LabelInput
-          label="Texto da Composição"
-          placeholder="Digite sua frase aqui..."
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          lines={5}
-          maxLength={MAX_TEXT_LENGTH}
-        />
+        <ControleTexto lines={5} />
 
         <Box display="flex" gap="1rem">
-          <ColorPicker
-            text={"Cor do fundo"}
-            bgColor={bgColor}
-            setBgColor={setBgColor}
-          />
-
-          <ColorPicker
-            text={"Cor do texto"}
-            bgColor={textColor}
-            setBgColor={setTextColor}
-          />
+          <ControleCorFundo />
+          <ControleCorTexto />
         </Box>
 
-        <SelectionGroup
-          label="Formato da imagem"
-          value={format}
-          onChange={setFormat}
-          options={[
-            { label: "1x1", value: "1x1", symbolIcon: <PiSquare /> },
-            { label: "9:16", value: "9:16", symbolIcon: <PiDeviceMobile /> },
-            { label: "16:9", value: "16:9", symbolIcon: <PiRectangle /> },
-          ]}
-        />
-
-        <SelectionGroup
-          label="Orientação dos blocos"
-          value={orientation}
-          onChange={setOrientation}
-          options={[
-            { label: "Vertical", value: "vertical", symbolIcon: <PiRows /> },
-            {
-              label: "Horizontal",
-              value: "horizontal",
-              symbolIcon: <PiColumns />,
-            },
-          ]}
-        />
-
-        <SelectionGroup
-          label="Ordem de exibição"
-          value={order}
-          onChange={setOrder}
-          options={[
-            {
-              label: "Texto 1º",
-              value: "text-first",
-              symbolIcon: <PiTextAa />,
-            },
-            {
-              label: "Imagem 1º",
-              value: "image-first",
-              symbolIcon: <PiImage />,
-            },
-          ]}
-        />
-
-        <SelectionGroup
-          label="Separador"
-          value={separator}
-          onChange={setSeparator}
-          options={[
-            { label: "Parênteses", value: "()", symbolText: "( )" },
-            { label: "Colchetes", value: "[]", symbolText: "[ ]" },
-            { label: "Chaves", value: "{}", symbolText: "{ }" },
-            { label: "Asteriscos", value: "**", symbolText: "* *" },
-            { label: "Nenhum", value: "none", symbolIcon: <PiProhibit /> },
-          ]}
-        />
-
-        <Slider
-          label="Tamanho do Texto"
-          value={textSize}
-          min={12}
-          max={120}
-          onChange={setTextSize}
-        />
-
-        <SelectionGroup
-          label="Formato do Recorte"
-          value={shape}
-          onChange={setShape}
-          options={[
-            { label: "Quadrado", value: "quadrado", symbolIcon: <PiSquare /> },
-            { label: "Círculo", value: "circulo", symbolIcon: <PiCircle /> },
-            {
-              label: "Triângulo",
-              value: "triangulo",
-              symbolIcon: <PiTriangle />,
-            },
-            { label: "Estrela", value: "estrela", symbolIcon: <PiStar /> },
-          ]}
-        />
-
-        <Slider
-          label="Quantidade de Recortes"
-          value={quantity}
-          min={0}
-          max={maxCutouts}
-          onChange={setQuantity}
-        />
-
-        <Slider
-          label="Tamanho do Recorte"
-          value={size}
-          min={10}
-          max={200}
-          onChange={setSize}
-        />
+        <ControleFormato label="Formato da imagem" />
+        <ControleOrientacao label="Orientação dos blocos" />
+        <ControleOrdem label="Ordem de exibição" />
+        <ControleSeparador />
+        <ControleTamanhoTexto />
+        <ControleForma />
+        <ControleQuantidade />
+        <ControleTamanhoRecorte />
 
         <Box
           width={"100%"}

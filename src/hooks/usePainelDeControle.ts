@@ -3,43 +3,15 @@ import { toPng } from "html-to-image";
 import { useLacunaStore } from "../store/useLacunaStore";
 
 export const usePainelDeControle = () => {
-  const {
-    text,
-    format,
-    orientation,
-    order,
-    separator,
-    shape,
-    quantity,
-    size,
-    textSize,
-    bgColor,
-    textColor,
-    previewImage,
-    imageName,
-    setText,
-    setFormat,
-    setOrientation,
-    setOrder,
-    setSeparator,
-    setShape,
-    setQuantity,
-    setSize,
-    setTextSize,
-    setBgColor,
-    setTextColor,
-    setImage,
-    setIsExporting,
-    randomizePositions,
-  } = useLacunaStore();
+  const previewImage = useLacunaStore((state) => state.previewImage);
+  const imageName = useLacunaStore((state) => state.imageName);
+  const setImage = useLacunaStore((state) => state.setImage);
+  const setIsExporting = useLacunaStore((state) => state.setIsExporting);
+  const randomizePositions = useLacunaStore(
+    (state) => state.randomizePositions,
+  );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const words =
-    text.trim() === "" ? ["preencha", "o", "espaço"] : text.trim().split(/\s+/);
-  const maxCutouts = Math.max(0, words.length - 1);
-
-  const visibleQuantity = Math.min(quantity, maxCutouts);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -216,32 +188,9 @@ export const usePainelDeControle = () => {
   };
 
   return {
-    text,
-    format,
-    orientation,
-    order,
-    separator,
-    shape,
-    quantity: visibleQuantity,
-    size,
-    textSize,
-    bgColor,
-    textColor,
     previewImage,
     imageName,
-    maxCutouts,
     fileInputRef,
-    setText,
-    setFormat,
-    setOrientation,
-    setOrder,
-    setSeparator,
-    setShape,
-    setQuantity,
-    setSize,
-    setTextSize,
-    setBgColor,
-    setTextColor,
     randomizePositions,
     handleImageUpload,
     handleRemoveImage,

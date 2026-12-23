@@ -1,5 +1,20 @@
 import styled from "styled-components";
+import {
+  FORMAT_DIMENSIONS,
+  type Format,
+  type Order,
+  type Orientation,
+  type Shape,
+} from "../../../constants/composicao";
 import { theme } from "../../../styles/theme";
+
+const SHAPE_STYLES: Record<Shape, string> = {
+  quadrado: "border-radius: 0;",
+  circulo: "border-radius: 50%;",
+  triangulo: "clip-path: polygon(50% 0%, 0% 100%, 100% 100%);",
+  estrela:
+    "clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);",
+};
 
 export const PanelContainer = styled.main`
   width: 70%;
@@ -13,21 +28,13 @@ export const PanelContainer = styled.main`
 `;
 
 export interface CanvasAreaProps {
-  $format: string;
+  $format: Format;
 }
 
 export const CanvasArea = styled.div<CanvasAreaProps>`
   position: relative;
-  width: ${({ $format }) => {
-    if ($format === "9:16") return "360px";
-    if ($format === "16:9") return "640px";
-    return "500px";
-  }};
-  height: ${({ $format }) => {
-    if ($format === "9:16") return "640px";
-    if ($format === "16:9") return "360px";
-    return "500px";
-  }};
+  width: ${({ $format }) => FORMAT_DIMENSIONS[$format].width}px;
+  height: ${({ $format }) => FORMAT_DIMENSIONS[$format].height}px;
   background-color: ${theme.colors.white};
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
   transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
@@ -35,8 +42,8 @@ export const CanvasArea = styled.div<CanvasAreaProps>`
 `;
 
 export interface SectionProps {
-  $orientation: string;
-  $order: string;
+  $orientation: Orientation;
+  $order: Order;
   $bgColor?: string;
 }
 
@@ -151,19 +158,12 @@ export const SeparatorText = styled.span<{ $textColor: string }>`
   transition: color 0.3s ease;
 `;
 
-export const CutoutContainer = styled.div<{ $size: number; $shape: string }>`
+export const CutoutContainer = styled.div<{ $size: number; $shape: Shape }>`
   width: ${({ $size }) => $size}px;
   height: ${({ $size }) => $size}px;
   overflow: hidden;
   display: inline-block;
-  ${({ $shape }) => {
-    if ($shape === "circulo") return "border-radius: 50%;";
-    if ($shape === "triangulo")
-      return "clip-path: polygon(50% 0%, 0% 100%, 100% 100%);";
-    if ($shape === "estrela")
-      return "clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);";
-    return "border-radius: 0;";
-  }}
+  ${({ $shape }) => SHAPE_STYLES[$shape]}
 `;
 
 export const CutoutInner = styled.img<{
@@ -187,7 +187,7 @@ export const CutoutInner = styled.img<{
 
 export const Hole = styled.div<{
   $size: number;
-  $shape: string;
+  $shape: Shape;
   $posX: number;
   $posY: number;
   $bgColor: string;
@@ -200,14 +200,7 @@ export const Hole = styled.div<{
   left: ${({ $posX }) => $posX}%;
   top: ${({ $posY }) => $posY}%;
   transform: translate(-50%, -50%);
-  ${({ $shape }) => {
-    if ($shape === "circulo") return "border-radius: 50%;";
-    if ($shape === "triangulo")
-      return "clip-path: polygon(50% 0%, 0% 100%, 100% 100%);";
-    if ($shape === "estrela")
-      return "clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);";
-    return "border-radius: 0;";
-  }}
+  ${({ $shape }) => SHAPE_STYLES[$shape]}
 `;
 
 export const PanelMobile = styled.main`

@@ -3,32 +3,28 @@ import React, { useRef, useState } from "react";
 import {
   PiBracketsCurlyFill,
   PiCaretLeft,
-  PiCircle,
-  PiColumns,
-  PiDeviceMobile,
   PiExportFill,
   PiFrameCornersFill,
-  PiImage,
   PiLayoutFill,
   PiPaletteFill,
-  PiProhibit,
-  PiRectangle,
-  PiRows,
   PiScissorsFill,
   PiShuffleBold,
-  PiSquare,
-  PiStar,
-  PiTextAa,
   PiTextAaFill,
-  PiTriangle,
 } from "react-icons/pi";
 import {
   Box,
   Button,
-  ColorPicker,
-  LabelInput,
-  SelectionGroup,
-  Slider,
+  ControleCorFundo,
+  ControleCorTexto,
+  ControleForma,
+  ControleFormato,
+  ControleOrdem,
+  ControleOrientacao,
+  ControleQuantidade,
+  ControleSeparador,
+  ControleTamanhoRecorte,
+  ControleTamanhoTexto,
+  ControleTexto,
   Text,
 } from "../../components";
 import {
@@ -40,46 +36,13 @@ import {
   MenuButton,
 } from "../../components/molecules/CanvasComponents";
 import { usePainelDeControle } from "../../hooks/usePainelDeControle";
-import { MAX_TEXT_LENGTH } from "../../store/useLacunaStore";
 import { theme } from "../../styles/theme";
 
 type MenuType =
-  | "text"
-  | "colors"
-  | "format"
-  | "layout"
-  | "separator"
-  | "cutout"
-  | null;
+  "text" | "colors" | "format" | "layout" | "separator" | "cutout" | null;
 
 export const ControlAreaMobile: React.FC = () => {
-  const {
-    text,
-    format,
-    orientation,
-    order,
-    separator,
-    shape,
-    quantity,
-    size,
-    textSize,
-    bgColor,
-    textColor,
-    maxCutouts,
-    setText,
-    setFormat,
-    setOrientation,
-    setOrder,
-    setSeparator,
-    setShape,
-    setQuantity,
-    setSize,
-    setTextSize,
-    setBgColor,
-    setTextColor,
-    randomizePositions,
-    handleExport,
-  } = usePainelDeControle();
+  const { randomizePositions, handleExport } = usePainelDeControle();
 
   const [activeMenu, setActiveMenu] = useState<MenuType>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -201,146 +164,34 @@ export const ControlAreaMobile: React.FC = () => {
       case "text":
         return (
           <Box flexDirection="column" gap="1.5rem" display="flex">
-            <LabelInput
-              label="Texto da Composição"
-              placeholder="Digite sua frase aqui..."
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              lines={3}
-              maxLength={MAX_TEXT_LENGTH}
-              borderRadius="16px"
-            />
-            <Slider
-              label="Tamanho do Texto"
-              value={textSize}
-              min={12}
-              max={120}
-              onChange={setTextSize}
-            />
+            <ControleTexto lines={3} borderRadius="16px" />
+            <ControleTamanhoTexto />
           </Box>
         );
       case "colors":
         return (
           <Box flexDirection="column" gap="15px" display="flex">
-            <ColorPicker
-              text="Cor do fundo"
-              bgColor={bgColor}
-              setBgColor={setBgColor}
-            />
-            <ColorPicker
-              text="Cor do texto"
-              bgColor={textColor}
-              setBgColor={setTextColor}
-            />
+            <ControleCorFundo />
+            <ControleCorTexto />
           </Box>
         );
       case "format":
-        return (
-          <SelectionGroup
-            label="Formato de Exportação"
-            value={format}
-            onChange={setFormat}
-            options={[
-              { label: "1x1", value: "1x1", symbolIcon: <PiSquare /> },
-              { label: "9:16", value: "9:16", symbolIcon: <PiDeviceMobile /> },
-              { label: "16:9", value: "16:9", symbolIcon: <PiRectangle /> },
-            ]}
-          />
-        );
+        return <ControleFormato label="Formato de Exportação" />;
       case "layout":
         return (
           <Box flexDirection="column" gap="1.5rem" display="flex">
-            <SelectionGroup
-              label="Orientação"
-              value={orientation}
-              onChange={setOrientation}
-              options={[
-                {
-                  label: "Vertical",
-                  value: "vertical",
-                  symbolIcon: <PiRows />,
-                },
-                {
-                  label: "Horizontal",
-                  value: "horizontal",
-                  symbolIcon: <PiColumns />,
-                },
-              ]}
-            />
-            <SelectionGroup
-              label="Ordem"
-              value={order}
-              onChange={setOrder}
-              options={[
-                {
-                  label: "Texto 1º",
-                  value: "text-first",
-                  symbolIcon: <PiTextAa />,
-                },
-                {
-                  label: "Imagem 1º",
-                  value: "image-first",
-                  symbolIcon: <PiImage />,
-                },
-              ]}
-            />
+            <ControleOrientacao label="Orientação" />
+            <ControleOrdem label="Ordem" />
           </Box>
         );
       case "separator":
-        return (
-          <SelectionGroup
-            label="Separador"
-            value={separator}
-            onChange={setSeparator}
-            options={[
-              { label: "Nenhum", value: "none", symbolIcon: <PiProhibit /> },
-              { label: "Parênteses", value: "()", symbolText: "( )" },
-              { label: "Colchetes", value: "[]", symbolText: "[ ]" },
-              { label: "Chaves", value: "{}", symbolText: "{ }" },
-              { label: "Asteriscos", value: "**", symbolText: "* *" },
-            ]}
-          />
-        );
+        return <ControleSeparador />;
       case "cutout":
         return (
           <Box flexDirection="column" gap="1.5rem" display="flex">
-            <SelectionGroup
-              label="Formato do Recorte"
-              value={shape}
-              onChange={setShape}
-              options={[
-                {
-                  label: "Quadrado",
-                  value: "quadrado",
-                  symbolIcon: <PiSquare />,
-                },
-                {
-                  label: "Círculo",
-                  value: "circulo",
-                  symbolIcon: <PiCircle />,
-                },
-                {
-                  label: "Triângulo",
-                  value: "triangulo",
-                  symbolIcon: <PiTriangle />,
-                },
-                { label: "Estrela", value: "estrela", symbolIcon: <PiStar /> },
-              ]}
-            />
-            <Slider
-              label="Quantidade de Recortes"
-              value={quantity}
-              min={0}
-              max={maxCutouts}
-              onChange={setQuantity}
-            />
-            <Slider
-              label="Tamanho do Recorte"
-              value={size}
-              min={10}
-              max={200}
-              onChange={setSize}
-            />
+            <ControleForma />
+            <ControleQuantidade />
+            <ControleTamanhoRecorte />
           </Box>
         );
       default:

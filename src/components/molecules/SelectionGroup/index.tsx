@@ -1,19 +1,12 @@
-import React from "react";
 import styled from "styled-components";
+import type { SelectionOption } from "../../../constants/opcoes";
 import { Box, Text } from "../../atoms";
 
-interface Option {
+interface SelectionGroupProps<T extends string> {
   label: string;
-  value: string;
-  symbolText?: string;
-  symbolIcon?: React.ReactNode;
-}
-
-interface SelectionGroupProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: Option[];
+  value: T;
+  onChange: (value: T) => void;
+  options: SelectionOption<T>[];
 }
 
 const OptionsContainer = styled.div`
@@ -56,12 +49,12 @@ const IconWrapper = styled.div<{ $isSelected: boolean }>`
     $isSelected ? theme.colors.black : theme.colors.white};
 `;
 
-const SelectionGroup: React.FC<SelectionGroupProps> = ({
+const SelectionGroup = <T extends string>({
   label,
   value,
   onChange,
   options,
-}) => {
+}: SelectionGroupProps<T>) => {
   return (
     <Box flexDirection="column" gap="10px" display="flex" width="100%">
       <Text color="white" weight="600" style={{ letterSpacing: "-0.7px" }}>
@@ -85,9 +78,9 @@ const SelectionGroup: React.FC<SelectionGroupProps> = ({
               </Text>
             )}
 
-            {opt.symbolIcon && (
+            {opt.icon && (
               <IconWrapper $isSelected={value === opt.value}>
-                {opt.symbolIcon}
+                <opt.icon />
               </IconWrapper>
             )}
 

@@ -1,20 +1,21 @@
 import { create } from "zustand";
-
-export const MAX_TEXT_LENGTH = 100;
-const MAX_CUTOUTS = Math.floor(MAX_TEXT_LENGTH / 2);
-
-interface Position {
-  x: number;
-  y: number;
-}
+import type {
+  Format,
+  Order,
+  Orientation,
+  Position,
+  Separator,
+  Shape,
+} from "../constants/composicao";
+import { createRandomPositions, getMaxCutouts } from "../utils/composicao";
 
 interface LacunaState {
   text: string;
-  format: string;
-  orientation: string;
-  order: string;
-  separator: string;
-  shape: string;
+  format: Format;
+  orientation: Orientation;
+  order: Order;
+  separator: Separator;
+  shape: Shape;
   quantity: number;
   size: number;
   textSize: number;
@@ -26,11 +27,11 @@ interface LacunaState {
   isExporting: boolean;
   cutoutPositions: Position[];
   setText: (text: string) => void;
-  setFormat: (format: string) => void;
-  setOrientation: (orientation: string) => void;
-  setOrder: (order: string) => void;
-  setSeparator: (separator: string) => void;
-  setShape: (shape: string) => void;
+  setFormat: (format: Format) => void;
+  setOrientation: (orientation: Orientation) => void;
+  setOrder: (order: Order) => void;
+  setSeparator: (separator: Separator) => void;
+  setShape: (shape: Shape) => void;
   setQuantity: (quantity: number) => void;
   setSize: (size: number) => void;
   setTextSize: (textSize: number) => void;
@@ -44,12 +45,6 @@ interface LacunaState {
   setIsExporting: (status: boolean) => void;
   randomizePositions: () => void;
 }
-
-const createRandomPositions = (): Position[] =>
-  Array.from({ length: MAX_CUTOUTS }, () => ({
-    x: Math.random() * 80 + 10,
-    y: Math.random() * 80 + 10,
-  }));
 
 export const useLacunaStore = create<LacunaState>((set) => ({
   text: "",
@@ -84,3 +79,9 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setIsExporting: (status) => set({ isExporting: status }),
   randomizePositions: () => set({ cutoutPositions: createRandomPositions() }),
 }));
+
+export const selectMaxCutouts = (state: LacunaState) =>
+  getMaxCutouts(state.text);
+
+export const selectVisibleQuantity = (state: LacunaState) =>
+  Math.min(state.quantity, selectMaxCutouts(state));
