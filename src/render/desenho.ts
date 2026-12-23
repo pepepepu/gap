@@ -4,7 +4,12 @@ import {
   type Shape,
 } from "../constants/composicao";
 import { theme } from "../styles/theme";
-import { getCoverArea, type Area, type Geometry } from "./geometria";
+import {
+  getCoverArea,
+  getCutoutCenter,
+  type Area,
+  type Geometry,
+} from "./geometria";
 import { layoutText } from "./texto";
 
 export type ImageSource = HTMLImageElement | HTMLCanvasElement;
@@ -18,7 +23,7 @@ const EMPTY_IMAGE_TEXT_SIZE = 16;
 export const getFont = (weight: number, size: number) =>
   `${weight} ${size}px ${theme.fonts.body}`;
 
-const traceShape = (
+export const traceShape = (
   context: CanvasRenderingContext2D,
   shape: Shape,
   x: number,
@@ -36,7 +41,7 @@ const traceShape = (
   context.closePath();
 };
 
-const clipArea = (
+export const clipArea = (
   context: CanvasRenderingContext2D,
   area: Area,
   draw: () => void,
@@ -118,13 +123,8 @@ const drawImageSection = (
 
   context.fillStyle = bgColor;
   cutoutPositions.slice(0, quantity).forEach((position) => {
-    traceShape(
-      context,
-      shape,
-      area.x + (position.x / 100) * area.width - size / 2,
-      area.y + (position.y / 100) * area.height - size / 2,
-      size,
-    );
+    const center = getCutoutCenter(position, area);
+    traceShape(context, shape, center.x - size / 2, center.y - size / 2, size);
     context.fill();
   });
 };

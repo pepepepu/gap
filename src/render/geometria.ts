@@ -3,7 +3,13 @@ import {
   type Format,
   type Order,
   type Orientation,
+  type Position,
 } from "../constants/composicao";
+
+export interface Point {
+  x: number;
+  y: number;
+}
 
 export interface Area {
   x: number;
@@ -81,3 +87,15 @@ export const getCoverArea = (
     height,
   };
 };
+
+const clampPercentage = (value: number) => Math.min(100, Math.max(0, value));
+
+export const getCutoutCenter = (position: Position, area: Area): Point => ({
+  x: area.x + (position.x / 100) * area.width,
+  y: area.y + (position.y / 100) * area.height,
+});
+
+export const getCutoutPosition = (center: Point, area: Area): Position => ({
+  x: clampPercentage(((center.x - area.x) / area.width) * 100),
+  y: clampPercentage(((center.y - area.y) / area.height) * 100),
+});

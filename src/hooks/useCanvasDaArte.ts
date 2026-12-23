@@ -1,17 +1,20 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { useShallow } from "zustand/react/shallow";
 import type { Composition } from "../constants/composicao";
 import { drawComposition, type ImageSource } from "../render/desenho";
+import { drawHighlight } from "../render/destaque";
 import { getGeometry, mixGeometry, type Geometry } from "../render/geometria";
 import { selectComposition, useLacunaStore } from "../store/useLacunaStore";
 import { useFontes } from "./useFontes";
+import { useGestosDoCanvas } from "./useGestosDoCanvas";
 
 const TRANSITION_DURATION = 0.6;
 
 interface Scene {
   composition: Composition;
   source: ImageSource | null;
+  activeCutout: number | null;
   isReady: boolean;
 }
 
@@ -51,6 +54,17 @@ const drawScene = (
     0,
   );
   drawComposition(context, scene.composition, geometry, scene.source);
+
+  const { activeCutout, composition, source } = scene;
+  if (source && activeCutout !== null && activeCutout < composition.quantity) {
+    drawHighlight(
+      context,
+      composition,
+      geometry.image,
+      activeCutout,
+      1 / scale,
+    );
+  }
 };
 
 export const useCanvasDaArte = () => {
@@ -63,16 +77,23 @@ export const useCanvasDaArte = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const geometryRef = useRef(getGeometry(format, orientation, order));
+  const { isEnabled, activeCutout, cursor, handlers } =
+    useGestosDoCanvas(geometryRef);
 
-  useEffect(() => {
-    sceneRef.current = { composition, source, isReady: fontVersion > 0 };
+  useLayoutEffect(() => {
+    sceneRef.current = {
+      composition,
+      source,
+      activeCutout,
+      isReady: fontVersion > 0,
+    };
     drawScene(
       canvasRef.current,
       containerRef.current,
       sceneRef.current,
       geometryRef.current,
     );
-  }, [composition, source, fontVersion]);
+  }, [composition, source, activeCutout, fontVersion]);
 
   useEffect(() => {
     const from = geometryRef.current;
@@ -119,5 +140,5 @@ export const useCanvasDaArte = () => {
     return () => observer.disconnect();
   }, []);
 
-  return { containerRef, canvasRef, text };
+  return { containerRef, canvasRef, text, isEnabled, cursor, handlers };
 };

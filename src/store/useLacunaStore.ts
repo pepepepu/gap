@@ -4,6 +4,7 @@ import type {
   Format,
   Order,
   Orientation,
+  Position,
   Separator,
   Shape,
 } from "../constants/composicao";
@@ -43,6 +44,7 @@ interface LacunaState extends Composition {
   setExportedArt: (exportedArt: string | null) => void;
   setNotice: (notice: string | null) => void;
   randomizePositions: () => void;
+  setCutoutPosition: (index: number, position: Position) => void;
 }
 
 export const useLacunaStore = create<LacunaState>((set) => ({
@@ -91,6 +93,12 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),
   randomizePositions: () => set({ cutoutPositions: createRandomPositions() }),
+  setCutoutPosition: (index, position) =>
+    set((state) => ({
+      cutoutPositions: state.cutoutPositions.map((current, currentIndex) =>
+        currentIndex === index ? position : current,
+      ),
+    })),
 }));
 
 export const selectMaxCutouts = (state: LacunaState) =>
