@@ -3,7 +3,7 @@ import styled from "styled-components";
 import { Box, Button, Image, Text } from "../../components";
 import { PiBoxArrowUpFill, PiImage, PiTrashFill } from "react-icons/pi";
 import logo from "../../assets/images/logomark02.png";
-import { usePainelDeControle } from "../../hooks/usePainelDeControle";
+import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
 import { theme } from "../../styles/theme";
 import { PreviewAreaMobile } from "./PreviewAreaMobile";
 import { ControlAreaMobile } from "./ControlAreaMobile";
@@ -33,9 +33,10 @@ export const MobileView: React.FC = () => {
     previewImage,
     imageName,
     fileInputRef,
+    openFilePicker,
     handleImageUpload,
     handleRemoveImage,
-  } = usePainelDeControle();
+  } = useUploadDeImagem();
 
   return (
     <Container>
@@ -53,7 +54,7 @@ export const MobileView: React.FC = () => {
         {previewImage ? (
           <Box display="flex" gap="8px" alignItems="center">
             <Button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={openFilePicker}
               style={{
                 backgroundColor: theme.colors.white,
                 color: theme.colors.blue,
@@ -99,7 +100,7 @@ export const MobileView: React.FC = () => {
           </Box>
         ) : (
           <Button
-            onClick={() => fileInputRef.current?.click()}
+            onClick={openFilePicker}
             style={{
               backgroundColor: "transparent",
               color: theme.colors.white,

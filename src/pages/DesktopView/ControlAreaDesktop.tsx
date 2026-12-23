@@ -25,7 +25,9 @@ import {
   PanelContainer,
   Text,
 } from "../../components";
-import { usePainelDeControle } from "../../hooks/usePainelDeControle";
+import { useExportacao } from "../../hooks/useExportacao";
+import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
+import { useLacunaStore } from "../../store/useLacunaStore";
 import { theme } from "../../styles/theme";
 
 export const ControlAreaDesktop: React.FC = () => {
@@ -33,11 +35,14 @@ export const ControlAreaDesktop: React.FC = () => {
     previewImage,
     imageName,
     fileInputRef,
-    randomizePositions,
+    openFilePicker,
     handleImageUpload,
     handleRemoveImage,
-    handleExport,
-  } = usePainelDeControle();
+  } = useUploadDeImagem();
+  const { isExporting, handleExport } = useExportacao();
+  const randomizePositions = useLacunaStore(
+    (state) => state.randomizePositions,
+  );
 
   return (
     <PanelContainer>
@@ -57,7 +62,7 @@ export const ControlAreaDesktop: React.FC = () => {
         {previewImage ? (
           <Box display="flex" gap="10px" alignItems="center">
             <Button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={openFilePicker}
               style={{
                 backgroundColor: theme.colors.green,
                 color: theme.colors.black,
@@ -108,7 +113,7 @@ export const ControlAreaDesktop: React.FC = () => {
           </Box>
         ) : (
           <Button
-            onClick={() => fileInputRef.current?.click()}
+            onClick={openFilePicker}
             style={{
               backgroundColor: theme.colors.green,
               color: theme.colors.black,
@@ -197,6 +202,8 @@ export const ControlAreaDesktop: React.FC = () => {
             }}
             fullWidth
             onClick={handleExport}
+            disabled={isExporting}
+            aria-busy={isExporting}
           >
             <PiExportFill size={"1.2rem"} style={{ flexShrink: 0 }} />
             <Text
@@ -209,7 +216,7 @@ export const ControlAreaDesktop: React.FC = () => {
                 maxWidth: "180px",
               }}
             >
-              Exportar arte
+              {isExporting ? "Exportando..." : "Exportar arte"}
             </Text>
           </Button>
         </Box>

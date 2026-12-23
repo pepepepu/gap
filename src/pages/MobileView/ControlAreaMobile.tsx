@@ -35,14 +35,18 @@ import {
   MainMenuRow,
   MenuButton,
 } from "../../components/molecules/CanvasComponents";
-import { usePainelDeControle } from "../../hooks/usePainelDeControle";
+import { useExportacao } from "../../hooks/useExportacao";
+import { useLacunaStore } from "../../store/useLacunaStore";
 import { theme } from "../../styles/theme";
 
 type MenuType =
   "text" | "colors" | "format" | "layout" | "separator" | "cutout" | null;
 
 export const ControlAreaMobile: React.FC = () => {
-  const { randomizePositions, handleExport } = usePainelDeControle();
+  const { isExporting, handleExport } = useExportacao();
+  const randomizePositions = useLacunaStore(
+    (state) => state.randomizePositions,
+  );
 
   const [activeMenu, setActiveMenu] = useState<MenuType>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -253,6 +257,8 @@ export const ControlAreaMobile: React.FC = () => {
 
           <Button
             onClick={(e) => handleActionClick(e, handleExport)}
+            disabled={isExporting}
+            aria-busy={isExporting}
             style={{
               backgroundColor: theme.colors.white,
               color: theme.colors.blue,
@@ -267,7 +273,7 @@ export const ControlAreaMobile: React.FC = () => {
           >
             <PiExportFill size="1.1rem" />
             <Text size="0.8rem" weight="700" color="blue">
-              Exportar
+              {isExporting ? "Exportando..." : "Exportar"}
             </Text>
           </Button>
         </Box>

@@ -25,6 +25,8 @@ interface LacunaState {
   exportImage: string | null;
   imageName: string | null;
   isExporting: boolean;
+  exportedArt: string | null;
+  notice: string | null;
   cutoutPositions: Position[];
   setText: (text: string) => void;
   setFormat: (format: Format) => void;
@@ -43,6 +45,8 @@ interface LacunaState {
     name?: string | null,
   ) => void;
   setIsExporting: (status: boolean) => void;
+  setExportedArt: (exportedArt: string | null) => void;
+  setNotice: (notice: string | null) => void;
   randomizePositions: () => void;
 }
 
@@ -62,6 +66,8 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   exportImage: null,
   imageName: null,
   isExporting: false,
+  exportedArt: null,
+  notice: null,
   cutoutPositions: createRandomPositions(),
   setText: (text) => set({ text }),
   setFormat: (format) => set({ format }),
@@ -77,6 +83,8 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setImage: (preview, exportImg, name = null) =>
     set({ previewImage: preview, exportImage: exportImg, imageName: name }),
   setIsExporting: (status) => set({ isExporting: status }),
+  setExportedArt: (exportedArt) => set({ exportedArt }),
+  setNotice: (notice) => set({ notice }),
   randomizePositions: () => set({ cutoutPositions: createRandomPositions() }),
 }));
 
