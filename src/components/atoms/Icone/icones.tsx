@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import {
+  PiArrowsLeftRightBold,
   PiBoxArrowUpFill,
+  PiCheckBold,
   PiCircle,
   PiColumns,
   PiDeviceMobile,
@@ -31,6 +33,8 @@ export type IconName =
   | "embaralhar"
   | "exportar"
   | "fechar"
+  | "confirmar"
+  | "inverter"
   | "mais"
   | "menos"
   | "texto"
@@ -56,6 +60,8 @@ export const ICONS: Record<IconName, ReactNode> = {
   embaralhar: <PiShuffleBold size={24} />,
   exportar: <PiExportFill size={24} />,
   fechar: <PiXBold size={24} />,
+  confirmar: <PiCheckBold size={24} />,
+  inverter: <PiArrowsLeftRightBold size={24} />,
   mais: <PiPlusBold size={24} />,
   menos: <PiMinusBold size={24} />,
   texto: <PiTextAaFill size={24} />,

@@ -1,0 +1,81 @@
+import React, { useState } from "react";
+import styled from "styled-components";
+import { CURATED_SWATCHES } from "../../../constants/cores";
+import { useLacunaStore } from "../../../store/useLacunaStore";
+import { Button, Icone } from "../../atoms";
+import { SeletorDeCor } from "../../molecules";
+
+type ColorTarget = "background" | "text";
+
+const SWATCH_GROUPS = [CURATED_SWATCHES];
+
+const TARGETS: { id: ColorTarget; label: string; name: string }[] = [
+  { id: "background", label: "Fundo", name: "Cor do fundo" },
+  { id: "text", label: "Texto", name: "Cor do texto" },
+];
+
+const TargetButton = styled(Button)<{ $isActive: boolean }>`
+  flex: 1 0 auto;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 0.8rem;
+
+  &&,
+  &&:hover {
+    background-color: ${({ theme, $isActive }) =>
+      $isActive ? theme.colors.cyan : theme.colors.surface};
+    border-color: ${({ theme, $isActive }) =>
+      $isActive ? theme.colors.ink : theme.colors.muted};
+  }
+`;
+
+const ColorDot = styled.span<{ $color: string }>`
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  background-color: ${({ $color }) => $color};
+  border: 1px solid ${({ theme }) => theme.colors.ink};
+  box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.surface};
+`;
+
+export const ControleCores: React.FC = () => {
+  const [target, setTarget] = useState<ColorTarget>("background");
+  const bgColor = useLacunaStore((state) => state.bgColor);
+  const textColor = useLacunaStore((state) => state.textColor);
+  const setBgColor = useLacunaStore((state) => state.setBgColor);
+  const setTextColor = useLacunaStore((state) => state.setTextColor);
+  const invertColors = useLacunaStore((state) => state.invertColors);
+
+  const isBackground = target === "background";
+  const values = { background: bgColor, text: textColor };
+
+  return (
+    <SeletorDeCor
+      label={isBackground ? TARGETS[0].name : TARGETS[1].name}
+      value={values[target]}
+      onChange={isBackground ? setBgColor : setTextColor}
+      groups={SWATCH_GROUPS}
+    >
+      {TARGETS.map(({ id, label, name }) => (
+        <TargetButton
+          key={id}
+          $isActive={target === id}
+          aria-pressed={target === id}
+          aria-label={`${name}, ${values[id]}`}
+          onClick={() => setTarget(id)}
+        >
+          <ColorDot $color={values[id]} />
+          {label}
+        </TargetButton>
+      ))}
+      <Button
+        isSquare
+        aria-label="Inverter cores do fundo e do texto"
+        title="Inverter cores"
+        onClick={invertColors}
+      >
+        <Icone name="inverter" />
+      </Button>
+    </SeletorDeCor>
+  );
+};

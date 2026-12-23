@@ -4,8 +4,7 @@ import {
   Abas,
   Box,
   Button,
-  ControleCorFundo,
-  ControleCorTexto,
+  ControleCores,
   ControleForma,
   ControleFormato,
   ControleOrdem,
@@ -56,12 +55,7 @@ const TABS: Aba[] = [
     id: "cores",
     label: "Cores",
     icon: "cores",
-    content: (
-      <Box display="flex" gap="1rem">
-        <ControleCorFundo />
-        <ControleCorTexto />
-      </Box>
-    ),
+    content: <ControleCores />,
   },
   {
     id: "formato",

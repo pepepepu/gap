@@ -29,6 +29,7 @@ interface LacunaState extends Composition {
   setTextSize: (textSize: number) => void;
   setBgColor: (bgColor: string) => void;
   setTextColor: (textColor: string) => void;
+  invertColors: () => void;
   setImage: (
     previewSource: ImageSource | null,
     imageFile: Blob | null,
@@ -70,6 +71,8 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setTextSize: (textSize) => set({ textSize }),
   setBgColor: (bgColor) => set({ bgColor }),
   setTextColor: (textColor) => set({ textColor }),
+  invertColors: () =>
+    set((state) => ({ bgColor: state.textColor, textColor: state.bgColor })),
   setImage: (previewSource, imageFile, imageName) =>
     set({ previewSource, imageFile, imageName }),
   setIsExporting: (status) => set({ isExporting: status }),

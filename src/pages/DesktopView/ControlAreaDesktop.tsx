@@ -3,8 +3,7 @@ import {
   BarraCMY,
   Box,
   Button,
-  ControleCorFundo,
-  ControleCorTexto,
+  ControleCores,
   ControleForma,
   ControleFormato,
   ControleOrdem,
@@ -96,9 +95,11 @@ export const ControlAreaDesktop: React.FC = () => {
 
         <ControleTexto lines={5} />
 
-        <Box display="flex" gap="1rem">
-          <ControleCorFundo />
-          <ControleCorTexto />
+        <Box display="flex" flexDirection="column" gap="10px">
+          <Text size="0.85rem" weight="600">
+            Cores
+          </Text>
+          <ControleCores />
         </Box>
 
         <ControleFormato label="Formato da imagem" />

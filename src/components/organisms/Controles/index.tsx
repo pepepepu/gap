@@ -16,12 +16,7 @@ import {
   selectVisibleQuantity,
   useLacunaStore,
 } from "../../../store/useLacunaStore";
-import {
-  ColorPicker,
-  LabelInput,
-  SelectionGroup,
-  Slider,
-} from "../../molecules";
+import { LabelInput, SelectionGroup, Slider } from "../../molecules";
 
 interface ControleTextoProps {
   lines: number;
@@ -58,32 +53,6 @@ export const ControleTamanhoTexto: React.FC = () => {
       min={TEXT_SIZE_RANGE.min}
       max={TEXT_SIZE_RANGE.max}
       onChange={setTextSize}
-    />
-  );
-};
-
-export const ControleCorFundo: React.FC = () => {
-  const bgColor = useLacunaStore((state) => state.bgColor);
-  const setBgColor = useLacunaStore((state) => state.setBgColor);
-
-  return (
-    <ColorPicker
-      text="Cor do fundo"
-      bgColor={bgColor}
-      setBgColor={setBgColor}
-    />
-  );
-};
-
-export const ControleCorTexto: React.FC = () => {
-  const textColor = useLacunaStore((state) => state.textColor);
-  const setTextColor = useLacunaStore((state) => state.setTextColor);
-
-  return (
-    <ColorPicker
-      text="Cor do texto"
-      bgColor={textColor}
-      setBgColor={setTextColor}
     />
   );
 };
