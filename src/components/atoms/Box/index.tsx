@@ -15,7 +15,21 @@ interface BoxProps extends React.HTMLAttributes<HTMLDivElement> {
   borderRadius?: string;
 }
 
-const StyledBox = styled.div<any>`
+interface StyledBoxProps {
+  $display?: string;
+  $flexDirection?: string;
+  $alignItems?: string;
+  $justifyContent?: string;
+  $gap?: string;
+  $padding?: string;
+  $margin?: string;
+  $width?: string;
+  $height?: string;
+  $backgroundColor?: string;
+  $borderRadius?: string;
+}
+
+const StyledBox = styled.div<StyledBoxProps>`
   display: ${({ $display }) => $display || "block"};
   flex-direction: ${({ $flexDirection }) => $flexDirection || "row"};
   align-items: ${({ $alignItems }) => $alignItems || "stretch"};

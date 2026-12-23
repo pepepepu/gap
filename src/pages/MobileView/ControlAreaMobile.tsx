@@ -40,6 +40,7 @@ import {
   MenuButton,
 } from "../../components/molecules/CanvasComponents";
 import { usePainelDeControle } from "../../hooks/usePainelDeControle";
+import { MAX_TEXT_LENGTH } from "../../store/useLacunaStore";
 import { theme } from "../../styles/theme";
 
 type MenuType =
@@ -206,7 +207,7 @@ export const ControlAreaMobile: React.FC = () => {
               value={text}
               onChange={(e) => setText(e.target.value)}
               lines={3}
-              maxLength={100}
+              maxLength={MAX_TEXT_LENGTH}
               borderRadius="16px"
             />
             <Slider

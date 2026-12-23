@@ -6,7 +6,12 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean;
 }
 
-const StyledButton = styled.button<any>`
+interface StyledButtonProps {
+  $variant?: ButtonProps["variant"];
+  $fullWidth?: boolean;
+}
+
+const StyledButton = styled.button<StyledButtonProps>`
   padding: 0.75rem 1.5rem;
   border-radius: 8px;
   border: none;

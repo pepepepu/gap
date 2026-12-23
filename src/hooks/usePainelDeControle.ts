@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { toPng } from "html-to-image";
 import { useLacunaStore } from "../store/useLacunaStore";
 
@@ -39,11 +39,7 @@ export const usePainelDeControle = () => {
     text.trim() === "" ? ["preencha", "o", "espaço"] : text.trim().split(/\s+/);
   const maxCutouts = Math.max(0, words.length - 1);
 
-  useEffect(() => {
-    if (quantity > maxCutouts) {
-      setQuantity(maxCutouts);
-    }
-  }, [maxCutouts, quantity, setQuantity]);
+  const visibleQuantity = Math.min(quantity, maxCutouts);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -214,7 +210,6 @@ export const usePainelDeControle = () => {
         link.click();
         document.body.removeChild(link);
       }
-    } catch (err) {
     } finally {
       setIsExporting(false);
     }
@@ -227,7 +222,7 @@ export const usePainelDeControle = () => {
     order,
     separator,
     shape,
-    quantity,
+    quantity: visibleQuantity,
     size,
     textSize,
     bgColor,

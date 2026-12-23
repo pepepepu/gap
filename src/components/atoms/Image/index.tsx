@@ -8,7 +8,14 @@ interface ImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   borderRadius?: string;
 }
 
-const StyledImage = styled.img<any>`
+interface StyledImageProps {
+  $width?: string;
+  $height?: string;
+  $objectFit?: string;
+  $borderRadius?: string;
+}
+
+const StyledImage = styled.img<StyledImageProps>`
   width: ${({ $width }) => $width || "100%"};
   height: ${({ $height }) => $height || "auto"};
   object-fit: ${({ $objectFit }) => $objectFit || "cover"};

@@ -9,7 +9,13 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   rows?: number;
 }
 
-const StyledInput = styled.input<any>`
+interface StyledInputProps {
+  $width?: string;
+  $customBorderColor?: string;
+  $customBorderRadius?: string;
+}
+
+const StyledInput = styled.input<StyledInputProps>`
   width: ${({ $width }) => $width || "100%"};
   padding: 0.75rem 1rem;
   border-radius: ${({ $customBorderRadius }) => $customBorderRadius || "0px"};

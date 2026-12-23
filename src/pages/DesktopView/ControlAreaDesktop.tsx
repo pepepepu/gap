@@ -30,6 +30,7 @@ import {
   Text,
 } from "../../components";
 import { usePainelDeControle } from "../../hooks/usePainelDeControle";
+import { MAX_TEXT_LENGTH } from "../../store/useLacunaStore";
 import { theme } from "../../styles/theme";
 
 export const ControlAreaDesktop: React.FC = () => {
@@ -161,7 +162,7 @@ export const ControlAreaDesktop: React.FC = () => {
           value={text}
           onChange={(e) => setText(e.target.value)}
           lines={5}
-          maxLength={100}
+          maxLength={MAX_TEXT_LENGTH}
         />
 
         <Box display="flex" gap="1rem">

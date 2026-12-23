@@ -11,7 +11,16 @@ interface TextProps extends React.HTMLAttributes<HTMLParagraphElement> {
   margin?: string;
 }
 
-const StyledText = styled.p<any>`
+interface StyledTextProps {
+  $size?: string;
+  $weight?: string;
+  $color?: keyof DefaultTheme["colors"];
+  $align?: string;
+  $isHeading?: boolean;
+  $margin?: string;
+}
+
+const StyledText = styled.p<StyledTextProps>`
   font-family: ${({ theme, $isHeading }) =>
     $isHeading ? theme.fonts.heading : theme.fonts.body};
   font-size: ${({ $size }) => $size || "1rem"};

@@ -23,7 +23,7 @@ const OptionsContainer = styled.div`
   flex-wrap: wrap;
 `;
 
-const OptionButton = styled.button<{ isSelected: boolean }>`
+const OptionButton = styled.button<{ $isSelected: boolean }>`
   flex: 1;
   min-width: 80px;
   display: flex;
@@ -34,10 +34,10 @@ const OptionButton = styled.button<{ isSelected: boolean }>`
   padding: 12px 4px;
   border-radius: 0px;
   border: 1px solid
-    ${({ theme, isSelected }) =>
-      isSelected ? theme.colors.yelloww : theme.colors.white};
-  background-color: ${({ theme, isSelected }) =>
-    isSelected ? theme.colors.yelloww : "transparent"};
+    ${({ theme, $isSelected }) =>
+      $isSelected ? theme.colors.yelloww : theme.colors.white};
+  background-color: ${({ theme, $isSelected }) =>
+    $isSelected ? theme.colors.yelloww : "transparent"};
   cursor: pointer;
   transition: all 0.2s ease;
 
@@ -46,14 +46,14 @@ const OptionButton = styled.button<{ isSelected: boolean }>`
   }
 `;
 
-const IconWrapper = styled.div<{ isSelected: boolean }>`
+const IconWrapper = styled.div<{ $isSelected: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.5rem;
   line-height: 100%;
-  color: ${({ theme, isSelected }) =>
-    isSelected ? theme.colors.black : theme.colors.white};
+  color: ${({ theme, $isSelected }) =>
+    $isSelected ? theme.colors.black : theme.colors.white};
 `;
 
 const SelectionGroup: React.FC<SelectionGroupProps> = ({
@@ -71,7 +71,7 @@ const SelectionGroup: React.FC<SelectionGroupProps> = ({
         {options.map((opt) => (
           <OptionButton
             key={opt.value}
-            isSelected={value === opt.value}
+            $isSelected={value === opt.value}
             onClick={() => onChange(opt.value)}
             type="button"
           >
@@ -86,7 +86,7 @@ const SelectionGroup: React.FC<SelectionGroupProps> = ({
             )}
 
             {opt.symbolIcon && (
-              <IconWrapper isSelected={value === opt.value}>
+              <IconWrapper $isSelected={value === opt.value}>
                 {opt.symbolIcon}
               </IconWrapper>
             )}

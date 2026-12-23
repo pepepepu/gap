@@ -1,5 +1,8 @@
 import { create } from "zustand";
 
+export const MAX_TEXT_LENGTH = 100;
+const MAX_CUTOUTS = Math.floor(MAX_TEXT_LENGTH / 2);
+
 interface Position {
   x: number;
   y: number;
@@ -42,6 +45,12 @@ interface LacunaState {
   randomizePositions: () => void;
 }
 
+const createRandomPositions = (): Position[] =>
+  Array.from({ length: MAX_CUTOUTS }, () => ({
+    x: Math.random() * 80 + 10,
+    y: Math.random() * 80 + 10,
+  }));
+
 export const useLacunaStore = create<LacunaState>((set) => ({
   text: "",
   format: "1x1",
@@ -58,12 +67,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   exportImage: null,
   imageName: null,
   isExporting: false,
-  cutoutPositions: Array(20)
-    .fill(0)
-    .map(() => ({
-      x: Math.random() * 80 + 10,
-      y: Math.random() * 80 + 10,
-    })),
+  cutoutPositions: createRandomPositions(),
   setText: (text) => set({ text }),
   setFormat: (format) => set({ format }),
   setOrientation: (orientation) => set({ orientation }),
@@ -78,13 +82,5 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setImage: (preview, exportImg, name = null) =>
     set({ previewImage: preview, exportImage: exportImg, imageName: name }),
   setIsExporting: (status) => set({ isExporting: status }),
-  randomizePositions: () =>
-    set({
-      cutoutPositions: Array(20)
-        .fill(0)
-        .map(() => ({
-          x: Math.random() * 80 + 10,
-          y: Math.random() * 80 + 10,
-        })),
-    }),
+  randomizePositions: () => set({ cutoutPositions: createRandomPositions() }),
 }));
