@@ -14,6 +14,21 @@ export interface Dimensions {
   height: number;
 }
 
+export interface Composition {
+  text: string;
+  format: Format;
+  orientation: Orientation;
+  order: Order;
+  separator: Separator;
+  shape: Shape;
+  quantity: number;
+  size: number;
+  textSize: number;
+  bgColor: string;
+  textColor: string;
+  cutoutPositions: Position[];
+}
+
 export const PLACEHOLDER_TEXT = "preencha o espaço";
 export const MAX_TEXT_LENGTH = 100;
 export const MAX_CUTOUTS = Math.floor(MAX_TEXT_LENGTH / 2);
@@ -33,4 +48,33 @@ export const SEPARATOR_CHARS: Record<Separator, [string, string]> = {
   "{}": ["{", "}"],
   "**": ["*", "*"],
   none: ["", ""],
+};
+
+export const SHAPE_POINTS: Record<
+  Exclude<Shape, "circulo">,
+  [number, number][]
+> = {
+  quadrado: [
+    [0, 0],
+    [100, 0],
+    [100, 100],
+    [0, 100],
+  ],
+  triangulo: [
+    [50, 0],
+    [0, 100],
+    [100, 100],
+  ],
+  estrela: [
+    [50, 0],
+    [61, 35],
+    [98, 35],
+    [68, 57],
+    [79, 91],
+    [50, 70],
+    [21, 91],
+    [32, 57],
+    [2, 35],
+    [39, 35],
+  ],
 };

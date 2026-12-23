@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import {
   FORMAT_DIMENSIONS,
+  SHAPE_POINTS,
   type Format,
   type Order,
   type Orientation,
@@ -8,12 +9,16 @@ import {
 } from "../../../constants/composicao";
 import { theme } from "../../../styles/theme";
 
+const getClipPath = (shape: Exclude<Shape, "circulo">) =>
+  `clip-path: polygon(${SHAPE_POINTS[shape]
+    .map(([x, y]) => `${x}% ${y}%`)
+    .join(", ")});`;
+
 const SHAPE_STYLES: Record<Shape, string> = {
   quadrado: "border-radius: 0;",
   circulo: "border-radius: 50%;",
-  triangulo: "clip-path: polygon(50% 0%, 0% 100%, 100% 100%);",
-  estrela:
-    "clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);",
+  triangulo: getClipPath("triangulo"),
+  estrela: getClipPath("estrela"),
 };
 
 export const PanelContainer = styled.main`
@@ -214,17 +219,6 @@ export const PanelMobile = styled.main`
   justify-content: center;
   position: relative;
   overflow: hidden;
-`;
-
-export const ScaleWrapper = styled.div<{ $w: number; $h: number }>`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: scale(
-    calc(min(85vw / ${({ $w }) => $w}, 50vh / ${({ $h }) => $h}))
-  );
-  transform-origin: center center;
-  transition: transform 0.3s ease;
 `;
 
 export const DrawerContainer = styled.aside`

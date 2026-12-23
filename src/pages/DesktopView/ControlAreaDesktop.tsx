@@ -32,7 +32,7 @@ import { theme } from "../../styles/theme";
 
 export const ControlAreaDesktop: React.FC = () => {
   const {
-    previewImage,
+    hasImage,
     imageName,
     fileInputRef,
     openFilePicker,
@@ -59,7 +59,7 @@ export const ControlAreaDesktop: React.FC = () => {
           onChange={handleImageUpload}
         />
 
-        {previewImage ? (
+        {hasImage ? (
           <Box display="flex" gap="10px" alignItems="center">
             <Button
               onClick={openFilePicker}

@@ -1,25 +1,19 @@
 import { useRef, type ChangeEvent } from "react";
 import { useLacunaStore } from "../store/useLacunaStore";
-import { createExportImage, loadImage } from "../utils/imagem";
+import {
+  createExportImage,
+  createPreviewSource,
+  loadImage,
+} from "../utils/imagem";
 
 export const useUploadDeImagem = () => {
-  const previewImage = useLacunaStore((state) => state.previewImage);
+  const hasImage = useLacunaStore((state) => state.previewSource !== null);
   const imageName = useLacunaStore((state) => state.imageName);
   const setImage = useLacunaStore((state) => state.setImage);
   const setNotice = useLacunaStore((state) => state.setNotice);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastUploadId = useRef(0);
-
-  const replaceImage = (
-    preview: string | null,
-    exportImage: string | null,
-    name: string | null,
-  ) => {
-    const previous = useLacunaStore.getState().previewImage;
-    setImage(preview, exportImage, name);
-    if (previous) URL.revokeObjectURL(previous);
-  };
 
   const openFilePicker = () => fileInputRef.current?.click();
 
@@ -36,28 +30,26 @@ export const useUploadDeImagem = () => {
 
     try {
       const image = await loadImage(url);
-      if (!isCurrent()) {
-        URL.revokeObjectURL(url);
-        return;
-      }
-      replaceImage(url, createExportImage(image), file.name);
+      if (!isCurrent()) return;
+      setImage(createPreviewSource(image), createExportImage(image), file.name);
     } catch {
-      URL.revokeObjectURL(url);
       if (isCurrent()) {
         setNotice(
           "Não foi possível abrir esta imagem. Tente um arquivo JPG, PNG ou WebP.",
         );
       }
+    } finally {
+      URL.revokeObjectURL(url);
     }
   };
 
   const handleRemoveImage = () => {
     lastUploadId.current += 1;
-    replaceImage(null, null, null);
+    setImage(null, null, null);
   };
 
   return {
-    previewImage,
+    hasImage,
     imageName,
     fileInputRef,
     openFilePicker,

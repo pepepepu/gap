@@ -1,33 +1,22 @@
 import { create } from "zustand";
 import type {
+  Composition,
   Format,
   Order,
   Orientation,
-  Position,
   Separator,
   Shape,
 } from "../constants/composicao";
+import type { ImageSource } from "../render/desenho";
 import { createRandomPositions, getMaxCutouts } from "../utils/composicao";
 
-interface LacunaState {
-  text: string;
-  format: Format;
-  orientation: Orientation;
-  order: Order;
-  separator: Separator;
-  shape: Shape;
-  quantity: number;
-  size: number;
-  textSize: number;
-  bgColor: string;
-  textColor: string;
-  previewImage: string | null;
+interface LacunaState extends Composition {
+  previewSource: ImageSource | null;
   exportImage: string | null;
   imageName: string | null;
   isExporting: boolean;
   exportedArt: string | null;
   notice: string | null;
-  cutoutPositions: Position[];
   setText: (text: string) => void;
   setFormat: (format: Format) => void;
   setOrientation: (orientation: Orientation) => void;
@@ -40,9 +29,9 @@ interface LacunaState {
   setBgColor: (bgColor: string) => void;
   setTextColor: (textColor: string) => void;
   setImage: (
-    preview: string | null,
-    exportImg: string | null,
-    name?: string | null,
+    previewSource: ImageSource | null,
+    exportImage: string | null,
+    imageName: string | null,
   ) => void;
   setIsExporting: (status: boolean) => void;
   setExportedArt: (exportedArt: string | null) => void;
@@ -62,7 +51,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   textSize: 16,
   bgColor: "#ececec",
   textColor: "#1f1e1e",
-  previewImage: null,
+  previewSource: null,
   exportImage: null,
   imageName: null,
   isExporting: false,
@@ -80,8 +69,8 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setTextSize: (textSize) => set({ textSize }),
   setBgColor: (bgColor) => set({ bgColor }),
   setTextColor: (textColor) => set({ textColor }),
-  setImage: (preview, exportImg, name = null) =>
-    set({ previewImage: preview, exportImage: exportImg, imageName: name }),
+  setImage: (previewSource, exportImage, imageName) =>
+    set({ previewSource, exportImage, imageName }),
   setIsExporting: (status) => set({ isExporting: status }),
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),
@@ -93,3 +82,18 @@ export const selectMaxCutouts = (state: LacunaState) =>
 
 export const selectVisibleQuantity = (state: LacunaState) =>
   Math.min(state.quantity, selectMaxCutouts(state));
+
+export const selectComposition = (state: LacunaState): Composition => ({
+  text: state.text,
+  format: state.format,
+  orientation: state.orientation,
+  order: state.order,
+  separator: state.separator,
+  shape: state.shape,
+  quantity: selectVisibleQuantity(state),
+  size: state.size,
+  textSize: state.textSize,
+  bgColor: state.bgColor,
+  textColor: state.textColor,
+  cutoutPositions: state.cutoutPositions,
+});

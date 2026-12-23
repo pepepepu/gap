@@ -30,7 +30,7 @@ const Header = styled.header`
 
 export const MobileView: React.FC = () => {
   const {
-    previewImage,
+    hasImage,
     imageName,
     fileInputRef,
     openFilePicker,
@@ -51,7 +51,7 @@ export const MobileView: React.FC = () => {
           onChange={handleImageUpload}
         />
 
-        {previewImage ? (
+        {hasImage ? (
           <Box display="flex" gap="8px" alignItems="center">
             <Button
               onClick={openFilePicker}
