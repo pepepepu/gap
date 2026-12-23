@@ -1,9 +1,11 @@
 import type { IconName } from "../components/atoms/Icone/icones";
 import type {
+  Finish,
   FontId,
   Format,
   Order,
   Orientation,
+  PrintEffect,
   Separator,
   Shape,
   TextAlign,
@@ -81,4 +83,17 @@ export const ALIGN_OPTIONS: SelectionOption<TextAlign>[] = [
   { label: "Esquerda", value: "left", icon: "alinharEsquerda" },
   { label: "Centro", value: "center", icon: "alinharCentro" },
   { label: "Direita", value: "right", icon: "alinharDireita" },
+];
+
+export const FINISH_OPTIONS: SelectionOption<Finish>[] = [
+  { label: "Limpo", value: "limpo", icon: "limpo" },
+  { label: "Tracejado", value: "tracejado", icon: "tracejado" },
+  { label: "Adesivo", value: "adesivo", icon: "adesivo" },
+];
+
+export const PRINT_OPTIONS: SelectionOption<PrintEffect>[] = [
+  { label: "Nenhum", value: "nenhum" },
+  { label: "P&B", name: "Preto e branco", value: "pb" },
+  { label: "Duotone", value: "duotone" },
+  { label: "Meio-tom", value: "meiotom" },
 ];

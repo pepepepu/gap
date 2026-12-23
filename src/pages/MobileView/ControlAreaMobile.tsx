@@ -3,11 +3,15 @@ import styled from "styled-components";
 import {
   Abas,
   Button,
+  ControleAcabamento,
   ControleAlinhamento,
   ControleCores,
+  ControleEstilo,
   ControleFonte,
   ControleForma,
   ControleFormato,
+  ControleGrao,
+  ControleImpressao,
   ControleOrdem,
   ControleOrientacao,
   ControleQuantidade,
@@ -32,7 +36,19 @@ const FontRow = styled.div`
   gap: 8px;
 `;
 
+const ShapeRow = styled.div`
+  display: grid;
+  grid-template-columns: 4fr 3fr;
+  gap: 8px;
+`;
+
 const TABS: Aba[] = [
+  {
+    id: "estilo",
+    label: "Estilo",
+    icon: "estilo",
+    content: <ControleEstilo />,
+  },
   {
     id: "texto",
     label: "Texto",
@@ -55,7 +71,10 @@ const TABS: Aba[] = [
     icon: "recorte",
     content: (
       <>
-        <ControleForma />
+        <ShapeRow>
+          <ControleForma />
+          <ControleAcabamento />
+        </ShapeRow>
         <ControleQuantidade />
         <ControleTamanhoRecorte />
       </>
@@ -76,6 +95,17 @@ const TABS: Aba[] = [
         <ControleFormato label="Formato" />
         <ControleOrientacao label="Orientação" />
         <ControleOrdem label="Ordem" />
+      </>
+    ),
+  },
+  {
+    id: "efeitos",
+    label: "Efeitos",
+    icon: "efeitos",
+    content: (
+      <>
+        <ControleImpressao />
+        <ControleGrao />
       </>
     ),
   },

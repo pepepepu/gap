@@ -1,6 +1,6 @@
 import type { Composition } from "../constants/composicao";
 import { theme } from "../styles/theme";
-import { clipArea, traceShape } from "./desenho";
+import { clipArea, traceShape } from "./forma";
 import { getCutoutCenter, type Area } from "./geometria";
 
 const OUTER_WIDTH = 4;
@@ -16,6 +16,7 @@ export const drawHighlight = (
   const center = getCutoutCenter(cutoutPositions[index], area);
 
   clipArea(context, area, () => {
+    context.beginPath();
     traceShape(context, shape, center.x - size / 2, center.y - size / 2, size);
     context.lineJoin = "miter";
     context.strokeStyle = theme.colors.ink;

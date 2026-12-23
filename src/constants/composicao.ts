@@ -5,6 +5,8 @@ export type Separator = "()" | "[]" | "{}" | "**" | "none";
 export type Shape = "quadrado" | "circulo" | "triangulo" | "estrela";
 
 export type FontId = "mono" | "serif" | "sans" | "condensada";
+export type Finish = "limpo" | "tracejado" | "adesivo";
+export type PrintEffect = "nenhum" | "pb" | "duotone" | "meiotom";
 export type TextAlign = "left" | "center" | "right";
 
 export interface Position {
@@ -35,6 +37,9 @@ export interface Composition {
   textSize: number;
   font: FontId;
   align: TextAlign;
+  finish: Finish;
+  grain: number;
+  print: PrintEffect;
   bgColor: string;
   textColor: string;
   cutoutPositions: Position[];
@@ -48,6 +53,7 @@ export const MAX_TEXT_LENGTH = 100;
 export const MAX_CUTOUTS = Math.floor(MAX_TEXT_LENGTH / 2);
 
 export const TEXT_SIZE_RANGE = { min: 12, max: 120 };
+export const GRAIN_RANGE = { min: 0, max: 100 };
 export const CUTOUT_SIZE_RANGE = { min: 10, max: 200 };
 
 export const FORMAT_DIMENSIONS: Record<Format, Dimensions> = {

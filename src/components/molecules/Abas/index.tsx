@@ -1,7 +1,7 @@
 import React, { useId, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { useIndicadorDeRolagem } from "../../../hooks/useIndicadorDeRolagem";
-import { Icone, Text } from "../../atoms";
+import { Icone } from "../../atoms";
 import type { IconName } from "../../atoms/Icone/icones";
 
 export interface Aba {
@@ -122,6 +122,16 @@ const Tab = styled.button<{ $isActive: boolean }>`
   }
 `;
 
+const TabLabel = styled.span<{ $isActive: boolean }>`
+  font-size: 0.7rem;
+  font-weight: ${({ $isActive }) => ($isActive ? 700 : 500)};
+  white-space: nowrap;
+
+  @media (max-width: 350px) {
+    font-size: 0.625rem;
+  }
+`;
+
 const Action = styled.div`
   display: flex;
   align-items: center;
@@ -195,9 +205,7 @@ const Abas: React.FC<AbasProps> = ({ label, tabs, action }) => {
                 onKeyDown={(event) => handleKeyDown(event, index)}
               >
                 <Icone name={tab.icon} />
-                <Text as="span" size="0.7rem" weight={isActive ? "700" : "500"}>
-                  {tab.label}
-                </Text>
+                <TabLabel $isActive={isActive}>{tab.label}</TabLabel>
               </Tab>
             );
           })}

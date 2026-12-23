@@ -1,15 +1,18 @@
 import React from "react";
 import {
   CUTOUT_SIZE_RANGE,
+  GRAIN_RANGE,
   MAX_TEXT_LENGTH,
   TEXT_SIZE_RANGE,
 } from "../../../constants/composicao";
 import {
   ALIGN_OPTIONS,
+  FINISH_OPTIONS,
   FONT_OPTIONS,
   FORMAT_OPTIONS,
   ORDER_OPTIONS,
   ORIENTATION_OPTIONS,
+  PRINT_OPTIONS,
   SEPARATOR_OPTIONS,
   SHAPE_OPTIONS,
 } from "../../../constants/opcoes";
@@ -55,7 +58,7 @@ export const ControleFonte: React.FC = () => {
       onChange={setFont}
       options={FONT_OPTIONS}
       hideTitleOnMobile
-      isCompact
+      optionMinWidth={56}
     />
   );
 };
@@ -79,12 +82,15 @@ export const ControleAlinhamento: React.FC = () => {
 export const ControleTamanhoTexto: React.FC = () => {
   const textSize = useLacunaStore((state) => state.textSize);
   const setTextSize = useLacunaStore((state) => state.setTextSize);
+  const appliedTextSize = useLacunaStore((state) => state.appliedTextSize);
+  const isReduced = appliedTextSize !== null && appliedTextSize < textSize;
 
   return (
     <Slider
       label="Tamanho do Texto"
       mobileLabel="Tamanho"
       value={textSize}
+      displayValue={isReduced ? `${textSize}→${appliedTextSize}` : undefined}
       min={TEXT_SIZE_RANGE.min}
       max={TEXT_SIZE_RANGE.max}
       onChange={setTextSize}
@@ -163,6 +169,23 @@ export const ControleForma: React.FC = () => {
       onChange={setShape}
       options={SHAPE_OPTIONS}
       hideLabelsOnMobile
+      hideTitleOnMobile
+    />
+  );
+};
+
+export const ControleAcabamento: React.FC = () => {
+  const finish = useLacunaStore((state) => state.finish);
+  const setFinish = useLacunaStore((state) => state.setFinish);
+
+  return (
+    <SelectionGroup
+      label="Acabamento"
+      value={finish}
+      onChange={setFinish}
+      options={FINISH_OPTIONS}
+      hideLabelsOnMobile
+      hideTitleOnMobile
     />
   );
 };
@@ -196,6 +219,38 @@ export const ControleTamanhoRecorte: React.FC = () => {
       min={CUTOUT_SIZE_RANGE.min}
       max={CUTOUT_SIZE_RANGE.max}
       onChange={setSize}
+    />
+  );
+};
+
+export const ControleImpressao: React.FC = () => {
+  const print = useLacunaStore((state) => state.print);
+  const setPrint = useLacunaStore((state) => state.setPrint);
+
+  return (
+    <SelectionGroup
+      label="Efeito de Impressão"
+      value={print}
+      onChange={setPrint}
+      options={PRINT_OPTIONS}
+      hideTitleOnMobile
+      optionMinWidth={120}
+    />
+  );
+};
+
+export const ControleGrao: React.FC = () => {
+  const grain = useLacunaStore((state) => state.grain);
+  const setGrain = useLacunaStore((state) => state.setGrain);
+
+  return (
+    <Slider
+      label="Grão"
+      value={grain}
+      displayValue={`${grain}%`}
+      min={GRAIN_RANGE.min}
+      max={GRAIN_RANGE.max}
+      onChange={setGrain}
     />
   );
 };

@@ -13,6 +13,11 @@ import {
   PiPaletteFill,
   PiPlusBold,
   PiProhibit,
+  PiSelection,
+  PiSparkle,
+  PiSticker,
+  PiSquareFill,
+  PiSwatchesFill,
   PiRectangle,
   PiRows,
   PiScissorsFill,
@@ -59,7 +64,12 @@ export type IconName =
   | "alinharEsquerda"
   | "alinharCentro"
   | "alinharDireita"
-  | "rolar";
+  | "rolar"
+  | "limpo"
+  | "tracejado"
+  | "adesivo"
+  | "estilo"
+  | "efeitos";
 
 export const ICONS: Record<IconName, ReactNode> = {
   enviar: <PiBoxArrowUpFill size={24} />,
@@ -91,4 +101,9 @@ export const ICONS: Record<IconName, ReactNode> = {
   alinharCentro: <PiTextAlignCenter size={24} />,
   alinharDireita: <PiTextAlignRight size={24} />,
   rolar: <PiCaretDownBold size={24} />,
+  limpo: <PiSquareFill size={24} />,
+  tracejado: <PiSelection size={24} />,
+  adesivo: <PiSticker size={24} />,
+  estilo: <PiSwatchesFill size={24} />,
+  efeitos: <PiSparkle size={24} />,
 };

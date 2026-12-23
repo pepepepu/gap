@@ -10,7 +10,7 @@ const Container = styled.div`
 
   ${onMobile} {
     display: grid;
-    grid-template-columns: ${LABEL_COLUMN} 44px 1fr 44px 28px;
+    grid-template-columns: ${LABEL_COLUMN} 44px 1fr 44px 48px;
     align-items: center;
     gap: 0;
   }
@@ -35,6 +35,7 @@ const Value = styled.span`
     font-size: 0.75rem;
     font-weight: 500;
     text-align: right;
+    white-space: nowrap;
   }
 `;
 
@@ -108,6 +109,7 @@ const RangeInput = styled.input`
 interface SliderProps {
   label: string;
   mobileLabel?: string;
+  displayValue?: string;
   value: number;
   min: number;
   max: number;
@@ -119,6 +121,7 @@ const Slider: React.FC<SliderProps> = ({
   label,
   mobileLabel,
   value,
+  displayValue = String(value),
   min,
   max,
   step = 1,
@@ -133,7 +136,7 @@ const Slider: React.FC<SliderProps> = ({
         <label htmlFor={id}>
           <Rotulo label={label} mobileLabel={mobileLabel} />
         </label>
-        <Value>{value}</Value>
+        <Value>{displayValue}</Value>
       </Header>
       <Controls>
         <Button
@@ -152,6 +155,7 @@ const Slider: React.FC<SliderProps> = ({
           max={max}
           step={step}
           value={value}
+          aria-valuetext={displayValue}
           style={{ "--progress": `${progress}%` } as React.CSSProperties}
           onChange={(e) => onChange(Number(e.target.value))}
         />

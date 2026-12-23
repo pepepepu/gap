@@ -12,9 +12,12 @@ export const parseHex = (value: string): string | null => {
   return null;
 };
 
-const getLuminance = (hex: string) => {
-  const [red, green, blue] = [1, 3, 5].map((start) => {
-    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+export const getChannels = (hex: string) =>
+  [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
+
+export const getLuminance = (hex: string) => {
+  const [red, green, blue] = getChannels(hex).map((value) => {
+    const channel = value / 255;
     return channel <= 0.04045
       ? channel / 12.92
       : ((channel + 0.055) / 1.055) ** 2.4;

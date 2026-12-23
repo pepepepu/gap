@@ -4,6 +4,7 @@ import {
   type Composition,
 } from "../constants/composicao";
 import { getWords } from "../utils/composicao";
+import { getFinishMargin } from "./acabamento";
 import type { Area } from "./geometria";
 
 const PADDING = 24;
@@ -42,6 +43,7 @@ interface Line {
 interface Sizes {
   font: number;
   cutout: number;
+  margin: number;
 }
 
 interface TextBlock {
@@ -91,7 +93,10 @@ const getPartWidth = (
   part: TextPart | CutoutPart,
   sizes: Sizes,
   measure: TextMeasurer,
-) => (part.type === "text" ? measure(part.text) * sizes.font : sizes.cutout);
+) =>
+  part.type === "text"
+    ? measure(part.text) * sizes.font
+    : sizes.cutout + sizes.margin * 2;
 
 const measureItem = (
   { parts }: Item,
@@ -104,7 +109,9 @@ const measureItem = (
     (parts.length - 1) * SEPARATOR_GAP,
   ),
   height: Math.max(
-    ...parts.map(({ type }) => (type === "text" ? sizes.font : sizes.cutout)),
+    ...parts.map(({ type }) =>
+      type === "text" ? sizes.font : sizes.cutout + sizes.margin * 2,
+    ),
   ),
 });
 
@@ -185,32 +192,38 @@ const findLargest = (
 
 const fitText = (
   items: Item[],
-  { textSize, size }: Composition,
+  { finish, shape, textSize, size }: Composition,
   area: { width: number; height: number },
   measure: TextMeasurer,
 ) => {
   const minFont = Math.min(textSize, TEXT_SIZE_RANGE.min);
+
+  const getSizes = (font: number, cutout: number): Sizes => ({
+    font,
+    cutout,
+    margin: getFinishMargin(finish, shape, cutout),
+  });
 
   const getBlock = (sizes: Sizes, source = items) =>
     createBlock(source, sizes, area.width, measure);
   const isInside = ({ width, height }: TextBlock) =>
     width <= area.width && height <= area.height;
 
-  if (isInside(getBlock({ font: minFont, cutout: size }))) {
+  if (isInside(getBlock(getSizes(minFont, size)))) {
     const font = findLargest(minFont, textSize, (value) =>
-      isInside(getBlock({ font: value, cutout: size })),
+      isInside(getBlock(getSizes(value, size))),
     );
-    const sizes = { font, cutout: size };
+    const sizes = getSizes(font, size);
     return { sizes, block: getBlock(sizes) };
   }
 
   const pieces = items.flatMap((item) =>
-    splitItem(item, { font: minFont, cutout: size }, area.width, measure),
+    splitItem(item, getSizes(minFont, size), area.width, measure),
   );
   const cutout = findLargest(0, size, (value) =>
-    isInside(getBlock({ font: minFont, cutout: value }, pieces)),
+    isInside(getBlock(getSizes(minFont, value), pieces)),
   );
-  const sizes = { font: minFont, cutout };
+  const sizes = getSizes(minFont, cutout);
   return { sizes, block: getBlock(sizes, pieces) };
 };
 
@@ -263,7 +276,7 @@ export const layoutText = (
         } else {
           layout.cutouts.push({
             index: part.index,
-            x: partX,
+            x: partX + sizes.margin,
             y: centerY - sizes.cutout / 2,
           });
         }

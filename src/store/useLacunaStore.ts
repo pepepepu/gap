@@ -2,17 +2,24 @@ import { create } from "zustand";
 import {
   DEFAULT_PHOTO_VIEW,
   type Composition,
+  type Finish,
   type FontId,
   type Format,
   type Order,
   type Orientation,
   type PhotoView,
   type Position,
+  type PrintEffect,
   type Separator,
   type Shape,
   type TextAlign,
 } from "../constants/composicao";
 import type { ImageSource } from "../render/desenho";
+import {
+  PRESETS,
+  type PresetId,
+  type PresetSettings,
+} from "../constants/estilos";
 import { theme } from "../styles/theme";
 import { createRandomPositions, getMaxCutouts } from "../utils/composicao";
 
@@ -31,6 +38,7 @@ interface LacunaState extends Composition {
   isExporting: boolean;
   exportedArt: string | null;
   notice: string | null;
+  appliedTextSize: number | null;
   setText: (text: string) => void;
   setFormat: (format: Format) => void;
   setOrientation: (orientation: Orientation) => void;
@@ -42,6 +50,11 @@ interface LacunaState extends Composition {
   setTextSize: (textSize: number) => void;
   setFont: (font: FontId) => void;
   setAlign: (align: TextAlign) => void;
+  setFinish: (finish: Finish) => void;
+  setGrain: (grain: number) => void;
+  setPrint: (print: PrintEffect) => void;
+  applyPreset: (id: PresetId) => void;
+  setAppliedTextSize: (appliedTextSize: number) => void;
   setBgColor: (bgColor: string) => void;
   setTextColor: (textColor: string) => void;
   invertColors: () => void;
@@ -63,9 +76,12 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   shape: "quadrado",
   quantity: 4,
   size: 40,
-  textSize: 16,
+  textSize: 32,
   font: "mono",
   align: "center",
+  finish: "limpo",
+  grain: 0,
+  print: "nenhum",
   bgColor: theme.colors.surface,
   textColor: theme.colors.ink,
   previewSource: null,
@@ -75,6 +91,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   isExporting: false,
   exportedArt: null,
   notice: null,
+  appliedTextSize: null,
   cutoutPositions: createRandomPositions(),
   photoView: DEFAULT_PHOTO_VIEW,
   setText: (text) => set({ text }),
@@ -88,6 +105,12 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setTextSize: (textSize) => set({ textSize }),
   setFont: (font) => set({ font }),
   setAlign: (align) => set({ align }),
+  setFinish: (finish) => set({ finish }),
+  setGrain: (grain) => set({ grain }),
+  setPrint: (print) => set({ print }),
+  applyPreset: (id) =>
+    set(PRESETS.find((preset) => preset.id === id)?.settings ?? {}),
+  setAppliedTextSize: (appliedTextSize) => set({ appliedTextSize }),
   setBgColor: (bgColor) => set({ bgColor }),
   setTextColor: (textColor) => set({ textColor }),
   invertColors: () =>
@@ -133,8 +156,19 @@ export const selectComposition = (state: LacunaState): Composition => ({
   textSize: state.textSize,
   font: state.font,
   align: state.align,
+  finish: state.finish,
+  grain: state.grain,
+  print: state.print,
   bgColor: state.bgColor,
   textColor: state.textColor,
   cutoutPositions: state.cutoutPositions,
   photoView: state.photoView,
 });
+
+const matchesPreset = (state: LacunaState, settings: PresetSettings) =>
+  Object.entries(settings).every(
+    ([key, value]) => state[key as keyof PresetSettings] === value,
+  );
+
+export const selectActivePreset = (state: LacunaState): PresetId | null =>
+  PRESETS.find(({ settings }) => matchesPreset(state, settings))?.id ?? null;

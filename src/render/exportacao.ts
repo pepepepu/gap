@@ -4,6 +4,7 @@ import { getWords } from "../utils/composicao";
 import { drawComposition } from "./desenho";
 import { loadFonts } from "./fontes";
 import { getGeometry } from "./geometria";
+import { createPhotoLayer, releasePhotoLayer } from "./impressao";
 
 const EXPORT_SCALE = 3;
 
@@ -29,6 +30,7 @@ export const renderArt = async (
   const { font, format, orientation, order, text } = composition;
   const geometry = getGeometry(format, orientation, order);
   const canvas = document.createElement("canvas");
+  const layer = createPhotoLayer();
   let source: HTMLCanvasElement | null = null;
 
   try {
@@ -41,9 +43,10 @@ export const renderArt = async (
     if (!context) throw new Error("Canvas indisponível");
 
     context.scale(EXPORT_SCALE, EXPORT_SCALE);
-    drawComposition(context, composition, geometry, source);
+    drawComposition(context, composition, geometry, source, layer);
     return await toPngBlob(canvas);
   } finally {
+    releasePhotoLayer(layer);
     releaseCanvas(source);
     releaseCanvas(canvas);
   }

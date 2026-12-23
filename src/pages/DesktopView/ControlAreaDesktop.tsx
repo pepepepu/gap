@@ -3,11 +3,15 @@ import {
   BarraCMY,
   Box,
   Button,
+  ControleAcabamento,
   ControleAlinhamento,
   ControleCores,
+  ControleEstilo,
   ControleFonte,
   ControleForma,
   ControleFormato,
+  ControleGrao,
+  ControleImpressao,
   ControleOrdem,
   ControleOrientacao,
   ControleQuantidade,
@@ -95,6 +99,13 @@ export const ControlAreaDesktop: React.FC = () => {
           </Button>
         )}
 
+        <Box display="flex" flexDirection="column" gap="10px">
+          <Text size="0.85rem" weight="600">
+            Estilo
+          </Text>
+          <ControleEstilo />
+        </Box>
+
         <ControleTexto lines={5} />
         <ControleFonte />
         <ControleAlinhamento />
@@ -112,8 +123,11 @@ export const ControlAreaDesktop: React.FC = () => {
         <ControleSeparador />
         <ControleTamanhoTexto />
         <ControleForma />
+        <ControleAcabamento />
         <ControleQuantidade />
         <ControleTamanhoRecorte />
+        <ControleImpressao />
+        <ControleGrao />
 
         <Box display="flex" flexDirection="column" gap="8px" margin="8px 0 0 0">
           <Button fullWidth onClick={randomizePositions}>

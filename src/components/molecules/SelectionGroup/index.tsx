@@ -16,7 +16,7 @@ interface SelectionGroupProps<T extends string> {
   options: SelectionOption<T>[];
   hideLabelsOnMobile?: boolean;
   hideTitleOnMobile?: boolean;
-  isCompact?: boolean;
+  optionMinWidth?: number;
 }
 
 const Container = styled.div<{ $hasTitle: boolean }>`
@@ -50,10 +50,10 @@ const OptionsContainer = styled.div`
 
 const OptionButton = styled.button<{
   $isActive: boolean;
-  $isCompact: boolean;
+  $minWidth: number;
 }>`
   flex: 1;
-  min-width: ${({ $isCompact }) => ($isCompact ? "56px" : "80px")};
+  min-width: ${({ $minWidth }) => $minWidth}px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -131,7 +131,7 @@ const SelectionGroup = <T extends string>({
   options,
   hideLabelsOnMobile = false,
   hideTitleOnMobile = false,
-  isCompact = false,
+  optionMinWidth = 80,
 }: SelectionGroupProps<T>) => {
   return (
     <Container role="group" aria-label={label} $hasTitle={!hideTitleOnMobile}>
@@ -143,7 +143,7 @@ const SelectionGroup = <T extends string>({
           <OptionButton
             key={opt.value}
             $isActive={value === opt.value}
-            $isCompact={isCompact}
+            $minWidth={optionMinWidth}
             aria-label={opt.name ?? opt.label}
             title={opt.name ?? opt.label}
             aria-pressed={value === opt.value}

@@ -1,9 +1,14 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { useShallow } from "zustand/react/shallow";
 import type { Composition } from "../constants/composicao";
 import { drawComposition, type ImageSource } from "../render/desenho";
 import { drawHighlight } from "../render/destaque";
+import {
+  createPhotoLayer,
+  releasePhotoLayer,
+  type PhotoLayer,
+} from "../render/impressao";
 import { getGeometry, mixGeometry, type Geometry } from "../render/geometria";
 import { selectComposition, useLacunaStore } from "../store/useLacunaStore";
 import { useFontes } from "./useFontes";
@@ -23,6 +28,7 @@ const drawScene = (
   container: HTMLElement | null,
   scene: Scene | null,
   geometry: Geometry,
+  layer: PhotoLayer,
 ) => {
   const context = canvas?.getContext("2d");
   if (!canvas || !context || !container || !scene?.isReady) return;
@@ -53,7 +59,17 @@ const drawScene = (
     0,
     0,
   );
-  drawComposition(context, scene.composition, geometry, scene.source);
+  const fontSize = drawComposition(
+    context,
+    scene.composition,
+    geometry,
+    scene.source,
+    layer,
+  );
+  const { appliedTextSize, setAppliedTextSize } = useLacunaStore.getState();
+  if (appliedTextSize !== Math.round(fontSize)) {
+    setAppliedTextSize(Math.round(fontSize));
+  }
 
   const { activeCutout, composition, source } = scene;
   if (source && activeCutout !== null && activeCutout < composition.quantity) {
@@ -76,13 +92,20 @@ export const useCanvasDaArte = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<Scene | null>(null);
+  const layerRef = useRef<PhotoLayer | null>(null);
   const geometryRef = useRef(getGeometry(format, orientation, order));
   const { isEnabled, activeCutout, cursor, handlers } = useGestosDoCanvas(
     canvasRef,
     geometryRef,
   );
 
+  const getLayer = useCallback(() => {
+    layerRef.current ??= createPhotoLayer();
+    return layerRef.current;
+  }, []);
+
   useLayoutEffect(() => {
+    if (!source) releasePhotoLayer(getLayer());
     sceneRef.current = {
       composition: { ...composition, font: readyFont ?? font },
       source,
@@ -94,8 +117,9 @@ export const useCanvasDaArte = () => {
       containerRef.current,
       sceneRef.current,
       geometryRef.current,
+      getLayer(),
     );
-  }, [composition, source, activeCutout, font, readyFont, version]);
+  }, [composition, source, activeCutout, font, readyFont, version, getLayer]);
 
   useEffect(() => {
     const from = geometryRef.current;
@@ -116,6 +140,7 @@ export const useCanvasDaArte = () => {
           containerRef.current,
           sceneRef.current,
           geometryRef.current,
+          getLayer(),
         );
       },
     });
@@ -123,7 +148,7 @@ export const useCanvasDaArte = () => {
     return () => {
       tween.kill();
     };
-  }, [format, orientation, order]);
+  }, [format, orientation, order, getLayer]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -135,12 +160,13 @@ export const useCanvasDaArte = () => {
         container,
         sceneRef.current,
         geometryRef.current,
+        getLayer(),
       ),
     );
     observer.observe(container);
 
     return () => observer.disconnect();
-  }, []);
+  }, [getLayer]);
 
   return { containerRef, canvasRef, text, isEnabled, cursor, handlers };
 };
