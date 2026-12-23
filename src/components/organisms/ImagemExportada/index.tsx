@@ -67,12 +67,13 @@ export const ImagemExportada: React.FC = () => {
 
   if (!exportedArt) return null;
 
+  const handleClose = () => {
+    setExportedArt(null);
+    URL.revokeObjectURL(exportedArt);
+  };
+
   return (
-    <Dialog
-      ref={dialogRef}
-      aria-label="Arte exportada"
-      onClose={() => setExportedArt(null)}
-    >
+    <Dialog ref={dialogRef} aria-label="Arte exportada" onClose={handleClose}>
       <CloseButton
         type="button"
         aria-label="Fechar"

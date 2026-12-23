@@ -39,7 +39,7 @@ As tecnologias que manifestam essa energia visual:
 - **Zustand**: O maestro invisível que compartilha o estado, unindo seus cliques instantaneamente à arte renderizada.
 - **GSAP**: O motor de animação que faz as suas palavras entrarem na tela com suavidade e fluidez.
 - **Styled-components**: A tinta mágica que dá forma, cor e estilo a toda a interface.
-- **html-to-image**: O feitiço final que captura o DOM e o transforma em uma imagem palpável e exportável.
+- **Canvas 2D**: O feitiço final que desenha a sua composição e a transforma em uma imagem palpável e exportável.
 
 ## 🛠️ Quer sentir essa energia de perto?
 

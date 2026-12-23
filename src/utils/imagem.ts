@@ -1,8 +1,7 @@
-const MAX_PREVIEW_IMAGE_SIZE = 2000;
-const MAX_EXPORT_IMAGE_SIZE = 800;
-const EXPORT_IMAGE_QUALITY = 0.7;
+const MAX_PREVIEW_SIZE = 2000;
+const MAX_EXPORT_SIZE = 4096;
 
-export const loadImage = (url: string): Promise<HTMLImageElement> =>
+const loadImage = (url: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
@@ -29,11 +28,20 @@ const resizeImage = (
   return canvas;
 };
 
-export const createPreviewSource = (image: HTMLImageElement) =>
-  resizeImage(image, MAX_PREVIEW_IMAGE_SIZE);
+const createSource = async (file: Blob, maxSize: number) => {
+  const url = URL.createObjectURL(file);
+  try {
+    return resizeImage(await loadImage(url), maxSize);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+};
 
-export const createExportImage = (image: HTMLImageElement) =>
-  resizeImage(image, MAX_EXPORT_IMAGE_SIZE).toDataURL(
-    "image/jpeg",
-    EXPORT_IMAGE_QUALITY,
-  );
+export const copyFile = async (file: File) =>
+  new Blob([await file.arrayBuffer()], { type: file.type });
+
+export const createPreviewSource = (file: Blob) =>
+  createSource(file, MAX_PREVIEW_SIZE);
+
+export const createExportSource = (file: Blob) =>
+  createSource(file, MAX_EXPORT_SIZE);

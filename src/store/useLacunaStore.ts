@@ -12,7 +12,7 @@ import { createRandomPositions, getMaxCutouts } from "../utils/composicao";
 
 interface LacunaState extends Composition {
   previewSource: ImageSource | null;
-  exportImage: string | null;
+  imageFile: Blob | null;
   imageName: string | null;
   isExporting: boolean;
   exportedArt: string | null;
@@ -30,7 +30,7 @@ interface LacunaState extends Composition {
   setTextColor: (textColor: string) => void;
   setImage: (
     previewSource: ImageSource | null,
-    exportImage: string | null,
+    imageFile: Blob | null,
     imageName: string | null,
   ) => void;
   setIsExporting: (status: boolean) => void;
@@ -52,7 +52,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   bgColor: "#ececec",
   textColor: "#1f1e1e",
   previewSource: null,
-  exportImage: null,
+  imageFile: null,
   imageName: null,
   isExporting: false,
   exportedArt: null,
@@ -69,8 +69,8 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setTextSize: (textSize) => set({ textSize }),
   setBgColor: (bgColor) => set({ bgColor }),
   setTextColor: (textColor) => set({ textColor }),
-  setImage: (previewSource, exportImage, imageName) =>
-    set({ previewSource, exportImage, imageName }),
+  setImage: (previewSource, imageFile, imageName) =>
+    set({ previewSource, imageFile, imageName }),
   setIsExporting: (status) => set({ isExporting: status }),
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),

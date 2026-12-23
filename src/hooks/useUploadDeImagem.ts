@@ -1,10 +1,6 @@
 import { useRef, type ChangeEvent } from "react";
 import { useLacunaStore } from "../store/useLacunaStore";
-import {
-  createExportImage,
-  createPreviewSource,
-  loadImage,
-} from "../utils/imagem";
+import { copyFile, createPreviewSource } from "../utils/imagem";
 
 export const useUploadDeImagem = () => {
   const hasImage = useLacunaStore((state) => state.previewSource !== null);
@@ -24,22 +20,19 @@ export const useUploadDeImagem = () => {
 
     const uploadId = ++lastUploadId.current;
     const isCurrent = () => uploadId === lastUploadId.current;
-    const url = URL.createObjectURL(file);
     input.value = "";
     setNotice(null);
 
     try {
-      const image = await loadImage(url);
-      if (!isCurrent()) return;
-      setImage(createPreviewSource(image), createExportImage(image), file.name);
+      const imageFile = await copyFile(file);
+      const previewSource = await createPreviewSource(imageFile);
+      if (isCurrent()) setImage(previewSource, imageFile, file.name);
     } catch {
       if (isCurrent()) {
         setNotice(
           "Não foi possível abrir esta imagem. Tente um arquivo JPG, PNG ou WebP.",
         );
       }
-    } finally {
-      URL.revokeObjectURL(url);
     }
   };
 
