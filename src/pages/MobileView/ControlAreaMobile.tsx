@@ -19,6 +19,7 @@ import {
   ControleTamanhoRecorte,
   ControleTamanhoTexto,
   ControleTexto,
+  FaixaRolavel,
   Icone,
   type Aba,
 } from "../../components";
@@ -30,16 +31,15 @@ const Container = styled.aside`
   z-index: 20;
 `;
 
-const FontRow = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 120px;
-  gap: 8px;
+const ShapeStrip = styled(FaixaRolavel)`
+  background-color: ${({ theme }) => theme.colors.stage};
 `;
 
-const ShapeRow = styled.div`
-  display: grid;
-  grid-template-columns: 4fr 3fr;
-  gap: 8px;
+const Divider = styled.div`
+  flex-shrink: 0;
+  width: 1px;
+  margin: 10px 6px;
+  background-color: ${({ theme }) => theme.colors.border};
 `;
 
 const TABS: Aba[] = [
@@ -56,10 +56,8 @@ const TABS: Aba[] = [
     content: (
       <>
         <ControleTexto lines={2} />
-        <FontRow>
-          <ControleFonte />
-          <ControleAlinhamento />
-        </FontRow>
+        <ControleFonte />
+        <ControleAlinhamento />
         <ControleSeparador />
         <ControleTamanhoTexto />
       </>
@@ -71,10 +69,11 @@ const TABS: Aba[] = [
     icon: "recorte",
     content: (
       <>
-        <ShapeRow>
-          <ControleForma />
-          <ControleAcabamento />
-        </ShapeRow>
+        <ShapeStrip>
+          <ControleForma isInline />
+          <Divider />
+          <ControleAcabamento isInline />
+        </ShapeStrip>
         <ControleQuantidade />
         <ControleTamanhoRecorte />
       </>

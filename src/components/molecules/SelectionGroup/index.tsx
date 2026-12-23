@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import type { SelectionOption } from "../../../constants/opcoes";
 import {
   LABEL_COLUMN,
@@ -7,6 +7,7 @@ import {
   segmentedTrack,
 } from "../../../styles/mobile";
 import { Icone, Rotulo } from "../../atoms";
+import FaixaRolavel from "../FaixaRolavel";
 
 interface SelectionGroupProps<T extends string> {
   label: string;
@@ -17,9 +18,10 @@ interface SelectionGroupProps<T extends string> {
   hideLabelsOnMobile?: boolean;
   hideTitleOnMobile?: boolean;
   optionMinWidth?: number;
+  isInline?: boolean;
 }
 
-const Container = styled.div<{ $hasTitle: boolean }>`
+const Container = styled.div<{ $hasTitle: boolean; $isInline: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -28,9 +30,10 @@ const Container = styled.div<{ $hasTitle: boolean }>`
   ${onMobile} {
     display: grid;
     grid-template-columns: ${({ $hasTitle }) =>
-      $hasTitle ? `${LABEL_COLUMN} 1fr` : "1fr"};
+      $hasTitle ? `${LABEL_COLUMN} minmax(0, 1fr)` : "minmax(0, 1fr)"};
     align-items: center;
     gap: 0;
+    ${({ $isInline }) => $isInline && "flex: 1 0 auto; width: auto;"}
   }
 `;
 
@@ -40,12 +43,20 @@ const Title = styled.div<{ $hideOnMobile: boolean }>`
   }
 `;
 
-const OptionsContainer = styled.div`
+const optionsLayout = css`
   display: flex;
   gap: 8px;
   width: 100%;
   flex-wrap: wrap;
   ${segmentedTrack}
+`;
+
+const OptionsStrip = styled(FaixaRolavel)`
+  ${optionsLayout}
+`;
+
+const OptionsRow = styled.div`
+  ${optionsLayout}
 `;
 
 const OptionButton = styled.button<{
@@ -115,6 +126,7 @@ const OptionLabel = styled.span<{
 }>`
   font-family: ${({ $fontFamily }) => $fontFamily ?? "inherit"};
   font-size: 0.75rem;
+  line-height: ${({ $fontFamily }) => ($fontFamily ? "1rem" : "normal")};
   text-align: center;
 
   ${onMobile} {
@@ -132,9 +144,17 @@ const SelectionGroup = <T extends string>({
   hideLabelsOnMobile = false,
   hideTitleOnMobile = false,
   optionMinWidth = 80,
+  isInline = false,
 }: SelectionGroupProps<T>) => {
+  const OptionsContainer = isInline ? OptionsRow : OptionsStrip;
+
   return (
-    <Container role="group" aria-label={label} $hasTitle={!hideTitleOnMobile}>
+    <Container
+      role="group"
+      aria-label={label}
+      $hasTitle={!hideTitleOnMobile}
+      $isInline={isInline}
+    >
       <Title $hideOnMobile={hideTitleOnMobile}>
         <Rotulo label={label} mobileLabel={mobileLabel} />
       </Title>

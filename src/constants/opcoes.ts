@@ -67,13 +67,13 @@ export const FONT_OPTIONS: SelectionOption<FontId>[] = [
   },
   {
     label: "Sans",
-    name: "Sans, Space Grotesk",
+    name: "Sans, Plus Jakarta Sans",
     value: "sans",
     fontFamily: FONTS.sans.family,
   },
   {
     label: "Cond.",
-    name: "Condensada, Archivo Narrow",
+    name: "Condensada, Oswald",
     value: "condensada",
     fontFamily: FONTS.condensada.family,
   },

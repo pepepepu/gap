@@ -19,12 +19,12 @@ export const segmentedOption = css<{ $isActive: boolean }>`
     && {
       position: relative;
       isolation: isolate;
-      flex: 1;
+      flex: 1 0 auto;
       flex-direction: row;
-      min-width: 0;
+      min-width: 48px;
       height: 44px;
       gap: 6px;
-      padding: 0 4px;
+      padding: 0 12px;
       white-space: nowrap;
       border: none;
       background-color: transparent;

@@ -1,77 +1,74 @@
-# ✨ gap ✨
+<p align="center">
+  <img src="docs/banner.png" alt="Recorte a foto. Preencha o espaço." width="100%" />
+</p>
 
-> _"Onde falta uma palavra, a imagem transborda. Preencha o vazio com a sua própria arte."_
+<h1 align="center">gap[]</h1>
 
-## 🔮 O que é o gap?
+<p align="center">
+  <strong>Recorte a foto. Preencha o espaço.</strong><br />
+  <sub>Um editor de colagens editoriais em que pedaços da sua imagem ocupam as lacunas do seu texto.</sub>
+</p>
 
-Às vezes, o que não é dito carrega o maior dos significados. O espaço em branco, o silêncio, a gap. E se você pudesse dar forma a esse vazio?
-
-**gap** é um laboratório criativo de composição visual. Uma ferramenta que une tipografia e fotografia de uma maneira poética: suas palavras formam o caminho, e recortes geométricos revelam a imagem que pulsa por trás delas.
-
-Não crie apenas posts ou banners. Brinque com o espaço negativo, misture formas, cores e direções, e exporte composições artísticas únicas que contam a sua história através daquilo que você escolhe revelar.
-
-## 🎨 O que você pode fazer?
-
-Explore as possibilidades visuais que o gap oferece para você:
-
-### 📐 Controle Espacial
-
-Escolha como a sua arte se comporta. Alterne entre os formatos Quadrado (1:1), Story (9:16) ou Paisagem (16:9). Mude a orientação para vertical ou horizontal e decida quem assume o protagonismo primeiro: o texto ou a imagem.
-
-### 🔲 Geometria do Vazio
-
-Transforme os separadores do seu texto (como parênteses, colchetes ou chaves) em janelas para a sua foto. Escolha entre Círculos, Quadrados, Triângulos ou Estrelas, controle o tamanho, a quantidade e randomize as posições até encontrar a harmonia perfeita.
-
-### 🌈 Espectro de Cores
-
-Ajuste a cor do fundo e a cor da tipografia de forma independente, criando contrastes vibrantes ou paletas minimalistas que conversem perfeitamente com a imagem que você enviou.
-
-### 📸 Exportação em Alta Qualidade
-
-Quando a composição atingir a frequência certa, um clique basta. O gap une as camadas perfeitamente e exporta a sua arte em alta resolução (PNG), pronta para ser compartilhada com o mundo.
-
-## 🚀 Por trás da mágica
-
-As tecnologias que manifestam essa energia visual:
-
-- **React**: O núcleo onde os painéis de controle e a tela de visualização ganham vida.
-- **TypeScript**: A sintonia fina que garante que cada engrenagem funcione com precisão cirúrgica.
-- **Zustand**: O maestro invisível que compartilha o estado, unindo seus cliques instantaneamente à arte renderizada.
-- **GSAP**: O motor de animação que faz as suas palavras entrarem na tela com suavidade e fluidez.
-- **Styled-components**: A tinta mágica que dá forma, cor e estilo a toda a interface.
-- **Canvas 2D**: O feitiço final que desenha a sua composição e a transforma em uma imagem palpável e exportável.
-
-## 🛠️ Quer sentir essa energia de perto?
-
-Simples, criador(a)! Basta seguir os passos para sintonizar a sua própria galeria de composições:
-
-```bash
-# Clone o repositório
-git clone https://github.com/pepepepu/gap.git
-
-# Entre na pasta
-cd gap
-
-# Instale os feitiços (dependências)
-npm install
-
-# Invoque o gap localmente
-npm run dev
-
-```
-
-Abra o navegador no endereço indicado (geralmente `localhost:5173` ou `3000`) e... **preencha o gap!** 🌠
-
-## 💌 Bora trocar uma ideia?
-
-Nascido da vontade de explorar o design através do código, unindo a beleza da interface à engenharia do front-end.
-Criado pela alma de **Pedro Paulo (PP)**. Desenvolvedor, entusiasta da estética digital e criador de experiências visuais e interativas.
-
-- 📧 **E-mail:** [spedrobreno.2012@hotmail.com](https://www.google.com/search?q=mailto%3Aspedrobreno.2012%40hotmail.com)
-- 💼 **LinkedIn:** [linkedin.com/in/pp-oliveira](https://www.linkedin.com/in/pp-oliveira/)
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-141416?style=flat-square&logo=react&logoColor=FAFAF7&labelColor=363636" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-6-141416?style=flat-square&logo=typescript&logoColor=FAFAF7&labelColor=363636" alt="TypeScript 6" />
+  <img src="https://img.shields.io/badge/Vite-8-141416?style=flat-square&logo=vite&logoColor=FAFAF7&labelColor=363636" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/styled--components-6-141416?style=flat-square&logo=styledcomponents&logoColor=FAFAF7&labelColor=363636" alt="styled-components 6" />
+  <img src="https://img.shields.io/badge/Zustand-5-141416?style=flat-square&labelColor=363636" alt="Zustand 5" />
+  <img src="https://img.shields.io/badge/GSAP-3-141416?style=flat-square&labelColor=363636" alt="GSAP 3" />
+  <img src="https://img.shields.io/badge/Canvas-2D-141416?style=flat-square&labelColor=363636" alt="Canvas 2D" />
+  <img src="https://img.shields.io/badge/PWA-instal%C3%A1vel-00AEEF?style=flat-square&labelColor=363636" alt="PWA instalável" />
+</p>
 
 ---
 
-Se essa ferramenta ajudou a desbloquear a sua criatividade, deixe um rastro de luz com sua estrela ⭐. Compartilhe essa sintonia com outras almas criativas e vamos, juntos, preencher o espaço em branco.
+## A história
 
----
+O gap[] nasceu de uma vontade simples: fazer colagens com cara de zine e página de revista sem brigar com um editor genérico, cheio de botões, camadas e modelos prontos. A ideia cabe em um gesto. Você recorta a foto, e o que saiu dela vai parar no meio da frase. O buraco fica na imagem, o pedaço preenche o texto, e os dois contam a mesma história.
+
+## O que ele faz
+
+| | |
+| --- | --- |
+| **Texto com lacunas** | Escreva até 100 caracteres e escolha o que marca cada espaço: parênteses, colchetes, chaves, asteriscos ou nada. |
+| **Recortes na própria foto** | Quadrado, círculo, triângulo ou estrela. Arraste cada recorte direto na imagem e veja a peça mudar no texto. |
+| **Enquadramento livre** | Pan e zoom de até 3×, sempre com a foto cobrindo a área inteira. |
+| **Tipografia editorial** | Quatro fontes, três alinhamentos e ajuste automático para a frase nunca vazar da página. |
+| **Cor** | Paleta extraída da foto, amostras com acentos CMYK e RGB, campo hexadecimal e inversão em um toque. |
+| **Acabamento** | Recorte limpo, linha tracejada de corte ou adesivo com borda e sombra. |
+| **Impressão** | Grão ajustável, P&B, duotone e meio-tom. |
+| **Estilos prontos** | Zine, Capa, Minimal e CMYK mudam o visual sem tocar na foto, no texto ou no enquadramento. |
+| **Formatos** | 1:1, 9:16 e 16:9, na vertical ou na horizontal, com o texto ou a imagem primeiro. |
+| **Randomizar** | Embaralha a posição dos recortes até aparecer uma composição que você não teria planejado. |
+| **Exportação** | PNG em alta resolução, gerado pelo mesmo desenho da prévia. |
+
+## Feito para o celular
+
+O gap[] pode ser instalado na tela inicial e abre como um app, sem a barra do navegador. As ferramentas ficam em uma barra inferior que desliza para o lado, com o botão de randomizar sempre à mão e respeito à área segura do iOS.
+
+Os alvos de toque têm pelo menos 44 px. Um dedo arrasta o recorte ou a foto, dois dedos aproximam, e um toque duplo devolve o enquadramento original. No iPhone, a arte exportada abre em tela cheia para você pressionar, segurar e salvar em Fotos.
+
+A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`, grafite `#141416` e ciano `#00AEEF` só nos detalhes.
+
+## Privacidade e cuidado técnico
+
+- **A foto não sai do aparelho.** Leitura, recorte, efeitos e exportação acontecem no navegador. Não há servidor recebendo imagens, nem conta para criar.
+- **Fontes junto com o app.** As quatro famílias são servidas pelo próprio site, sem chamadas a serviços externos.
+- **Memória sob controle.** Fotos grandes são reduzidas antes do uso e a exportação respeita limites seguros de canvas para o iOS.
+- **Limpeza.** Os endereços temporários são liberados depois da leitura da foto, do download e do fechamento da prévia exportada.
+- **Arquivos inválidos não quebram a composição.** Se a imagem não puder ser aberta, o app avisa e mantém o que já estava na tela.
+
+## Por baixo do capô
+
+| Interface & Render | Ferramentas & Deploy |
+| --- | --- |
+| React 19 + TypeScript 6 | Vite 8 |
+| styled-components 6 | ESLint 10 + typescript-eslint 8 |
+| Zustand 5 para o estado | Fontsource para as fontes locais |
+| Canvas 2D na prévia e no PNG | Web App Manifest |
+| GSAP 3 na transição entre formatos | Vercel, em [g-a-p.vercel.app](https://g-a-p.vercel.app/) |
+| React Icons (Phosphor) | |
+
+<p align="center">
+  <sub>Feito por Pedro Paulo, para quem enxerga espaço onde os outros veem vazio.</sub>
+</p>

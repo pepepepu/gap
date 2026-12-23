@@ -3,6 +3,7 @@ import styled, { keyframes } from "styled-components";
 import { useIndicadorDeRolagem } from "../../../hooks/useIndicadorDeRolagem";
 import { Icone } from "../../atoms";
 import type { IconName } from "../../atoms/Icone/icones";
+import FaixaRolavel from "../FaixaRolavel";
 
 export interface Aba {
   id: string;
@@ -82,23 +83,20 @@ const Bar = styled.div`
     env(safe-area-inset-left);
 `;
 
-const TabList = styled.div`
-  flex: 1;
-  min-width: 0;
-  display: flex;
+const TabList = styled(FaixaRolavel)`
+  padding-left: 4px;
 `;
 
 const Tab = styled.button<{ $isActive: boolean }>`
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
   position: relative;
-  height: 60px;
+  height: 64px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0;
+  gap: 8px;
+  padding: 0 14px;
   border: none;
   background-color: transparent;
   color: ${({ theme, $isActive }) =>
@@ -123,18 +121,18 @@ const Tab = styled.button<{ $isActive: boolean }>`
 `;
 
 const TabLabel = styled.span<{ $isActive: boolean }>`
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: ${({ $isActive }) => ($isActive ? 700 : 500)};
   white-space: nowrap;
-
-  @media (max-width: 350px) {
-    font-size: 0.625rem;
-  }
 `;
 
 const Action = styled.div`
+  flex-shrink: 0;
   display: flex;
   align-items: center;
+  margin: 10px 0;
+  padding-left: 8px;
+  border-left: 1px solid ${({ theme }) => theme.colors.border};
 `;
 
 const PainelRolavel: React.FC<React.PropsWithChildren> = ({ children }) => {
@@ -154,15 +152,13 @@ const PainelRolavel: React.FC<React.PropsWithChildren> = ({ children }) => {
 
 const Abas: React.FC<AbasProps> = ({ label, tabs, action }) => {
   const id = useId();
-  const tabListRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef(new Map<string, HTMLButtonElement>());
   const [activeId, setActiveId] = useState(tabs[0].id);
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
 
   const selectTab = (index: number) => {
     setActiveId(tabs[index].id);
-    const buttons =
-      tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    buttons?.[index].focus();
+    tabsRef.current.get(tabs[index].id)?.focus({ preventScroll: true });
   };
 
   const handleKeyDown = (event: React.KeyboardEvent, index: number) => {
@@ -188,12 +184,16 @@ const Abas: React.FC<AbasProps> = ({ label, tabs, action }) => {
         <PainelRolavel key={activeTab.id}>{activeTab.content}</PainelRolavel>
       </Panel>
       <Bar>
-        <TabList ref={tabListRef} role="tablist" aria-label={label}>
+        <TabList role="tablist" aria-label={label}>
           {tabs.map((tab, index) => {
             const isActive = tab.id === activeTab.id;
             return (
               <Tab
                 key={tab.id}
+                ref={(element) => {
+                  if (element) tabsRef.current.set(tab.id, element);
+                  else tabsRef.current.delete(tab.id);
+                }}
                 id={`${id}-${tab.id}`}
                 type="button"
                 role="tab"

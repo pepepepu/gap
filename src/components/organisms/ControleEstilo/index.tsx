@@ -7,11 +7,16 @@ import {
   useLacunaStore,
 } from "../../../store/useLacunaStore";
 import { onMobile } from "../../../styles/mobile";
+import { FaixaRolavel } from "../../molecules";
 
-const Grid = styled.div`
+const Grid = styled(FaixaRolavel)`
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+
+  ${onMobile} {
+    display: flex;
+  }
 `;
 
 const Card = styled.button<{ $isActive: boolean }>`
@@ -31,6 +36,8 @@ const Card = styled.button<{ $isActive: boolean }>`
   -webkit-tap-highlight-color: transparent;
 
   ${onMobile} {
+    flex: 1 0 auto;
+    width: 104px;
     border: none;
     background-color: ${({ theme, $isActive }) =>
       $isActive ? theme.colors.ink : theme.colors.stage};

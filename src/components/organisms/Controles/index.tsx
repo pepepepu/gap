@@ -27,6 +27,10 @@ interface ControleTextoProps {
   lines: number;
 }
 
+interface ControleEmFaixaProps {
+  isInline?: boolean;
+}
+
 interface ControleRotuladoProps {
   label: string;
 }
@@ -70,11 +74,11 @@ export const ControleAlinhamento: React.FC = () => {
   return (
     <SelectionGroup
       label="Alinhamento"
+      mobileLabel="Alinhar"
       value={align}
       onChange={setAlign}
       options={ALIGN_OPTIONS}
       hideLabelsOnMobile
-      hideTitleOnMobile
     />
   );
 };
@@ -157,7 +161,7 @@ export const ControleSeparador: React.FC = () => {
   );
 };
 
-export const ControleForma: React.FC = () => {
+export const ControleForma: React.FC<ControleEmFaixaProps> = ({ isInline }) => {
   const shape = useLacunaStore((state) => state.shape);
   const setShape = useLacunaStore((state) => state.setShape);
 
@@ -168,13 +172,16 @@ export const ControleForma: React.FC = () => {
       value={shape}
       onChange={setShape}
       options={SHAPE_OPTIONS}
+      isInline={isInline}
       hideLabelsOnMobile
       hideTitleOnMobile
     />
   );
 };
 
-export const ControleAcabamento: React.FC = () => {
+export const ControleAcabamento: React.FC<ControleEmFaixaProps> = ({
+  isInline,
+}) => {
   const finish = useLacunaStore((state) => state.finish);
   const setFinish = useLacunaStore((state) => state.setFinish);
 
@@ -184,6 +191,7 @@ export const ControleAcabamento: React.FC = () => {
       value={finish}
       onChange={setFinish}
       options={FINISH_OPTIONS}
+      isInline={isInline}
       hideLabelsOnMobile
       hideTitleOnMobile
     />

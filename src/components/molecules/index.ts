@@ -1,4 +1,5 @@
 export { default as Abas, type Aba } from "./Abas";
+export { default as FaixaRolavel } from "./FaixaRolavel";
 export { default as LabelInput } from "./LabelInput";
 export { default as SelectionGroup } from "./SelectionGroup";
 export { default as Slider } from "./Slider";
