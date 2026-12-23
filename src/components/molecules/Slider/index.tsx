@@ -1,31 +1,51 @@
-import React from "react";
-import { PiMinusBold, PiPlusBold } from "react-icons/pi";
-import styled from "styled-components";
-import { theme } from "../../../styles/theme";
-import { Box, Button, Text } from "../../atoms";
+import React, { useId } from "react";
+import styled, { css } from "styled-components";
+import { Box, Button, Icone, Text } from "../../atoms";
+
+const trackStyles = css`
+  height: 4px;
+  border: none;
+  background: linear-gradient(
+    to right,
+    ${({ theme }) => theme.colors.ink} var(--progress),
+    ${({ theme }) => theme.colors.muted} var(--progress)
+  );
+`;
+
+const thumbStyles = css`
+  width: 20px;
+  height: 20px;
+  border: 1px solid ${({ theme }) => theme.colors.ink};
+  border-radius: 0;
+  background: ${({ theme }) => theme.colors.cyan};
+  cursor: grab;
+`;
 
 const RangeInput = styled.input`
   flex: 1;
-  -webkit-appearance: none;
+  min-width: 0;
+  height: 44px;
+  appearance: none;
   background: transparent;
+  cursor: pointer;
 
   &::-webkit-slider-runnable-track {
-    width: 100%;
-    height: 4px;
-    cursor: pointer;
-    background: ${({ theme }) => theme.colors.white};
-    border-radius: 0px;
+    ${trackStyles}
+  }
+
+  &::-moz-range-track {
+    ${trackStyles}
   }
 
   &::-webkit-slider-thumb {
-    height: 16px;
-    width: 16px;
-    border-radius: 0%;
-    background: ${({ theme }) => theme.colors.red};
-    border: 2px solid ${theme.colors.red};
-    cursor: pointer;
-    -webkit-appearance: none;
-    margin-top: -6px;
+    appearance: none;
+    margin-top: -8px;
+    ${thumbStyles}
+  }
+
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    ${thumbStyles}
   }
 `;
 
@@ -46,64 +66,47 @@ const Slider: React.FC<SliderProps> = ({
   step = 1,
   onChange,
 }) => {
-  const handleDecrease = () => {
-    if (value > min) onChange(Math.max(min, value - step));
-  };
-
-  const handleIncrease = () => {
-    if (value < max) onChange(Math.min(max, value + step));
-  };
+  const id = useId();
+  const progress = max > min ? ((value - min) / (max - min)) * 100 : 0;
 
   return (
-    <Box flexDirection="column" gap="10px" display="flex">
+    <Box flexDirection="column" gap="4px" display="flex">
       <Box display="flex" justifyContent="space-between" alignItems="center">
-        <Text color="white" weight="600" style={{ letterSpacing: "-0.7px" }}>
-          {label}
-        </Text>
-        <Text color="white" weight="600" style={{ letterSpacing: "-0.7px" }}>
+        <label htmlFor={id}>
+          <Text as="span" size="0.85rem" weight="600">
+            {label}
+          </Text>
+        </label>
+        <Text size="0.85rem" weight="600">
           {value}
         </Text>
       </Box>
-      <Box display="flex" alignItems="center" gap="1rem">
+      <Box display="flex" alignItems="center" gap="0.75rem">
         <Button
-          onClick={handleDecrease}
-          variant="secondary"
-          style={{
-            height: "35px",
-            width: "35px",
-            padding: 0,
-            margin: 0,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            borderRadius: "0px",
-          }}
+          isSquare
+          aria-label={`Diminuir ${label}`}
+          disabled={value <= min}
+          onClick={() => onChange(Math.max(min, value - step))}
         >
-          <PiMinusBold size={"45%"} />
+          <Icone name="menos" size="1rem" />
         </Button>
         <RangeInput
+          id={id}
           type="range"
           min={min}
           max={max}
           step={step}
           value={value}
+          style={{ "--progress": `${progress}%` } as React.CSSProperties}
           onChange={(e) => onChange(Number(e.target.value))}
         />
         <Button
-          onClick={handleIncrease}
-          variant="secondary"
-          style={{
-            height: "35px",
-            width: "35px",
-            padding: 0,
-            margin: 0,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            borderRadius: "0px",
-          }}
+          isSquare
+          aria-label={`Aumentar ${label}`}
+          disabled={value >= max}
+          onClick={() => onChange(Math.min(max, value + step))}
         >
-          <PiPlusBold size={"45%"} />
+          <Icone name="mais" size="1rem" />
         </Button>
       </Box>
     </Box>

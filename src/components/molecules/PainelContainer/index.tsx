@@ -2,26 +2,16 @@ import { styled } from "styled-components";
 
 const PanelContainer = styled.aside`
   width: 350px;
-  height: calc(90dvh);
-  background-color: ${({ theme }) => theme.colors.blue};
+  height: 90dvh;
+  flex-shrink: 0;
+  background-color: ${({ theme }) => theme.colors.background};
+  border: 1px solid ${({ theme }) => theme.colors.border};
   padding: 2rem;
-  box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.15);
   z-index: 10;
   overflow-y: auto;
   margin: 30px 40px;
-
-  &::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background-color: ${({ theme }) => theme.colors.primary};
-    border-radius: 10px;
-  }
+  scrollbar-width: thin;
+  scrollbar-color: ${({ theme }) => theme.colors.muted} transparent;
 `;
 
 export default PanelContainer;

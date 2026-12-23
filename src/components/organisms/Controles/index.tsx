@@ -25,17 +25,13 @@ import {
 
 interface ControleTextoProps {
   lines: number;
-  borderRadius?: string;
 }
 
 interface ControleRotuladoProps {
   label: string;
 }
 
-export const ControleTexto: React.FC<ControleTextoProps> = ({
-  lines,
-  borderRadius,
-}) => {
+export const ControleTexto: React.FC<ControleTextoProps> = ({ lines }) => {
   const text = useLacunaStore((state) => state.text);
   const setText = useLacunaStore((state) => state.setText);
 
@@ -47,7 +43,6 @@ export const ControleTexto: React.FC<ControleTextoProps> = ({
       onChange={(e) => setText(e.target.value)}
       lines={lines}
       maxLength={MAX_TEXT_LENGTH}
-      borderRadius={borderRadius}
     />
   );
 };

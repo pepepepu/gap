@@ -1,6 +1,6 @@
 import React from "react";
 import styled from "styled-components";
-import { Box, Text } from "../../../components";
+import { Box, Text } from "../../atoms";
 
 interface ColorPickerProps {
   bgColor: string;
@@ -9,13 +9,11 @@ interface ColorPickerProps {
 }
 
 const ColorPickerInput = styled.input`
-  -webkit-appearance: none;
-  -moz-appearance: none;
   appearance: none;
   width: 100%;
-  height: 40px;
-  border: none;
-  border-radius: 0px;
+  height: 44px;
+  border: 1px solid ${({ theme }) => theme.colors.muted};
+  border-radius: 0;
   cursor: pointer;
   background-color: transparent;
   padding: 0;
@@ -25,13 +23,13 @@ const ColorPickerInput = styled.input`
   }
 
   &::-webkit-color-swatch {
-    border: 1px solid ${({ theme }) => theme.colors.white};
-    border-radius: 0px;
+    border: none;
+    border-radius: 0;
   }
 
   &::-moz-color-swatch {
-    border: 1px solid ${({ theme }) => theme.colors.white};
-    border-radius: 0px;
+    border: none;
+    border-radius: 0;
   }
 `;
 
@@ -42,11 +40,12 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
 }) => {
   return (
     <Box flexDirection="column" gap="10px" display="flex" width="100%">
-      <Text color="white" weight="600" style={{ letterSpacing: "-0.7px" }}>
+      <Text size="0.85rem" weight="600">
         {text}
       </Text>
       <ColorPickerInput
         type="color"
+        aria-label={text}
         value={bgColor}
         onChange={(e) => setBgColor(e.target.value)}
       />

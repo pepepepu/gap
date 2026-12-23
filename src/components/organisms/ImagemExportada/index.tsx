@@ -1,8 +1,7 @@
 import React, { useEffect, useRef } from "react";
-import { PiXBold } from "react-icons/pi";
 import styled, { keyframes } from "styled-components";
 import { useLacunaStore } from "../../../store/useLacunaStore";
-import { Text } from "../../atoms";
+import { Icone, Text } from "../../atoms";
 
 const fadeIn = keyframes`
   from {
@@ -21,8 +20,8 @@ const Dialog = styled.dialog`
   height: 100dvh;
   max-height: none;
   border: none;
-  background-color: rgba(10, 10, 10, 0.92);
-  color: ${({ theme }) => theme.colors.white};
+  background-color: rgba(20, 20, 22, 0.94);
+  color: ${({ theme }) => theme.colors.surface};
   animation: ${fadeIn} 0.3s ease;
 
   &[open] {
@@ -46,8 +45,11 @@ const CloseButton = styled.button`
   background: transparent;
   border: none;
   color: inherit;
-  font-size: 1.5rem;
   cursor: pointer;
+
+  &:focus-visible {
+    outline-color: ${({ theme }) => theme.colors.cyan};
+  }
 `;
 
 const Art = styled.img`
@@ -79,7 +81,7 @@ export const ImagemExportada: React.FC = () => {
         aria-label="Fechar"
         onClick={() => dialogRef.current?.close()}
       >
-        <PiXBold />
+        <Icone name="fechar" size="1.5rem" />
       </CloseButton>
       <Art src={exportedArt} alt="Arte exportada" />
       <Text

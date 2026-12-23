@@ -1,50 +1,100 @@
 import React from "react";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
+
+type ButtonVariant = "primary" | "secondary" | "ghost";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "danger";
+  variant?: ButtonVariant;
   fullWidth?: boolean;
+  isSquare?: boolean;
 }
 
 interface StyledButtonProps {
-  $variant?: ButtonProps["variant"];
-  $fullWidth?: boolean;
+  $variant: ButtonVariant;
+  $fullWidth: boolean;
+  $isSquare: boolean;
 }
 
+const VARIANTS = {
+  primary: css`
+    background-color: ${({ theme }) => theme.colors.ink};
+    border-color: ${({ theme }) => theme.colors.ink};
+    color: ${({ theme }) => theme.colors.surface};
+
+    &:active:not(:disabled) {
+      background-color: ${({ theme }) => theme.colors.cyan};
+      color: ${({ theme }) => theme.colors.ink};
+    }
+  `,
+  secondary: css`
+    background-color: ${({ theme }) => theme.colors.surface};
+    border-color: ${({ theme }) => theme.colors.muted};
+    color: ${({ theme }) => theme.colors.ink};
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background-color: ${({ theme }) => theme.colors.stage};
+      }
+    }
+
+    &:active:not(:disabled) {
+      background-color: ${({ theme }) => theme.colors.yellow};
+      border-color: ${({ theme }) => theme.colors.ink};
+    }
+  `,
+  ghost: css`
+    background-color: transparent;
+    border-color: transparent;
+    color: ${({ theme }) => theme.colors.ink};
+  `,
+};
+
 const StyledButton = styled.button<StyledButtonProps>`
-  padding: 0.75rem 1.5rem;
-  border-radius: 8px;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  min-width: 0;
+  height: 44px;
+  width: ${({ $fullWidth, $isSquare }) =>
+    $isSquare ? "44px" : $fullWidth ? "100%" : "auto"};
+  padding: ${({ $isSquare }) => ($isSquare ? "0" : "0 1rem")};
+  border: 1px solid;
+  border-radius: 0;
   font-family: ${({ theme }) => theme.fonts.body};
-  font-weight: bold;
-  font-size: 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  width: ${({ $fullWidth }) => ($fullWidth ? "100%" : "auto")};
-  transition:
-    opacity 0.2s ease,
-    transform 0.1s ease;
-  background-color: ${({ theme }) => theme.colors.primary};
-  color: ${({ theme }) => theme.colors.white};
-  &:hover {
-    opacity: 0.9;
-  }
-  &:active {
-    transform: scale(0.98);
-  }
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
+  ${({ $variant }) => VARIANTS[$variant]}
+
   &:disabled {
-    opacity: 0.5;
+    background-color: ${({ theme }) => theme.colors.stage};
+    border-color: ${({ theme }) => theme.colors.border};
+    color: ${({ theme }) => theme.colors.muted};
     cursor: not-allowed;
   }
 `;
 
 const Button: React.FC<ButtonProps> = ({
-  variant,
-  fullWidth,
+  variant = "secondary",
+  fullWidth = false,
+  isSquare = false,
+  type = "button",
   children,
   ...props
 }) => {
   return (
-    <StyledButton $variant={variant} $fullWidth={fullWidth} {...props}>
+    <StyledButton
+      type={type}
+      $variant={variant}
+      $fullWidth={fullWidth}
+      $isSquare={isSquare}
+      {...props}
+    >
       {children}
     </StyledButton>
   );

@@ -39,8 +39,8 @@ export const GlobalStyle = createGlobalStyle`
   body {
     line-height: 1;
     font-family: ${({ theme }) => theme.fonts.body};
-    background-color: ${({ theme }) => theme.colors.white};
-    color: ${({ theme }) => theme.colors.textDark};
+    background-color: ${({ theme }) => theme.colors.background};
+    color: ${({ theme }) => theme.colors.ink};
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -64,12 +64,18 @@ export const GlobalStyle = createGlobalStyle`
     border-spacing: 0;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: ${({ theme }) => theme.fonts.heading};
-  }
-
   button, input, textarea, select {
     font-family: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.blue};
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: ${({ theme }) => theme.colors.cyan};
+    color: ${({ theme }) => theme.colors.ink};
   }
 
   a {

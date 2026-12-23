@@ -95,14 +95,14 @@ const drawImageSection = (
   area: Area,
   source: ImageSource | null,
 ) => {
-  context.fillStyle = theme.colors.blue;
+  context.fillStyle = source ? composition.bgColor : theme.colors.border;
   context.fillRect(area.x, area.y, area.width, area.height);
 
   if (!source) {
     context.font = getFont(PLACEHOLDER_FONT_WEIGHT, EMPTY_IMAGE_TEXT_SIZE);
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillStyle = theme.colors.white;
+    context.fillStyle = theme.colors.ink;
     context.fillText(
       EMPTY_IMAGE_TEXT,
       area.x + area.width / 2,

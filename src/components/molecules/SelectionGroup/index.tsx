@@ -1,6 +1,6 @@
 import styled from "styled-components";
 import type { SelectionOption } from "../../../constants/opcoes";
-import { Box, Text } from "../../atoms";
+import { Box, Icone, Text } from "../../atoms";
 
 interface SelectionGroupProps<T extends string> {
   label: string;
@@ -11,7 +11,7 @@ interface SelectionGroupProps<T extends string> {
 
 const OptionsContainer = styled.div`
   display: flex;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   flex-wrap: wrap;
 `;
@@ -25,28 +25,23 @@ const OptionButton = styled.button<{ $isSelected: boolean }>`
   justify-content: center;
   gap: 10px;
   padding: 12px 4px;
-  border-radius: 0px;
+  border-radius: 0;
   border: 1px solid
     ${({ theme, $isSelected }) =>
-      $isSelected ? theme.colors.yelloww : theme.colors.white};
+      $isSelected ? theme.colors.ink : theme.colors.muted};
   background-color: ${({ theme, $isSelected }) =>
-    $isSelected ? theme.colors.yelloww : "transparent"};
+    $isSelected ? theme.colors.cyan : theme.colors.surface};
+  color: ${({ theme }) => theme.colors.ink};
   cursor: pointer;
-  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
 
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.white};
+  @media (hover: hover) {
+    &:hover {
+      background-color: ${({ theme, $isSelected }) =>
+        $isSelected ? theme.colors.cyan : theme.colors.stage};
+    }
   }
-`;
-
-const IconWrapper = styled.div<{ $isSelected: boolean }>`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  line-height: 100%;
-  color: ${({ theme, $isSelected }) =>
-    $isSelected ? theme.colors.black : theme.colors.white};
 `;
 
 const SelectionGroup = <T extends string>({
@@ -56,8 +51,15 @@ const SelectionGroup = <T extends string>({
   options,
 }: SelectionGroupProps<T>) => {
   return (
-    <Box flexDirection="column" gap="10px" display="flex" width="100%">
-      <Text color="white" weight="600" style={{ letterSpacing: "-0.7px" }}>
+    <Box
+      role="group"
+      aria-label={label}
+      flexDirection="column"
+      gap="10px"
+      display="flex"
+      width="100%"
+    >
+      <Text size="0.85rem" weight="600">
         {label}
       </Text>
       <OptionsContainer>
@@ -65,30 +67,22 @@ const SelectionGroup = <T extends string>({
           <OptionButton
             key={opt.value}
             $isSelected={value === opt.value}
+            aria-pressed={value === opt.value}
             onClick={() => onChange(opt.value)}
             type="button"
           >
             {opt.symbolText && (
               <Text
+                as="span"
                 size="1.5rem"
-                color={value === opt.value ? "black" : "white"}
+                aria-hidden="true"
                 style={{ lineHeight: "100%" }}
               >
                 {opt.symbolText}
               </Text>
             )}
-
-            {opt.icon && (
-              <IconWrapper $isSelected={value === opt.value}>
-                <opt.icon />
-              </IconWrapper>
-            )}
-
-            <Text
-              size="0.75rem"
-              color={value === opt.value ? "black" : "white"}
-              align="center"
-            >
+            {opt.icon && <Icone name={opt.icon} size="1.5rem" />}
+            <Text as="span" size="0.75rem" align="center">
               {opt.label}
             </Text>
           </OptionButton>

@@ -8,6 +8,7 @@ import type {
   Shape,
 } from "../constants/composicao";
 import type { ImageSource } from "../render/desenho";
+import { theme } from "../styles/theme";
 import { createRandomPositions, getMaxCutouts } from "../utils/composicao";
 
 interface LacunaState extends Composition {
@@ -49,8 +50,8 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   quantity: 4,
   size: 40,
   textSize: 16,
-  bgColor: "#ececec",
-  textColor: "#1f1e1e",
+  bgColor: theme.colors.surface,
+  textColor: theme.colors.ink,
   previewSource: null,
   imageFile: null,
   imageName: null,

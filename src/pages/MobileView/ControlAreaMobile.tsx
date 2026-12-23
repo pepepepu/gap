@@ -1,17 +1,6 @@
 import gsap from "gsap";
 import React, { useRef, useState } from "react";
 import {
-  PiBracketsCurlyFill,
-  PiCaretLeft,
-  PiExportFill,
-  PiFrameCornersFill,
-  PiLayoutFill,
-  PiPaletteFill,
-  PiScissorsFill,
-  PiShuffleBold,
-  PiTextAaFill,
-} from "react-icons/pi";
-import {
   Box,
   Button,
   ControleCorFundo,
@@ -25,6 +14,7 @@ import {
   ControleTamanhoRecorte,
   ControleTamanhoTexto,
   ControleTexto,
+  Icone,
   Text,
 } from "../../components";
 import {
@@ -37,7 +27,6 @@ import {
 } from "../../components/molecules/CanvasComponents";
 import { useExportacao } from "../../hooks/useExportacao";
 import { useLacunaStore } from "../../store/useLacunaStore";
-import { theme } from "../../styles/theme";
 
 type MenuType =
   "text" | "colors" | "format" | "layout" | "separator" | "cutout" | null;
@@ -114,7 +103,7 @@ export const ControlAreaMobile: React.FC = () => {
     <MainMenuRow>
       <MenuButton onClick={(e) => changeMenu("text", e)}>
         <IconCircle>
-          <PiTextAaFill />
+          <Icone name="texto" size="1.5rem" />
         </IconCircle>
         <Text size="0.75rem" weight="600">
           Texto
@@ -122,7 +111,7 @@ export const ControlAreaMobile: React.FC = () => {
       </MenuButton>
       <MenuButton onClick={(e) => changeMenu("colors", e)}>
         <IconCircle>
-          <PiPaletteFill />
+          <Icone name="cores" size="1.5rem" />
         </IconCircle>
         <Text size="0.75rem" weight="600">
           Cores
@@ -130,7 +119,7 @@ export const ControlAreaMobile: React.FC = () => {
       </MenuButton>
       <MenuButton onClick={(e) => changeMenu("format", e)}>
         <IconCircle>
-          <PiFrameCornersFill />
+          <Icone name="formato" size="1.5rem" />
         </IconCircle>
         <Text size="0.75rem" weight="600">
           Formato
@@ -138,7 +127,7 @@ export const ControlAreaMobile: React.FC = () => {
       </MenuButton>
       <MenuButton onClick={(e) => changeMenu("layout", e)}>
         <IconCircle>
-          <PiLayoutFill />
+          <Icone name="layout" size="1.5rem" />
         </IconCircle>
         <Text size="0.75rem" weight="600">
           Layout
@@ -146,7 +135,7 @@ export const ControlAreaMobile: React.FC = () => {
       </MenuButton>
       <MenuButton onClick={(e) => changeMenu("separator", e)}>
         <IconCircle>
-          <PiBracketsCurlyFill />
+          <Icone name="separador" size="1.5rem" />
         </IconCircle>
         <Text size="0.75rem" weight="600">
           Separador
@@ -154,7 +143,7 @@ export const ControlAreaMobile: React.FC = () => {
       </MenuButton>
       <MenuButton onClick={(e) => changeMenu("cutout", e)}>
         <IconCircle>
-          <PiScissorsFill />
+          <Icone name="recorte" size="1.5rem" />
         </IconCircle>
         <Text size="0.75rem" weight="600">
           Recorte
@@ -168,7 +157,7 @@ export const ControlAreaMobile: React.FC = () => {
       case "text":
         return (
           <Box flexDirection="column" gap="1.5rem" display="flex">
-            <ControleTexto lines={3} borderRadius="16px" />
+            <ControleTexto lines={3} />
             <ControleTamanhoTexto />
           </Box>
         );
@@ -208,73 +197,34 @@ export const ControlAreaMobile: React.FC = () => {
       <DrawerHeader>
         {activeMenu ? (
           <Button
+            variant="ghost"
             onClick={(e) => changeMenu(null, e)}
-            style={{
-              backgroundColor: "transparent",
-              color: theme.colors.white,
-              border: "none",
-              padding: "0",
-              display: "flex",
-              alignItems: "center",
-              gap: "4px",
-              minWidth: "120px",
-            }}
+            style={{ padding: 0 }}
           >
-            <PiCaretLeft size="1.5rem" />
-            <Text weight="700" color="white">
-              Voltar
-            </Text>
+            <Icone name="voltar" />
+            Voltar
           </Button>
         ) : (
-          <Text
-            weight="700"
-            size="1.1rem"
-            color="white"
-            style={{ minWidth: "120px" }}
-          >
-            Ferramentas
-          </Text>
+          <Text weight="600">Ferramentas</Text>
         )}
 
-        <Box display="flex" gap="15px" alignItems="center">
+        <Box display="flex" gap="8px" alignItems="center">
           <Button
+            isSquare
+            aria-label="Embaralhar recortes"
             onClick={(e) => handleActionClick(e, randomizePositions)}
-            style={{
-              backgroundColor: "#f5f7ff",
-              color: theme.colors.blue,
-              border: `1px solid #e0e5ff`,
-              borderRadius: "0px",
-              width: "40px",
-              height: "40px",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              padding: 0,
-            }}
           >
-            <PiShuffleBold size="1.2rem" />
+            <Icone name="embaralhar" />
           </Button>
 
           <Button
+            variant="primary"
             onClick={(e) => handleActionClick(e, handleExport)}
             disabled={isExporting}
             aria-busy={isExporting}
-            style={{
-              backgroundColor: theme.colors.white,
-              color: theme.colors.blue,
-              border: `2px solid ${theme.colors.white}`,
-              borderRadius: "0px",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              gap: "6px",
-              padding: "0.5rem 1rem",
-            }}
           >
-            <PiExportFill size="1.1rem" />
-            <Text size="0.8rem" weight="700" color="blue">
-              {isExporting ? "Exportando..." : "Exportar"}
-            </Text>
+            <Icone name="exportar" />
+            {isExporting ? "Exportando..." : "Exportar"}
           </Button>
         </Box>
       </DrawerHeader>

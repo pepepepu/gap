@@ -18,7 +18,7 @@ const Stage = styled.div<{ $margin: string }>`
 const Canvas = styled.canvas`
   display: block;
   flex-shrink: 0;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 10px 40px rgba(20, 20, 22, 0.14);
 `;
 
 export const CanvasArte: React.FC<CanvasArteProps> = ({ margin }) => {

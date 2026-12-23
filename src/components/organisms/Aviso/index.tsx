@@ -1,8 +1,7 @@
 import React from "react";
-import { PiXBold } from "react-icons/pi";
 import styled from "styled-components";
 import { useLacunaStore } from "../../../store/useLacunaStore";
-import { Text } from "../../atoms";
+import { Button, Icone, Text } from "../../atoms";
 
 const Container = styled.div`
   position: fixed;
@@ -11,27 +10,33 @@ const Container = styled.div`
   transform: translateX(-50%);
   width: min(420px, calc(100vw - 2rem));
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.25rem 0.25rem 0.25rem 1rem;
-  background-color: ${({ theme }) => theme.colors.white};
-  color: ${({ theme }) => theme.colors.black};
-  border: 1px solid ${({ theme }) => theme.colors.black};
+  align-items: stretch;
+  background-color: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.ink};
+  border: 1px solid ${({ theme }) => theme.colors.ink};
   z-index: 50;
 `;
 
-const CloseButton = styled.button`
+const Tag = styled.span`
   flex-shrink: 0;
   width: 44px;
-  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: none;
-  color: inherit;
-  cursor: pointer;
+  background-color: ${({ theme }) => theme.colors.red};
+  color: ${({ theme }) => theme.colors.ink};
+  border-right: 1px solid ${({ theme }) => theme.colors.ink};
+  font-size: 1.25rem;
+  font-weight: 700;
+`;
+
+const Content = styled.div`
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
 `;
 
 export const Aviso: React.FC = () => {
@@ -42,16 +47,20 @@ export const Aviso: React.FC = () => {
 
   return (
     <Container role="alert">
-      <Text size="0.8rem" style={{ lineHeight: 1.4 }}>
-        {notice}
-      </Text>
-      <CloseButton
-        type="button"
-        aria-label="Fechar aviso"
-        onClick={() => setNotice(null)}
-      >
-        <PiXBold />
-      </CloseButton>
+      <Tag aria-hidden="true">!</Tag>
+      <Content>
+        <Text size="0.8rem" style={{ lineHeight: 1.4 }}>
+          {notice}
+        </Text>
+        <Button
+          variant="ghost"
+          isSquare
+          aria-label="Fechar aviso"
+          onClick={() => setNotice(null)}
+        >
+          <Icone name="fechar" size="1rem" />
+        </Button>
+      </Content>
     </Container>
   );
 };

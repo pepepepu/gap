@@ -7,7 +7,7 @@ interface TextProps extends React.HTMLAttributes<HTMLParagraphElement> {
   weight?: string;
   color?: keyof DefaultTheme["colors"];
   align?: string;
-  isHeading?: boolean;
+  as?: "p" | "span";
   margin?: string;
 }
 
@@ -16,16 +16,13 @@ interface StyledTextProps {
   $weight?: string;
   $color?: keyof DefaultTheme["colors"];
   $align?: string;
-  $isHeading?: boolean;
   $margin?: string;
 }
 
 const StyledText = styled.p<StyledTextProps>`
-  font-family: ${({ theme, $isHeading }) =>
-    $isHeading ? theme.fonts.heading : theme.fonts.body};
+  font-family: ${({ theme }) => theme.fonts.body};
   font-size: ${({ $size }) => $size || "1rem"};
-  font-weight: ${({ $weight, $isHeading }) =>
-    $weight ? $weight : $isHeading ? "bold" : "normal"};
+  font-weight: ${({ $weight }) => $weight || "normal"};
   color: ${({ theme, $color }) => ($color ? theme.colors[$color] : "inherit")};
   text-align: ${({ $align }) => $align || "left"};
   margin: ${({ $margin }) => $margin || "0"};
@@ -37,7 +34,6 @@ const Text: React.FC<TextProps> = ({
   weight,
   color,
   align,
-  isHeading,
   margin,
   children,
   ...props
@@ -48,7 +44,6 @@ const Text: React.FC<TextProps> = ({
       $weight={weight}
       $color={color}
       $align={align}
-      $isHeading={isHeading}
       $margin={margin}
       {...props}
     >

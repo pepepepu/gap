@@ -1,5 +1,6 @@
 const MAX_PREVIEW_SIZE = 2000;
 const MAX_EXPORT_SIZE = 4096;
+const MAX_CANVAS_AREA = 16000000;
 
 const loadImage = (url: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
@@ -13,7 +14,11 @@ const resizeImage = (
   image: HTMLImageElement,
   maxSize: number,
 ): HTMLCanvasElement => {
-  const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+  const scale = Math.min(
+    1,
+    maxSize / Math.max(image.width, image.height),
+    Math.sqrt(MAX_CANVAS_AREA / (image.width * image.height)),
+  );
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);

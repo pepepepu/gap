@@ -1,5 +1,4 @@
 import styled from "styled-components";
-import { theme } from "../../styles/theme";
 import { PreviewAreaDesktop } from "./PreviewAreaDesktop";
 import { ControlAreaDesktop } from "./ControlAreaDesktop";
 
@@ -10,7 +9,7 @@ const Container = styled.div`
   overflow: hidden;
   justify-content: space-between;
   align-items: center;
-  background-color: ${theme.colors.white};
+  background-color: ${({ theme }) => theme.colors.stage};
 `;
 
 export function DesktopView() {

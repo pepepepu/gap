@@ -1,17 +1,4 @@
-import type { IconType } from "react-icons";
-import {
-  PiCircle,
-  PiColumns,
-  PiDeviceMobile,
-  PiImage,
-  PiProhibit,
-  PiRectangle,
-  PiRows,
-  PiSquare,
-  PiStar,
-  PiTextAa,
-  PiTriangle,
-} from "react-icons/pi";
+import type { IconName } from "../components/atoms/Icone/icones";
 import type {
   Format,
   Order,
@@ -24,23 +11,23 @@ export interface SelectionOption<T extends string> {
   label: string;
   value: T;
   symbolText?: string;
-  icon?: IconType;
+  icon?: IconName;
 }
 
 export const FORMAT_OPTIONS: SelectionOption<Format>[] = [
-  { label: "1x1", value: "1x1", icon: PiSquare },
-  { label: "9:16", value: "9:16", icon: PiDeviceMobile },
-  { label: "16:9", value: "16:9", icon: PiRectangle },
+  { label: "1x1", value: "1x1", icon: "quadrado" },
+  { label: "9:16", value: "9:16", icon: "retrato" },
+  { label: "16:9", value: "16:9", icon: "paisagem" },
 ];
 
 export const ORIENTATION_OPTIONS: SelectionOption<Orientation>[] = [
-  { label: "Vertical", value: "vertical", icon: PiRows },
-  { label: "Horizontal", value: "horizontal", icon: PiColumns },
+  { label: "Vertical", value: "vertical", icon: "vertical" },
+  { label: "Horizontal", value: "horizontal", icon: "horizontal" },
 ];
 
 export const ORDER_OPTIONS: SelectionOption<Order>[] = [
-  { label: "Texto 1º", value: "text-first", icon: PiTextAa },
-  { label: "Imagem 1º", value: "image-first", icon: PiImage },
+  { label: "Texto 1º", value: "text-first", icon: "textoPrimeiro" },
+  { label: "Imagem 1º", value: "image-first", icon: "imagemPrimeiro" },
 ];
 
 export const SEPARATOR_OPTIONS: SelectionOption<Separator>[] = [
@@ -48,12 +35,12 @@ export const SEPARATOR_OPTIONS: SelectionOption<Separator>[] = [
   { label: "Colchetes", value: "[]", symbolText: "[ ]" },
   { label: "Chaves", value: "{}", symbolText: "{ }" },
   { label: "Asteriscos", value: "**", symbolText: "* *" },
-  { label: "Nenhum", value: "none", icon: PiProhibit },
+  { label: "Nenhum", value: "none", icon: "nenhum" },
 ];
 
 export const SHAPE_OPTIONS: SelectionOption<Shape>[] = [
-  { label: "Quadrado", value: "quadrado", icon: PiSquare },
-  { label: "Círculo", value: "circulo", icon: PiCircle },
-  { label: "Triângulo", value: "triangulo", icon: PiTriangle },
-  { label: "Estrela", value: "estrela", icon: PiStar },
+  { label: "Quadrado", value: "quadrado", icon: "quadrado" },
+  { label: "Círculo", value: "circulo", icon: "circulo" },
+  { label: "Triângulo", value: "triangulo", icon: "triangulo" },
+  { label: "Estrela", value: "estrela", icon: "estrela" },
 ];
