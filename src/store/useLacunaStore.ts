@@ -11,10 +11,18 @@ import type { ImageSource } from "../render/desenho";
 import { theme } from "../styles/theme";
 import { createRandomPositions, getMaxCutouts } from "../utils/composicao";
 
+interface LoadedImage {
+  previewSource: ImageSource;
+  imageFile: Blob;
+  imageName: string;
+  photoColors: string[];
+}
+
 interface LacunaState extends Composition {
   previewSource: ImageSource | null;
   imageFile: Blob | null;
   imageName: string | null;
+  photoColors: string[];
   isExporting: boolean;
   exportedArt: string | null;
   notice: string | null;
@@ -30,11 +38,7 @@ interface LacunaState extends Composition {
   setBgColor: (bgColor: string) => void;
   setTextColor: (textColor: string) => void;
   invertColors: () => void;
-  setImage: (
-    previewSource: ImageSource | null,
-    imageFile: Blob | null,
-    imageName: string | null,
-  ) => void;
+  setImage: (image: LoadedImage | null) => void;
   setIsExporting: (status: boolean) => void;
   setExportedArt: (exportedArt: string | null) => void;
   setNotice: (notice: string | null) => void;
@@ -56,6 +60,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   previewSource: null,
   imageFile: null,
   imageName: null,
+  photoColors: [],
   isExporting: false,
   exportedArt: null,
   notice: null,
@@ -73,8 +78,15 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setTextColor: (textColor) => set({ textColor }),
   invertColors: () =>
     set((state) => ({ bgColor: state.textColor, textColor: state.bgColor })),
-  setImage: (previewSource, imageFile, imageName) =>
-    set({ previewSource, imageFile, imageName }),
+  setImage: (image) =>
+    set(
+      image ?? {
+        previewSource: null,
+        imageFile: null,
+        imageName: null,
+        photoColors: [],
+      },
+    ),
   setIsExporting: (status) => set({ isExporting: status }),
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),

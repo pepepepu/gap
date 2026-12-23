@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent } from "react";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { copyFile, createPreviewSource } from "../utils/imagem";
+import { extractColors } from "../utils/paleta";
 
 export const useUploadDeImagem = () => {
   const hasImage = useLacunaStore((state) => state.previewSource !== null);
@@ -26,7 +27,14 @@ export const useUploadDeImagem = () => {
     try {
       const imageFile = await copyFile(file);
       const previewSource = await createPreviewSource(imageFile);
-      if (isCurrent()) setImage(previewSource, imageFile, file.name);
+      if (!isCurrent()) return;
+
+      setImage({
+        previewSource,
+        imageFile,
+        imageName: file.name,
+        photoColors: extractColors(previewSource),
+      });
     } catch {
       if (isCurrent()) {
         setNotice(
@@ -38,7 +46,7 @@ export const useUploadDeImagem = () => {
 
   const handleRemoveImage = () => {
     lastUploadId.current += 1;
-    setImage(null, null, null);
+    setImage(null);
   };
 
   return {

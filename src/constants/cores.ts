@@ -35,3 +35,12 @@ export const CURATED_SWATCHES: SwatchGroup = {
     { name: "Azul", value: colors.blue },
   ],
 };
+
+export const createPhotoSwatches = (photoColors: string[]): SwatchGroup => ({
+  id: "foto",
+  label: "Da foto",
+  colors: photoColors.map((value, index) => ({
+    name: `Cor ${index + 1} da foto`,
+    value,
+  })),
+});

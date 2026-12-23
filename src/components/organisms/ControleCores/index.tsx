@@ -1,13 +1,14 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import styled from "styled-components";
-import { CURATED_SWATCHES } from "../../../constants/cores";
+import {
+  createPhotoSwatches,
+  CURATED_SWATCHES,
+} from "../../../constants/cores";
 import { useLacunaStore } from "../../../store/useLacunaStore";
 import { Button, Icone } from "../../atoms";
 import { SeletorDeCor } from "../../molecules";
 
 type ColorTarget = "background" | "text";
-
-const SWATCH_GROUPS = [CURATED_SWATCHES];
 
 const TARGETS: { id: ColorTarget; label: string; name: string }[] = [
   { id: "background", label: "Fundo", name: "Cor do fundo" },
@@ -45,7 +46,12 @@ export const ControleCores: React.FC = () => {
   const setBgColor = useLacunaStore((state) => state.setBgColor);
   const setTextColor = useLacunaStore((state) => state.setTextColor);
   const invertColors = useLacunaStore((state) => state.invertColors);
+  const photoColors = useLacunaStore((state) => state.photoColors);
 
+  const groups = useMemo(
+    () => [createPhotoSwatches(photoColors), CURATED_SWATCHES],
+    [photoColors],
+  );
   const isBackground = target === "background";
   const values = { background: bgColor, text: textColor };
 
@@ -54,7 +60,7 @@ export const ControleCores: React.FC = () => {
       label={isBackground ? TARGETS[0].name : TARGETS[1].name}
       value={values[target]}
       onChange={isBackground ? setBgColor : setTextColor}
-      groups={SWATCH_GROUPS}
+      groups={groups}
     >
       {TARGETS.map(({ id, label, name }) => (
         <TargetButton
