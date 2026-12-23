@@ -24,13 +24,13 @@ const Header = styled.header`
   padding: calc(8px + env(safe-area-inset-top))
     max(1rem, env(safe-area-inset-right)) 8px
     max(1rem, env(safe-area-inset-left));
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
   z-index: 10;
 `;
 
 const Actions = styled.div`
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
 `;
 
@@ -48,6 +48,13 @@ const FileName = styled.span`
 
 const HeaderButton = styled(Button)`
   padding: 0 12px;
+`;
+
+const UploadButton = styled(HeaderButton)`
+  && {
+    background-color: ${({ theme }) => theme.colors.stage};
+    border-color: transparent;
+  }
 `;
 
 export const MobileView: React.FC = () => {
@@ -79,6 +86,7 @@ export const MobileView: React.FC = () => {
           {hasImage ? (
             <>
               <HeaderButton
+                isQuietOnMobile
                 aria-label={`Trocar imagem: ${imageName}`}
                 title="Trocar imagem"
                 onClick={openFilePicker}
@@ -88,6 +96,7 @@ export const MobileView: React.FC = () => {
               </HeaderButton>
               <Button
                 isSquare
+                isQuietOnMobile
                 aria-label="Remover imagem"
                 title="Remover imagem"
                 onClick={handleRemoveImage}
@@ -96,10 +105,10 @@ export const MobileView: React.FC = () => {
               </Button>
             </>
           ) : (
-            <HeaderButton aria-label="Enviar imagem" onClick={openFilePicker}>
+            <UploadButton aria-label="Enviar imagem" onClick={openFilePicker}>
               <Icone name="enviar" />
               Enviar
-            </HeaderButton>
+            </UploadButton>
           )}
           <HeaderButton
             variant="primary"

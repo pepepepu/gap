@@ -1,28 +1,45 @@
 import styled from "styled-components";
 import type { SelectionOption } from "../../../constants/opcoes";
-import { Box, Icone, Text } from "../../atoms";
+import {
+  LABEL_COLUMN,
+  onMobile,
+  segmentedOption,
+  segmentedTrack,
+} from "../../../styles/mobile";
+import { Icone, Rotulo } from "../../atoms";
 
 interface SelectionGroupProps<T extends string> {
   label: string;
+  mobileLabel?: string;
   value: T;
   onChange: (value: T) => void;
   options: SelectionOption<T>[];
   hideLabelsOnMobile?: boolean;
 }
 
+const Container = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+
+  ${onMobile} {
+    display: grid;
+    grid-template-columns: ${LABEL_COLUMN} 1fr;
+    align-items: center;
+    gap: 0;
+  }
+`;
+
 const OptionsContainer = styled.div`
   display: flex;
   gap: 8px;
   width: 100%;
   flex-wrap: wrap;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}px) {
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
+  ${segmentedTrack}
 `;
 
-const OptionButton = styled.button<{ $isSelected: boolean }>`
+const OptionButton = styled.button<{ $isActive: boolean }>`
   flex: 1;
   min-width: 80px;
   display: flex;
@@ -33,27 +50,39 @@ const OptionButton = styled.button<{ $isSelected: boolean }>`
   padding: 12px 4px;
   border-radius: 0;
   border: 1px solid
-    ${({ theme, $isSelected }) =>
-      $isSelected ? theme.colors.ink : theme.colors.muted};
-  background-color: ${({ theme, $isSelected }) =>
-    $isSelected ? theme.colors.cyan : theme.colors.surface};
+    ${({ theme, $isActive }) =>
+      $isActive ? theme.colors.ink : theme.colors.muted};
+  background-color: ${({ theme, $isActive }) =>
+    $isActive ? theme.colors.cyan : theme.colors.surface};
   color: ${({ theme }) => theme.colors.ink};
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}px) {
-    min-width: 0;
-    height: 52px;
-    gap: 4px;
-    padding: 0;
-  }
-
   @media (hover: hover) {
     &:hover {
-      background-color: ${({ theme, $isSelected }) =>
-        $isSelected ? theme.colors.cyan : theme.colors.stage};
+      background-color: ${({ theme, $isActive }) =>
+        $isActive ? theme.colors.cyan : theme.colors.stage};
     }
+  }
+
+  ${segmentedOption}
+`;
+
+const OptionSymbol = styled.span`
+  font-size: 1.5rem;
+  line-height: 1;
+
+  ${onMobile} {
+    font-size: 1.05rem;
+  }
+`;
+
+const OptionIcon = styled.span`
+  font-size: 1.5rem;
+
+  ${onMobile} {
+    font-size: 1.15rem;
   }
 `;
 
@@ -61,36 +90,27 @@ const OptionLabel = styled.span<{ $hideOnMobile: boolean }>`
   font-size: 0.75rem;
   text-align: center;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}px) {
+  ${onMobile} {
     display: ${({ $hideOnMobile }) => ($hideOnMobile ? "none" : "inline")};
-    font-size: 0.7rem;
   }
 `;
 
 const SelectionGroup = <T extends string>({
   label,
+  mobileLabel,
   value,
   onChange,
   options,
   hideLabelsOnMobile = false,
 }: SelectionGroupProps<T>) => {
   return (
-    <Box
-      role="group"
-      aria-label={label}
-      flexDirection="column"
-      gap="10px"
-      display="flex"
-      width="100%"
-    >
-      <Text size="0.85rem" weight="600">
-        {label}
-      </Text>
+    <Container role="group" aria-label={label}>
+      <Rotulo label={label} mobileLabel={mobileLabel} />
       <OptionsContainer>
         {options.map((opt) => (
           <OptionButton
             key={opt.value}
-            $isSelected={value === opt.value}
+            $isActive={value === opt.value}
             aria-label={opt.label}
             title={opt.label}
             aria-pressed={value === opt.value}
@@ -98,23 +118,20 @@ const SelectionGroup = <T extends string>({
             type="button"
           >
             {opt.symbolText && (
-              <Text
-                as="span"
-                size="1.5rem"
-                aria-hidden="true"
-                style={{ lineHeight: "100%" }}
-              >
-                {opt.symbolText}
-              </Text>
+              <OptionSymbol aria-hidden="true">{opt.symbolText}</OptionSymbol>
             )}
-            {opt.icon && <Icone name={opt.icon} size="1.5rem" />}
+            {opt.icon && (
+              <OptionIcon>
+                <Icone name={opt.icon} size="1em" />
+              </OptionIcon>
+            )}
             <OptionLabel $hideOnMobile={hideLabelsOnMobile}>
               {opt.label}
             </OptionLabel>
           </OptionButton>
         ))}
       </OptionsContainer>
-    </Box>
+    </Container>
   );
 };
 

@@ -1,14 +1,61 @@
 import React, { useId } from "react";
 import styled, { css } from "styled-components";
-import { Box, Button, Icone, Text } from "../../atoms";
+import { LABEL_COLUMN, onMobile } from "../../../styles/mobile";
+import { Button, Icone, Rotulo } from "../../atoms";
+
+const Container = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  ${onMobile} {
+    display: grid;
+    grid-template-columns: ${LABEL_COLUMN} 44px 1fr 44px 28px;
+    align-items: center;
+    gap: 0;
+  }
+`;
+
+const Header = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  ${onMobile} {
+    display: contents;
+  }
+`;
+
+const Value = styled.span`
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  ${onMobile} {
+    order: 1;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: right;
+  }
+`;
+
+const Controls = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  ${onMobile} {
+    display: contents;
+  }
+`;
 
 const trackStyles = css`
-  height: 4px;
+  height: var(--track-height);
   border: none;
+  border-radius: var(--track-radius);
   background: linear-gradient(
     to right,
-    ${({ theme }) => theme.colors.ink} var(--progress),
-    ${({ theme }) => theme.colors.muted} var(--progress)
+    var(--track-active) var(--progress),
+    var(--track-rest) var(--progress)
   );
 `;
 
@@ -16,18 +63,32 @@ const thumbStyles = css`
   width: 20px;
   height: 20px;
   border: 1px solid ${({ theme }) => theme.colors.ink};
-  border-radius: 0;
+  border-radius: var(--thumb-radius);
   background: ${({ theme }) => theme.colors.cyan};
   cursor: grab;
 `;
 
 const RangeInput = styled.input`
+  --track-height: 4px;
+  --track-radius: 0;
+  --track-active: ${({ theme }) => theme.colors.ink};
+  --track-rest: ${({ theme }) => theme.colors.muted};
+  --thumb-radius: 0;
+
   flex: 1;
   min-width: 0;
   height: 44px;
   appearance: none;
   background: transparent;
   cursor: pointer;
+
+  ${onMobile} {
+    --track-height: 3px;
+    --track-radius: 3px;
+    --track-active: ${({ theme }) => theme.colors.cyan};
+    --track-rest: ${({ theme }) => theme.colors.border};
+    --thumb-radius: 50%;
+  }
 
   &::-webkit-slider-runnable-track {
     ${trackStyles}
@@ -39,7 +100,7 @@ const RangeInput = styled.input`
 
   &::-webkit-slider-thumb {
     appearance: none;
-    margin-top: -8px;
+    margin-top: calc((var(--track-height) - 20px) / 2);
     ${thumbStyles}
   }
 
@@ -51,6 +112,7 @@ const RangeInput = styled.input`
 
 interface SliderProps {
   label: string;
+  mobileLabel?: string;
   value: number;
   min: number;
   max: number;
@@ -60,6 +122,7 @@ interface SliderProps {
 
 const Slider: React.FC<SliderProps> = ({
   label,
+  mobileLabel,
   value,
   min,
   max,
@@ -70,20 +133,17 @@ const Slider: React.FC<SliderProps> = ({
   const progress = max > min ? ((value - min) / (max - min)) * 100 : 0;
 
   return (
-    <Box flexDirection="column" gap="4px" display="flex">
-      <Box display="flex" justifyContent="space-between" alignItems="center">
+    <Container>
+      <Header>
         <label htmlFor={id}>
-          <Text as="span" size="0.85rem" weight="600">
-            {label}
-          </Text>
+          <Rotulo label={label} mobileLabel={mobileLabel} />
         </label>
-        <Text size="0.85rem" weight="600">
-          {value}
-        </Text>
-      </Box>
-      <Box display="flex" alignItems="center" gap="0.75rem">
+        <Value>{value}</Value>
+      </Header>
+      <Controls>
         <Button
           isSquare
+          isQuietOnMobile
           aria-label={`Diminuir ${label}`}
           disabled={value <= min}
           onClick={() => onChange(Math.max(min, value - step))}
@@ -102,14 +162,15 @@ const Slider: React.FC<SliderProps> = ({
         />
         <Button
           isSquare
+          isQuietOnMobile
           aria-label={`Aumentar ${label}`}
           disabled={value >= max}
           onClick={() => onChange(Math.min(max, value + step))}
         >
           <Icone name="mais" size="1rem" />
         </Button>
-      </Box>
-    </Box>
+      </Controls>
+    </Container>
   );
 };
 

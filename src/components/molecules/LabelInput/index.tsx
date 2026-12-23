@@ -1,5 +1,7 @@
 import React, { useId } from "react";
-import { Box, Input, Text } from "../../atoms";
+import styled from "styled-components";
+import { onMobile } from "../../../styles/mobile";
+import { Box, Input, Rotulo, Text } from "../../atoms";
 
 interface LabelInputProps extends React.InputHTMLAttributes<
   HTMLInputElement | HTMLTextAreaElement
@@ -7,6 +9,23 @@ interface LabelInputProps extends React.InputHTMLAttributes<
   label: string;
   lines?: number;
 }
+
+const Header = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+
+  ${onMobile} {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+`;
 
 const LabelInput: React.FC<LabelInputProps> = ({
   label,
@@ -18,19 +37,17 @@ const LabelInput: React.FC<LabelInputProps> = ({
   const isTextArea = lines > 1;
 
   return (
-    <Box flexDirection="column" gap="10px" display="flex">
-      <Box display="flex" justifyContent="space-between" alignItems="center">
+    <Box flexDirection="column" display="flex">
+      <Header>
         <label htmlFor={id}>
-          <Text as="span" size="0.85rem" weight="600">
-            {label}
-          </Text>
+          <Rotulo label={label} />
         </label>
         {maxLength && (
           <Text color="muted" size="0.75rem">
             Máx: {maxLength}
           </Text>
         )}
-      </Box>
+      </Header>
       <Input
         id={id}
         as={isTextArea ? "textarea" : "input"}

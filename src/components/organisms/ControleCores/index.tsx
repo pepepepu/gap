@@ -5,6 +5,11 @@ import {
   CURATED_SWATCHES,
 } from "../../../constants/cores";
 import { useLacunaStore } from "../../../store/useLacunaStore";
+import {
+  onMobile,
+  segmentedOption,
+  segmentedTrack,
+} from "../../../styles/mobile";
 import { Button, Icone } from "../../atoms";
 import { SeletorDeCor } from "../../molecules";
 
@@ -14,6 +19,15 @@ const TARGETS: { id: ColorTarget; label: string; name: string }[] = [
   { id: "background", label: "Fundo", name: "Cor do fundo" },
   { id: "text", label: "Texto", name: "Cor do texto" },
 ];
+
+const Targets = styled.div`
+  display: contents;
+  ${segmentedTrack}
+
+  ${onMobile} {
+    flex: 1 0 auto;
+  }
+`;
 
 const TargetButton = styled(Button)<{ $isActive: boolean }>`
   flex: 1 0 auto;
@@ -27,6 +41,15 @@ const TargetButton = styled(Button)<{ $isActive: boolean }>`
       $isActive ? theme.colors.cyan : theme.colors.surface};
     border-color: ${({ theme, $isActive }) =>
       $isActive ? theme.colors.ink : theme.colors.muted};
+  }
+
+  ${segmentedOption}
+
+  ${onMobile} {
+    && {
+      flex: 1 0 auto;
+      padding: 0 8px;
+    }
   }
 `;
 
@@ -62,20 +85,23 @@ export const ControleCores: React.FC = () => {
       onChange={isBackground ? setBgColor : setTextColor}
       groups={groups}
     >
-      {TARGETS.map(({ id, label, name }) => (
-        <TargetButton
-          key={id}
-          $isActive={target === id}
-          aria-pressed={target === id}
-          aria-label={`${name}, ${values[id]}`}
-          onClick={() => setTarget(id)}
-        >
-          <ColorDot $color={values[id]} />
-          {label}
-        </TargetButton>
-      ))}
+      <Targets>
+        {TARGETS.map(({ id, label, name }) => (
+          <TargetButton
+            key={id}
+            $isActive={target === id}
+            aria-pressed={target === id}
+            aria-label={`${name}, ${values[id]}`}
+            onClick={() => setTarget(id)}
+          >
+            <ColorDot $color={values[id]} />
+            {label}
+          </TargetButton>
+        ))}
+      </Targets>
       <Button
         isSquare
+        isQuietOnMobile
         aria-label="Inverter cores do fundo e do texto"
         title="Inverter cores"
         onClick={invertColors}

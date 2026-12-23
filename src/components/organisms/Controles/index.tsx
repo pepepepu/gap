@@ -49,6 +49,7 @@ export const ControleTamanhoTexto: React.FC = () => {
   return (
     <Slider
       label="Tamanho do Texto"
+      mobileLabel="Tamanho"
       value={textSize}
       min={TEXT_SIZE_RANGE.min}
       max={TEXT_SIZE_RANGE.max}
@@ -123,9 +124,11 @@ export const ControleForma: React.FC = () => {
   return (
     <SelectionGroup
       label="Formato do Recorte"
+      mobileLabel="Forma"
       value={shape}
       onChange={setShape}
       options={SHAPE_OPTIONS}
+      hideLabelsOnMobile
     />
   );
 };
@@ -138,6 +141,7 @@ export const ControleQuantidade: React.FC = () => {
   return (
     <Slider
       label="Quantidade de Recortes"
+      mobileLabel="Quantidade"
       value={quantity}
       min={0}
       max={maxCutouts}
@@ -153,6 +157,7 @@ export const ControleTamanhoRecorte: React.FC = () => {
   return (
     <Slider
       label="Tamanho do Recorte"
+      mobileLabel="Tamanho"
       value={size}
       min={CUTOUT_SIZE_RANGE.min}
       max={CUTOUT_SIZE_RANGE.max}

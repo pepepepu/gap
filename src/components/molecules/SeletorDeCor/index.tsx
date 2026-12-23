@@ -1,6 +1,7 @@
 import React, { useId } from "react";
 import styled from "styled-components";
 import type { SwatchGroup } from "../../../constants/cores";
+import { onMobile } from "../../../styles/mobile";
 import { getReadableColor } from "../../../utils/cor";
 import { Icone, Text } from "../../atoms";
 import CampoHex from "../CampoHex";
@@ -70,8 +71,13 @@ const Swatch = styled.label<{ $color: string }>`
     outline-offset: 2px;
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}px) {
+  ${onMobile} {
     height: 44px;
+    border-radius: 8px;
+
+    &:not(:has(:checked)) {
+      border-color: rgba(20, 20, 22, 0.24);
+    }
   }
 `;
 

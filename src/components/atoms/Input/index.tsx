@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { onMobile } from "../../../styles/mobile";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   as?: "input" | "textarea";
@@ -21,6 +22,12 @@ const Input = styled.input<InputProps>`
   &::placeholder {
     color: ${({ theme }) => theme.colors.muted};
     opacity: 1;
+  }
+
+  ${onMobile} {
+    padding: 10px 12px;
+    border-radius: 8px;
+    resize: none;
   }
 `;
 

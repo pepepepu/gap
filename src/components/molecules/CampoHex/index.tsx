@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import styled from "styled-components";
+import { onMobile } from "../../../styles/mobile";
 import { cleanHex, isPartialHex, parseHex } from "../../../utils/cor";
 
 interface CampoHexProps {
@@ -20,6 +21,10 @@ const Field = styled.input`
   font-family: ${({ theme }) => theme.fonts.body};
   font-size: 1rem;
   text-transform: uppercase;
+
+  ${onMobile} {
+    border-radius: 8px;
+  }
 
   &[aria-invalid="true"] {
     border-color: ${({ theme }) => theme.colors.red};

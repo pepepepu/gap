@@ -28,7 +28,7 @@ const fadeIn = keyframes`
 
 const Panel = styled.div`
   position: relative;
-  height: min(200px, 30dvh);
+  height: min(212px, 30dvh);
 `;
 
 const PanelScroll = styled.div`
@@ -51,7 +51,7 @@ const PanelContent = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding: 1rem max(1rem, env(safe-area-inset-right)) 1rem
+  padding: 12px max(1rem, env(safe-area-inset-right)) 12px
     max(1rem, env(safe-area-inset-left));
   animation: ${fadeIn} 0.15s ease;
 `;
@@ -73,8 +73,8 @@ const ScrollHint = styled.div<{ $isVisible: boolean }>`
 const Bar = styled.div`
   display: flex;
   align-items: stretch;
-  border-top: 1px solid ${({ theme }) => theme.colors.border};
-  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+  border-top: 1px solid ${({ theme }) => theme.colors.stage};
+  padding: 0 calc(8px + env(safe-area-inset-right)) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 `;
 
@@ -87,23 +87,32 @@ const TabList = styled.div`
 const Tab = styled.button<{ $isActive: boolean }>`
   flex: 1;
   min-width: 0;
-  height: 56px;
+  position: relative;
+  height: 60px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   padding: 0;
   border: none;
-  background-color: ${({ theme, $isActive }) =>
-    $isActive ? theme.colors.surface : "transparent"};
-  box-shadow: inset 0 4px 0
-    ${({ theme, $isActive }) => ($isActive ? theme.colors.cyan : "transparent")};
+  background-color: transparent;
   color: ${({ theme, $isActive }) =>
     $isActive ? theme.colors.ink : theme.colors.muted};
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.15s ease;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 28px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background-color: ${({ theme, $isActive }) =>
+      $isActive ? theme.colors.cyan : "transparent"};
+    transition: background-color 0.15s ease;
+  }
 
   &:focus-visible {
     outline-offset: -2px;
@@ -113,8 +122,6 @@ const Tab = styled.button<{ $isActive: boolean }>`
 const Action = styled.div`
   display: flex;
   align-items: center;
-  padding: 0 6px;
-  border-left: 1px solid ${({ theme }) => theme.colors.border};
 `;
 
 const PainelRolavel: React.FC<React.PropsWithChildren> = ({ children }) => {

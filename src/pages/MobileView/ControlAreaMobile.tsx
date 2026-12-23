@@ -2,7 +2,6 @@ import React from "react";
 import styled from "styled-components";
 import {
   Abas,
-  Box,
   Button,
   ControleCores,
   ControleForma,
@@ -22,7 +21,6 @@ import { useLacunaStore } from "../../store/useLacunaStore";
 const Container = styled.aside`
   flex-shrink: 0;
   background-color: ${({ theme }) => theme.colors.background};
-  border-top: 1px solid ${({ theme }) => theme.colors.border};
   z-index: 20;
 `;
 
@@ -63,11 +61,9 @@ const TABS: Aba[] = [
     icon: "formato",
     content: (
       <>
-        <ControleFormato label="Formato da imagem" />
-        <Box display="flex" gap="1rem">
-          <ControleOrientacao label="Orientação" />
-          <ControleOrdem label="Ordem" />
-        </Box>
+        <ControleFormato label="Formato" />
+        <ControleOrientacao label="Orientação" />
+        <ControleOrdem label="Ordem" />
       </>
     ),
   },
@@ -86,6 +82,7 @@ export const ControlAreaMobile: React.FC = () => {
         action={
           <Button
             isSquare
+            isQuietOnMobile
             aria-label="Randomizar recortes"
             title="Randomizar recortes"
             onClick={randomizePositions}

@@ -1,5 +1,6 @@
 import React from "react";
 import styled, { css } from "styled-components";
+import { onMobile } from "../../../styles/mobile";
 
 type ButtonVariant = "primary" | "secondary" | "ghost";
 
@@ -7,12 +8,14 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   fullWidth?: boolean;
   isSquare?: boolean;
+  isQuietOnMobile?: boolean;
 }
 
 interface StyledButtonProps {
   $variant: ButtonVariant;
   $fullWidth: boolean;
   $isSquare: boolean;
+  $isQuietOnMobile: boolean;
 }
 
 const VARIANTS = {
@@ -49,6 +52,29 @@ const VARIANTS = {
   `,
 };
 
+const quietOnMobile = css`
+  ${onMobile} {
+    && {
+      background-color: transparent;
+      border-color: transparent;
+    }
+
+    &&:disabled {
+      opacity: 0.4;
+    }
+
+    &&:active:not(:disabled) {
+      background-color: ${({ theme }) => theme.colors.stage};
+    }
+
+    @media (hover: hover) {
+      &&:hover:not(:disabled) {
+        background-color: ${({ theme }) => theme.colors.stage};
+      }
+    }
+  }
+`;
+
 const StyledButton = styled.button<StyledButtonProps>`
   display: inline-flex;
   align-items: center;
@@ -77,12 +103,19 @@ const StyledButton = styled.button<StyledButtonProps>`
     color: ${({ theme }) => theme.colors.muted};
     cursor: not-allowed;
   }
+
+  ${onMobile} {
+    border-radius: 8px;
+  }
+
+  ${({ $isQuietOnMobile }) => $isQuietOnMobile && quietOnMobile}
 `;
 
 const Button: React.FC<ButtonProps> = ({
   variant = "secondary",
   fullWidth = false,
   isSquare = false,
+  isQuietOnMobile = false,
   type = "button",
   children,
   ...props
@@ -93,6 +126,7 @@ const Button: React.FC<ButtonProps> = ({
       $variant={variant}
       $fullWidth={fullWidth}
       $isSquare={isSquare}
+      $isQuietOnMobile={isQuietOnMobile}
       {...props}
     >
       {children}
