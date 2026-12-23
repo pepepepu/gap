@@ -1,6 +1,6 @@
 import React from "react";
 import styled from "styled-components";
-import { Button, Icone, Logo } from "../../components";
+import { Button, Carregando, Icone, Logo } from "../../components";
 import { useExportacao } from "../../hooks/useExportacao";
 import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
 import { ControlAreaMobile } from "./ControlAreaMobile";
@@ -110,14 +110,17 @@ export const MobileView: React.FC = () => {
               Enviar
             </UploadButton>
           )}
-          <HeaderButton
+          <Button
             variant="primary"
+            isSquare
+            aria-label="Exportar"
+            title="Exportar"
             onClick={handleExport}
             disabled={isExporting}
             aria-busy={isExporting}
           >
-            {isExporting ? "Exportando" : "Exportar"}
-          </HeaderButton>
+            {isExporting ? <Carregando /> : <Icone name="exportar" />}
+          </Button>
         </Actions>
       </Header>
 

@@ -11,7 +11,6 @@ export const segmentedTrack = css`
     flex-wrap: nowrap;
     gap: 0;
     background-color: ${({ theme }) => theme.colors.stage};
-    border-radius: 10px;
   }
 `;
 
@@ -28,9 +27,9 @@ export const segmentedOption = css<{ $isActive: boolean }>`
       padding: 0 4px;
       white-space: nowrap;
       border: none;
-      border-radius: 10px;
       background-color: transparent;
-      color: ${({ theme }) => theme.colors.ink};
+      color: ${({ theme, $isActive }) =>
+        $isActive ? theme.colors.surface : theme.colors.ink};
       font-weight: ${({ $isActive }) => ($isActive ? 600 : 400)};
     }
 
@@ -39,9 +38,8 @@ export const segmentedOption = css<{ $isActive: boolean }>`
       position: absolute;
       inset: 3px;
       z-index: -1;
-      border-radius: 8px;
       background-color: ${({ theme, $isActive }) =>
-        $isActive ? theme.colors.cyan : "transparent"};
+        $isActive ? theme.colors.ink : "transparent"};
       transition: background-color 0.15s ease;
     }
   }

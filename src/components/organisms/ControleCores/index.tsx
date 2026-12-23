@@ -38,7 +38,9 @@ const TargetButton = styled(Button)<{ $isActive: boolean }>`
   &&,
   &&:hover {
     background-color: ${({ theme, $isActive }) =>
-      $isActive ? theme.colors.cyan : theme.colors.surface};
+      $isActive ? theme.colors.ink : theme.colors.surface};
+    color: ${({ theme, $isActive }) =>
+      $isActive ? theme.colors.surface : theme.colors.ink};
     border-color: ${({ theme, $isActive }) =>
       $isActive ? theme.colors.ink : theme.colors.muted};
   }
@@ -53,13 +55,14 @@ const TargetButton = styled(Button)<{ $isActive: boolean }>`
   }
 `;
 
-const ColorDot = styled.span<{ $color: string }>`
+const ColorDot = styled.span<{ $color: string; $isActive: boolean }>`
   flex-shrink: 0;
   width: 16px;
   height: 16px;
   background-color: ${({ $color }) => $color};
-  border: 1px solid ${({ theme }) => theme.colors.ink};
-  box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.surface};
+  border: 1px solid
+    ${({ theme, $isActive }) =>
+      $isActive ? theme.colors.surface : theme.colors.muted};
 `;
 
 export const ControleCores: React.FC = () => {
@@ -94,7 +97,7 @@ export const ControleCores: React.FC = () => {
             aria-label={`${name}, ${values[id]}`}
             onClick={() => setTarget(id)}
           >
-            <ColorDot $color={values[id]} />
+            <ColorDot $color={values[id]} $isActive={target === id} />
             {label}
           </TargetButton>
         ))}

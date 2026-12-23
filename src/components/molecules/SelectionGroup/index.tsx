@@ -53,8 +53,9 @@ const OptionButton = styled.button<{ $isActive: boolean }>`
     ${({ theme, $isActive }) =>
       $isActive ? theme.colors.ink : theme.colors.muted};
   background-color: ${({ theme, $isActive }) =>
-    $isActive ? theme.colors.cyan : theme.colors.surface};
-  color: ${({ theme }) => theme.colors.ink};
+    $isActive ? theme.colors.ink : theme.colors.surface};
+  color: ${({ theme, $isActive }) =>
+    $isActive ? theme.colors.surface : theme.colors.ink};
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease;
@@ -62,7 +63,7 @@ const OptionButton = styled.button<{ $isActive: boolean }>`
   @media (hover: hover) {
     &:hover {
       background-color: ${({ theme, $isActive }) =>
-        $isActive ? theme.colors.cyan : theme.colors.stage};
+        $isActive ? theme.colors.ink : theme.colors.stage};
     }
   }
 

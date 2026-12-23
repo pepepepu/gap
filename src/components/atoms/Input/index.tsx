@@ -26,7 +26,6 @@ const Input = styled.input<InputProps>`
 
   ${onMobile} {
     padding: 10px 12px;
-    border-radius: 8px;
     resize: none;
   }
 `;

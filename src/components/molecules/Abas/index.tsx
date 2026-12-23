@@ -108,7 +108,6 @@ const Tab = styled.button<{ $isActive: boolean }>`
     top: 0;
     width: 28px;
     height: 3px;
-    border-radius: 0 0 3px 3px;
     background-color: ${({ theme, $isActive }) =>
       $isActive ? theme.colors.cyan : "transparent"};
     transition: background-color 0.15s ease;

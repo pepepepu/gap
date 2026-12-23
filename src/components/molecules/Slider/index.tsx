@@ -51,7 +51,6 @@ const Controls = styled.div`
 const trackStyles = css`
   height: var(--track-height);
   border: none;
-  border-radius: var(--track-radius);
   background: linear-gradient(
     to right,
     var(--track-active) var(--progress),
@@ -63,17 +62,15 @@ const thumbStyles = css`
   width: 20px;
   height: 20px;
   border: 1px solid ${({ theme }) => theme.colors.ink};
-  border-radius: var(--thumb-radius);
+  border-radius: 0;
   background: ${({ theme }) => theme.colors.cyan};
   cursor: grab;
 `;
 
 const RangeInput = styled.input`
   --track-height: 4px;
-  --track-radius: 0;
   --track-active: ${({ theme }) => theme.colors.ink};
   --track-rest: ${({ theme }) => theme.colors.muted};
-  --thumb-radius: 0;
 
   flex: 1;
   min-width: 0;
@@ -84,10 +81,8 @@ const RangeInput = styled.input`
 
   ${onMobile} {
     --track-height: 3px;
-    --track-radius: 3px;
     --track-active: ${({ theme }) => theme.colors.cyan};
     --track-rest: ${({ theme }) => theme.colors.border};
-    --thumb-radius: 50%;
   }
 
   &::-webkit-slider-runnable-track {

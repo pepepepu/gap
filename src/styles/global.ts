@@ -74,8 +74,8 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   ::selection {
-    background-color: ${({ theme }) => theme.colors.cyan};
-    color: ${({ theme }) => theme.colors.ink};
+    background-color: ${({ theme }) => theme.colors.ink};
+    color: ${({ theme }) => theme.colors.surface};
   }
 
   a {

@@ -17,7 +17,7 @@ export const drawHighlight = (
 
   clipArea(context, area, () => {
     traceShape(context, shape, center.x - size / 2, center.y - size / 2, size);
-    context.lineJoin = "round";
+    context.lineJoin = "miter";
     context.strokeStyle = theme.colors.ink;
     context.lineWidth = OUTER_WIDTH * pixel;
     context.stroke();

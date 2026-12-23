@@ -25,8 +25,7 @@ const VARIANTS = {
     color: ${({ theme }) => theme.colors.surface};
 
     &:active:not(:disabled) {
-      background-color: ${({ theme }) => theme.colors.cyan};
-      color: ${({ theme }) => theme.colors.ink};
+      background-color: ${({ theme }) => theme.colors.muted};
     }
   `,
   secondary: css`
@@ -105,7 +104,12 @@ const StyledButton = styled.button<StyledButtonProps>`
   }
 
   ${onMobile} {
-    border-radius: 8px;
+    &&[aria-busy="true"] {
+      background-color: ${({ theme }) => theme.colors.ink};
+      border-color: ${({ theme }) => theme.colors.ink};
+      color: ${({ theme }) => theme.colors.surface};
+      cursor: progress;
+    }
   }
 
   ${({ $isQuietOnMobile }) => $isQuietOnMobile && quietOnMobile}

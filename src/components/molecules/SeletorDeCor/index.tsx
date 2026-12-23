@@ -73,7 +73,6 @@ const Swatch = styled.label<{ $color: string }>`
 
   ${onMobile} {
     height: 44px;
-    border-radius: 8px;
 
     &:not(:has(:checked)) {
       border-color: rgba(20, 20, 22, 0.24);

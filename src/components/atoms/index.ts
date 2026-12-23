@@ -1,6 +1,7 @@
 export { default as BarraCMY } from "./BarraCMY";
 export { default as Box } from "./Box";
 export { default as Button } from "./Button";
+export { default as Carregando } from "./Carregando";
 export { default as Icone } from "./Icone";
 export { default as Input } from "./Input";
 export { default as Logo } from "./Logo";
