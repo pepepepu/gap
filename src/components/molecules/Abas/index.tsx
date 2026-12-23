@@ -60,11 +60,15 @@ const ScrollHint = styled.div<{ $isVisible: boolean }>`
   position: absolute;
   inset: auto 0 0;
   height: 32px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   background: linear-gradient(
     to top,
-    ${({ theme }) => theme.colors.background},
+    ${({ theme }) => theme.colors.background} 40%,
     transparent
   );
+  color: ${({ theme }) => theme.colors.muted};
   opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};
   pointer-events: none;
   transition: opacity 0.15s ease;
@@ -131,7 +135,9 @@ const PainelRolavel: React.FC<React.PropsWithChildren> = ({ children }) => {
       <PanelScroll ref={scrollRef}>
         <PanelContent ref={contentRef}>{children}</PanelContent>
       </PanelScroll>
-      <ScrollHint $isVisible={hasMore} />
+      <ScrollHint $isVisible={hasMore} aria-hidden="true">
+        <Icone name="rolar" size="0.75rem" />
+      </ScrollHint>
     </>
   );
 };

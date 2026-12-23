@@ -1,16 +1,21 @@
 import type { IconName } from "../components/atoms/Icone/icones";
 import type {
+  FontId,
   Format,
   Order,
   Orientation,
   Separator,
   Shape,
+  TextAlign,
 } from "./composicao";
+import { FONTS } from "./fontes";
 
 export interface SelectionOption<T extends string> {
   label: string;
   value: T;
+  name?: string;
   symbolText?: string;
+  fontFamily?: string;
   icon?: IconName;
 }
 
@@ -43,4 +48,37 @@ export const SHAPE_OPTIONS: SelectionOption<Shape>[] = [
   { label: "Círculo", value: "circulo", icon: "circulo" },
   { label: "Triângulo", value: "triangulo", icon: "triangulo" },
   { label: "Estrela", value: "estrela", icon: "estrela" },
+];
+
+export const FONT_OPTIONS: SelectionOption<FontId>[] = [
+  {
+    label: "Mono",
+    name: "Mono, Google Sans Code",
+    value: "mono",
+    fontFamily: FONTS.mono.family,
+  },
+  {
+    label: "Serif",
+    name: "Serif, Instrument Serif",
+    value: "serif",
+    fontFamily: FONTS.serif.family,
+  },
+  {
+    label: "Sans",
+    name: "Sans, Space Grotesk",
+    value: "sans",
+    fontFamily: FONTS.sans.family,
+  },
+  {
+    label: "Cond.",
+    name: "Condensada, Archivo Narrow",
+    value: "condensada",
+    fontFamily: FONTS.condensada.family,
+  },
+];
+
+export const ALIGN_OPTIONS: SelectionOption<TextAlign>[] = [
+  { label: "Esquerda", value: "left", icon: "alinharEsquerda" },
+  { label: "Centro", value: "center", icon: "alinharCentro" },
+  { label: "Direita", value: "right", icon: "alinharDireita" },
 ];

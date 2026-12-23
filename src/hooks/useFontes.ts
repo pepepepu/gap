@@ -1,27 +1,30 @@
 import { useEffect, useState } from "react";
+import type { FontId } from "../constants/composicao";
 import { loadFonts } from "../render/fontes";
 
-export const useFontes = (text: string) => {
+export const useFontes = (fontId: FontId, text: string) => {
+  const [readyFont, setReadyFont] = useState<FontId | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let isActive = true;
-    const refresh = () => {
-      if (isActive) setVersion((current) => current + 1);
-    };
-
-    void loadFonts().then(refresh);
-    document.fonts.addEventListener("loadingdone", refresh);
-
+    void loadFonts(fontId).then(() => {
+      if (isActive) setReadyFont(fontId);
+    });
     return () => {
       isActive = false;
-      document.fonts.removeEventListener("loadingdone", refresh);
     };
-  }, []);
+  }, [fontId]);
 
   useEffect(() => {
-    if (text) void loadFonts(text);
-  }, [text]);
+    if (text) void loadFonts(fontId, text);
+  }, [fontId, text]);
 
-  return version;
+  useEffect(() => {
+    const refresh = () => setVersion((current) => current + 1);
+    document.fonts.addEventListener("loadingdone", refresh);
+    return () => document.fonts.removeEventListener("loadingdone", refresh);
+  }, []);
+
+  return { readyFont, version };
 };

@@ -5,6 +5,8 @@ import {
   TEXT_SIZE_RANGE,
 } from "../../../constants/composicao";
 import {
+  ALIGN_OPTIONS,
+  FONT_OPTIONS,
   FORMAT_OPTIONS,
   ORDER_OPTIONS,
   ORIENTATION_OPTIONS,
@@ -38,6 +40,38 @@ export const ControleTexto: React.FC<ControleTextoProps> = ({ lines }) => {
       onChange={(e) => setText(e.target.value)}
       lines={lines}
       maxLength={MAX_TEXT_LENGTH}
+    />
+  );
+};
+
+export const ControleFonte: React.FC = () => {
+  const font = useLacunaStore((state) => state.font);
+  const setFont = useLacunaStore((state) => state.setFont);
+
+  return (
+    <SelectionGroup
+      label="Fonte"
+      value={font}
+      onChange={setFont}
+      options={FONT_OPTIONS}
+      hideTitleOnMobile
+      isCompact
+    />
+  );
+};
+
+export const ControleAlinhamento: React.FC = () => {
+  const align = useLacunaStore((state) => state.align);
+  const setAlign = useLacunaStore((state) => state.setAlign);
+
+  return (
+    <SelectionGroup
+      label="Alinhamento"
+      value={align}
+      onChange={setAlign}
+      options={ALIGN_OPTIONS}
+      hideLabelsOnMobile
+      hideTitleOnMobile
     />
   );
 };

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   DEFAULT_PHOTO_VIEW,
   type Composition,
+  type FontId,
   type Format,
   type Order,
   type Orientation,
@@ -9,6 +10,7 @@ import {
   type Position,
   type Separator,
   type Shape,
+  type TextAlign,
 } from "../constants/composicao";
 import type { ImageSource } from "../render/desenho";
 import { theme } from "../styles/theme";
@@ -38,6 +40,8 @@ interface LacunaState extends Composition {
   setQuantity: (quantity: number) => void;
   setSize: (size: number) => void;
   setTextSize: (textSize: number) => void;
+  setFont: (font: FontId) => void;
+  setAlign: (align: TextAlign) => void;
   setBgColor: (bgColor: string) => void;
   setTextColor: (textColor: string) => void;
   invertColors: () => void;
@@ -60,6 +64,8 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   quantity: 4,
   size: 40,
   textSize: 16,
+  font: "mono",
+  align: "center",
   bgColor: theme.colors.surface,
   textColor: theme.colors.ink,
   previewSource: null,
@@ -80,6 +86,8 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setQuantity: (quantity) => set({ quantity }),
   setSize: (size) => set({ size }),
   setTextSize: (textSize) => set({ textSize }),
+  setFont: (font) => set({ font }),
+  setAlign: (align) => set({ align }),
   setBgColor: (bgColor) => set({ bgColor }),
   setTextColor: (textColor) => set({ textColor }),
   invertColors: () =>
@@ -123,6 +131,8 @@ export const selectComposition = (state: LacunaState): Composition => ({
   quantity: selectVisibleQuantity(state),
   size: state.size,
   textSize: state.textSize,
+  font: state.font,
+  align: state.align,
   bgColor: state.bgColor,
   textColor: state.textColor,
   cutoutPositions: state.cutoutPositions,

@@ -1,4 +1,8 @@
-import { SEPARATOR_CHARS, type Composition } from "../constants/composicao";
+import {
+  SEPARATOR_CHARS,
+  TEXT_SIZE_RANGE,
+  type Composition,
+} from "../constants/composicao";
 import { getWords } from "../utils/composicao";
 import type { Area } from "./geometria";
 
@@ -6,27 +10,42 @@ const PADDING = 24;
 const COLUMN_GAP = 0.4;
 const ROW_GAP = 0.2;
 const SEPARATOR_GAP = 4;
+const FIT_STEPS = 12;
+
+export type TextMeasurer = (text: string) => number;
 
 interface TextPart {
   type: "text";
   text: string;
-  width: number;
 }
 
 interface CutoutPart {
   type: "cutout";
   index: number;
-  width: number;
 }
 
 interface Item {
   parts: (TextPart | CutoutPart)[];
+}
+
+interface MeasuredItem extends Item {
   width: number;
   height: number;
 }
 
 interface Line {
-  items: Item[];
+  items: MeasuredItem[];
+  width: number;
+  height: number;
+}
+
+interface Sizes {
+  font: number;
+  cutout: number;
+}
+
+interface TextBlock {
+  lines: Line[];
   width: number;
   height: number;
 }
@@ -34,7 +53,7 @@ interface Line {
 export interface PlacedText {
   text: string;
   x: number;
-  y: number;
+  centerY: number;
 }
 
 export interface PlacedCutout {
@@ -44,123 +63,217 @@ export interface PlacedCutout {
 }
 
 export interface TextLayout {
+  fontSize: number;
+  cutoutSize: number;
   texts: PlacedText[];
   cutouts: PlacedCutout[];
 }
 
-const createItems = (
-  context: CanvasRenderingContext2D,
-  composition: Composition,
-  hasImage: boolean,
-): Item[] => {
-  const { text, separator, textSize, size, quantity } = composition;
+const createItems = (composition: Composition, hasImage: boolean): Item[] => {
+  const { text, separator, quantity } = composition;
   const [prefix, suffix] = SEPARATOR_CHARS[separator];
   const words = getWords(text);
 
-  const createTextPart = (value: string): TextPart => ({
-    type: "text",
-    text: value,
-    width: context.measureText(value).width,
-  });
-
-  return words.flatMap((word, index) => {
-    const wordPart = createTextPart(word);
-    const wordItem: Item = {
-      parts: [wordPart],
-      width: wordPart.width,
-      height: textSize,
-    };
+  return words.flatMap((word, index): Item[] => {
+    const wordItem: Item = { parts: [{ type: "text", text: word }] };
     if (index === words.length - 1) return [wordItem];
 
-    const hasCutout = hasImage && index < quantity;
     const parts: Item["parts"] = [];
-    if (prefix) parts.push(createTextPart(prefix));
-    if (hasCutout) parts.push({ type: "cutout", index, width: size });
-    if (suffix) parts.push(createTextPart(suffix));
+    if (prefix) parts.push({ type: "text", text: prefix });
+    if (hasImage && index < quantity) parts.push({ type: "cutout", index });
+    if (suffix) parts.push({ type: "text", text: suffix });
 
-    const gaps = Math.max(0, parts.length - 1) * SEPARATOR_GAP;
-    const separatorItem: Item = {
-      parts,
-      width: parts.reduce((total, part) => total + part.width, gaps),
-      height: Math.max(prefix ? textSize : 0, hasCutout ? size : 0),
-    };
-
-    return [wordItem, separatorItem];
+    return parts.length > 0 ? [wordItem, { parts }] : [wordItem];
   });
 };
 
-const breakLines = (items: Item[], maxWidth: number, gap: number): Line[] => {
+const getPartWidth = (
+  part: TextPart | CutoutPart,
+  sizes: Sizes,
+  measure: TextMeasurer,
+) => (part.type === "text" ? measure(part.text) * sizes.font : sizes.cutout);
+
+const measureItem = (
+  { parts }: Item,
+  sizes: Sizes,
+  measure: TextMeasurer,
+): MeasuredItem => ({
+  parts,
+  width: parts.reduce(
+    (total, part) => total + getPartWidth(part, sizes, measure),
+    (parts.length - 1) * SEPARATOR_GAP,
+  ),
+  height: Math.max(
+    ...parts.map(({ type }) => (type === "text" ? sizes.font : sizes.cutout)),
+  ),
+});
+
+const splitItem = (
+  item: Item,
+  sizes: Sizes,
+  maxWidth: number,
+  measure: TextMeasurer,
+): Item[] => {
+  const [part] = item.parts;
+  if (item.parts.length > 1 || part.type !== "text") return [item];
+  if (measure(part.text) * sizes.font <= maxWidth) return [item];
+
+  const pieces: string[] = [];
+  for (const character of part.text) {
+    const candidate = `${pieces.at(-1) ?? ""}${character}`;
+    if (pieces.length > 0 && measure(candidate) * sizes.font <= maxWidth) {
+      pieces[pieces.length - 1] = candidate;
+    } else {
+      pieces.push(character);
+    }
+  }
+  return pieces.map((text) => ({ parts: [{ type: "text", text }] }));
+};
+
+const createBlock = (
+  items: Item[],
+  sizes: Sizes,
+  maxWidth: number,
+  measure: TextMeasurer,
+): TextBlock => {
+  const columnGap = sizes.font * COLUMN_GAP;
   const lines: Line[] = [];
 
-  items.forEach((item) => {
+  for (const item of items) {
+    const measured = measureItem(item, sizes, measure);
     const line = lines.at(-1);
-    if (line && line.width + gap + item.width <= maxWidth) {
-      line.items.push(item);
-      line.width += gap + item.width;
-      line.height = Math.max(line.height, item.height);
-      return;
-    }
-    lines.push({ items: [item], width: item.width, height: item.height });
-  });
 
-  return lines;
+    if (line && line.width + columnGap + measured.width <= maxWidth) {
+      line.items.push(measured);
+      line.width += columnGap + measured.width;
+      line.height = Math.max(line.height, measured.height);
+    } else {
+      lines.push({
+        items: [measured],
+        width: measured.width,
+        height: measured.height,
+      });
+    }
+  }
+
+  return {
+    lines,
+    width: Math.max(...lines.map(({ width }) => width)),
+    height: lines.reduce(
+      (total, { height }) => total + height,
+      (lines.length - 1) * sizes.font * ROW_GAP,
+    ),
+  };
+};
+
+const findLargest = (
+  min: number,
+  max: number,
+  fits: (value: number) => boolean,
+) => {
+  if (fits(max)) return max;
+
+  let low = min;
+  let high = max;
+  for (let step = 0; step < FIT_STEPS; step += 1) {
+    const middle = (low + high) / 2;
+    if (fits(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+};
+
+const fitText = (
+  items: Item[],
+  { textSize, size }: Composition,
+  area: { width: number; height: number },
+  measure: TextMeasurer,
+) => {
+  const minFont = Math.min(textSize, TEXT_SIZE_RANGE.min);
+
+  const getBlock = (sizes: Sizes, source = items) =>
+    createBlock(source, sizes, area.width, measure);
+  const isInside = ({ width, height }: TextBlock) =>
+    width <= area.width && height <= area.height;
+
+  if (isInside(getBlock({ font: minFont, cutout: size }))) {
+    const font = findLargest(minFont, textSize, (value) =>
+      isInside(getBlock({ font: value, cutout: size })),
+    );
+    const sizes = { font, cutout: size };
+    return { sizes, block: getBlock(sizes) };
+  }
+
+  const pieces = items.flatMap((item) =>
+    splitItem(item, { font: minFont, cutout: size }, area.width, measure),
+  );
+  const cutout = findLargest(0, size, (value) =>
+    isInside(getBlock({ font: minFont, cutout: value }, pieces)),
+  );
+  const sizes = { font: minFont, cutout };
+  return { sizes, block: getBlock(sizes, pieces) };
+};
+
+const getLineX = (
+  { align }: Composition,
+  area: Area,
+  lineWidth: number,
+): number => {
+  if (align === "left") return area.x;
+  if (align === "right") return area.x + area.width - lineWidth;
+  return area.x + (area.width - lineWidth) / 2;
 };
 
 export const layoutText = (
-  context: CanvasRenderingContext2D,
   composition: Composition,
   hasImage: boolean,
-  area: Area,
+  section: Area,
+  measure: TextMeasurer,
 ): TextLayout => {
-  const { textSize, size } = composition;
-  const columnGap = textSize * COLUMN_GAP;
-  const rowGap = textSize * ROW_GAP;
-
-  const items = createItems(context, composition, hasImage);
-  const maxWidth = Math.max(
-    area.width - PADDING * 2,
-    ...items.map((item) => item.width),
-  );
-  const lines = breakLines(items, maxWidth, columnGap);
-  const height = lines.reduce(
-    (total, line) => total + line.height,
-    (lines.length - 1) * rowGap,
+  const area: Area = {
+    x: section.x + PADDING,
+    y: section.y + PADDING,
+    width: Math.max(1, section.width - PADDING * 2),
+    height: Math.max(1, section.height - PADDING * 2),
+  };
+  const { sizes, block } = fitText(
+    createItems(composition, hasImage),
+    composition,
+    area,
+    measure,
   );
 
-  const metrics = context.measureText("x");
-  const baselineOffset =
-    (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
+  const layout: TextLayout = {
+    fontSize: sizes.font,
+    cutoutSize: sizes.cutout,
+    texts: [],
+    cutouts: [],
+  };
+  let y = area.y + (area.height - block.height) / 2;
 
-  const layout: TextLayout = { texts: [], cutouts: [] };
-  let y = area.y + (area.height - height) / 2;
-
-  lines.forEach((line) => {
+  for (const line of block.lines) {
     const centerY = y + line.height / 2;
-    let x = area.x + (area.width - line.width) / 2;
+    let x = getLineX(composition, area, line.width);
 
-    line.items.forEach((item) => {
+    for (const item of line.items) {
       let partX = x;
-      item.parts.forEach((part) => {
+      for (const part of item.parts) {
         if (part.type === "text") {
-          layout.texts.push({
-            text: part.text,
-            x: partX,
-            y: centerY + baselineOffset,
-          });
+          layout.texts.push({ text: part.text, x: partX, centerY });
         } else {
           layout.cutouts.push({
             index: part.index,
             x: partX,
-            y: centerY - size / 2,
+            y: centerY - sizes.cutout / 2,
           });
         }
-        partX += part.width + SEPARATOR_GAP;
-      });
-      x += item.width + columnGap;
-    });
+        partX += getPartWidth(part, sizes, measure) + SEPARATOR_GAP;
+      }
+      x += item.width + sizes.font * COLUMN_GAP;
+    }
 
-    y += line.height + rowGap;
-  });
+    y += line.height + sizes.font * ROW_GAP;
+  }
 
   return layout;
 };

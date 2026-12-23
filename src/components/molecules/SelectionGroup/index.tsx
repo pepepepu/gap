@@ -15,9 +15,11 @@ interface SelectionGroupProps<T extends string> {
   onChange: (value: T) => void;
   options: SelectionOption<T>[];
   hideLabelsOnMobile?: boolean;
+  hideTitleOnMobile?: boolean;
+  isCompact?: boolean;
 }
 
-const Container = styled.div`
+const Container = styled.div<{ $hasTitle: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -25,9 +27,16 @@ const Container = styled.div`
 
   ${onMobile} {
     display: grid;
-    grid-template-columns: ${LABEL_COLUMN} 1fr;
+    grid-template-columns: ${({ $hasTitle }) =>
+      $hasTitle ? `${LABEL_COLUMN} 1fr` : "1fr"};
     align-items: center;
     gap: 0;
+  }
+`;
+
+const Title = styled.div<{ $hideOnMobile: boolean }>`
+  ${onMobile} {
+    display: ${({ $hideOnMobile }) => ($hideOnMobile ? "none" : "block")};
   }
 `;
 
@@ -39,9 +48,12 @@ const OptionsContainer = styled.div`
   ${segmentedTrack}
 `;
 
-const OptionButton = styled.button<{ $isActive: boolean }>`
+const OptionButton = styled.button<{
+  $isActive: boolean;
+  $isCompact: boolean;
+}>`
   flex: 1;
-  min-width: 80px;
+  min-width: ${({ $isCompact }) => ($isCompact ? "56px" : "80px")};
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -87,12 +99,27 @@ const OptionIcon = styled.span`
   }
 `;
 
-const OptionLabel = styled.span<{ $hideOnMobile: boolean }>`
+const FontSample = styled.span<{ $fontFamily: string }>`
+  font-family: ${({ $fontFamily }) => $fontFamily};
+  font-size: 1.5rem;
+  line-height: 1;
+
+  ${onMobile} {
+    display: none;
+  }
+`;
+
+const OptionLabel = styled.span<{
+  $hideOnMobile: boolean;
+  $fontFamily?: string;
+}>`
+  font-family: ${({ $fontFamily }) => $fontFamily ?? "inherit"};
   font-size: 0.75rem;
   text-align: center;
 
   ${onMobile} {
     display: ${({ $hideOnMobile }) => ($hideOnMobile ? "none" : "inline")};
+    font-size: ${({ $fontFamily }) => ($fontFamily ? "0.875rem" : "0.75rem")};
   }
 `;
 
@@ -103,17 +130,22 @@ const SelectionGroup = <T extends string>({
   onChange,
   options,
   hideLabelsOnMobile = false,
+  hideTitleOnMobile = false,
+  isCompact = false,
 }: SelectionGroupProps<T>) => {
   return (
-    <Container role="group" aria-label={label}>
-      <Rotulo label={label} mobileLabel={mobileLabel} />
+    <Container role="group" aria-label={label} $hasTitle={!hideTitleOnMobile}>
+      <Title $hideOnMobile={hideTitleOnMobile}>
+        <Rotulo label={label} mobileLabel={mobileLabel} />
+      </Title>
       <OptionsContainer>
         {options.map((opt) => (
           <OptionButton
             key={opt.value}
             $isActive={value === opt.value}
-            aria-label={opt.label}
-            title={opt.label}
+            $isCompact={isCompact}
+            aria-label={opt.name ?? opt.label}
+            title={opt.name ?? opt.label}
             aria-pressed={value === opt.value}
             onClick={() => onChange(opt.value)}
             type="button"
@@ -121,12 +153,20 @@ const SelectionGroup = <T extends string>({
             {opt.symbolText && (
               <OptionSymbol aria-hidden="true">{opt.symbolText}</OptionSymbol>
             )}
+            {opt.fontFamily && (
+              <FontSample aria-hidden="true" $fontFamily={opt.fontFamily}>
+                Aa
+              </FontSample>
+            )}
             {opt.icon && (
               <OptionIcon>
                 <Icone name={opt.icon} size="1em" />
               </OptionIcon>
             )}
-            <OptionLabel $hideOnMobile={hideLabelsOnMobile}>
+            <OptionLabel
+              $hideOnMobile={hideLabelsOnMobile}
+              $fontFamily={opt.fontFamily}
+            >
               {opt.label}
             </OptionLabel>
           </OptionButton>

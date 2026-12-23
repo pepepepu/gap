@@ -21,6 +21,10 @@ import {
   PiStar,
   PiTextAa,
   PiTextAaFill,
+  PiTextAlignCenter,
+  PiTextAlignLeft,
+  PiTextAlignRight,
+  PiCaretDownBold,
   PiTrashFill,
   PiTriangle,
   PiXBold,
@@ -51,7 +55,11 @@ export type IconName =
   | "circulo"
   | "triangulo"
   | "estrela"
-  | "nenhum";
+  | "nenhum"
+  | "alinharEsquerda"
+  | "alinharCentro"
+  | "alinharDireita"
+  | "rolar";
 
 export const ICONS: Record<IconName, ReactNode> = {
   enviar: <PiBoxArrowUpFill size={24} />,
@@ -79,4 +87,8 @@ export const ICONS: Record<IconName, ReactNode> = {
   triangulo: <PiTriangle size={24} />,
   estrela: <PiStar size={24} />,
   nenhum: <PiProhibit size={24} />,
+  alinharEsquerda: <PiTextAlignLeft size={24} />,
+  alinharCentro: <PiTextAlignCenter size={24} />,
+  alinharDireita: <PiTextAlignRight size={24} />,
+  rolar: <PiCaretDownBold size={24} />,
 };

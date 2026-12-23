@@ -4,6 +4,9 @@ export type Order = "text-first" | "image-first";
 export type Separator = "()" | "[]" | "{}" | "**" | "none";
 export type Shape = "quadrado" | "circulo" | "triangulo" | "estrela";
 
+export type FontId = "mono" | "serif" | "sans" | "condensada";
+export type TextAlign = "left" | "center" | "right";
+
 export interface Position {
   x: number;
   y: number;
@@ -30,6 +33,8 @@ export interface Composition {
   quantity: number;
   size: number;
   textSize: number;
+  font: FontId;
+  align: TextAlign;
   bgColor: string;
   textColor: string;
   cutoutPositions: Position[];

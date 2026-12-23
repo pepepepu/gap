@@ -70,8 +70,8 @@ const drawScene = (
 export const useCanvasDaArte = () => {
   const composition = useLacunaStore(useShallow(selectComposition));
   const source = useLacunaStore((state) => state.previewSource);
-  const { text, format, orientation, order } = composition;
-  const fontVersion = useFontes(text);
+  const { text, font, format, orientation, order } = composition;
+  const { readyFont, version } = useFontes(font, text);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -84,10 +84,10 @@ export const useCanvasDaArte = () => {
 
   useLayoutEffect(() => {
     sceneRef.current = {
-      composition,
+      composition: { ...composition, font: readyFont ?? font },
       source,
       activeCutout,
-      isReady: fontVersion > 0,
+      isReady: readyFont !== null,
     };
     drawScene(
       canvasRef.current,
@@ -95,7 +95,7 @@ export const useCanvasDaArte = () => {
       sceneRef.current,
       geometryRef.current,
     );
-  }, [composition, source, activeCutout, fontVersion]);
+  }, [composition, source, activeCutout, font, readyFont, version]);
 
   useEffect(() => {
     const from = geometryRef.current;

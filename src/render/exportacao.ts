@@ -26,13 +26,13 @@ export const renderArt = async (
   composition: Composition,
   imageFile: Blob | null,
 ): Promise<Blob> => {
-  const { format, orientation, order, text } = composition;
+  const { font, format, orientation, order, text } = composition;
   const geometry = getGeometry(format, orientation, order);
   const canvas = document.createElement("canvas");
   let source: HTMLCanvasElement | null = null;
 
   try {
-    await loadFonts(getWords(text).join(" "));
+    await loadFonts(font, getWords(text).join(" "));
     source = imageFile && (await createExportSource(imageFile));
 
     canvas.width = geometry.width * EXPORT_SCALE;

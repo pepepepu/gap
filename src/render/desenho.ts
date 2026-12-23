@@ -1,23 +1,41 @@
 import {
   SHAPE_POINTS,
   type Composition,
+  type FontId,
   type Shape,
 } from "../constants/composicao";
+import { FONTS } from "../constants/fontes";
 import { theme } from "../styles/theme";
 import { getPhotoArea } from "./foto";
 import { getCutoutCenter, type Area, type Geometry } from "./geometria";
-import { layoutText } from "./texto";
+import { layoutText, type TextMeasurer } from "./texto";
 
 export type ImageSource = HTMLImageElement | HTMLCanvasElement;
 
-export const TEXT_FONT_WEIGHT = 300;
-export const PLACEHOLDER_FONT_WEIGHT = 500;
-
 const EMPTY_IMAGE_TEXT = "A imagem aparecerá aqui";
-const EMPTY_IMAGE_TEXT_SIZE = 16;
+const MEASURE_FONT_SIZE = 100;
 
-export const getFont = (weight: number, size: number) =>
-  `${weight} ${size}px ${theme.fonts.body}`;
+export const PLACEHOLDER_FONT = `500 16px ${theme.fonts.body}`;
+
+export const getArtFont = (fontId: FontId, size: number) =>
+  `${FONTS[fontId].weight} ${size}px ${FONTS[fontId].family}`;
+
+const createMeasurer = (
+  context: CanvasRenderingContext2D,
+  fontId: FontId,
+): TextMeasurer => {
+  const widths = new Map<string, number>();
+
+  return (text) => {
+    const cached = widths.get(text);
+    if (cached !== undefined) return cached;
+
+    context.font = getArtFont(fontId, MEASURE_FONT_SIZE);
+    const width = context.measureText(text).width / MEASURE_FONT_SIZE;
+    widths.set(text, width);
+    return width;
+  };
+};
 
 export const traceShape = (
   context: CanvasRenderingContext2D,
@@ -56,41 +74,49 @@ const drawTextSection = (
   geometry: Geometry,
   source: ImageSource | null,
 ) => {
-  const {
-    bgColor,
-    textColor,
-    textSize,
-    size,
-    shape,
-    cutoutPositions,
-    photoView,
-  } = composition;
+  const { bgColor, textColor, font, size, shape, cutoutPositions, photoView } =
+    composition;
   const { text: area, image: imageArea } = geometry;
 
   context.fillStyle = bgColor;
   context.fillRect(area.x, area.y, area.width, area.height);
 
-  context.font = getFont(TEXT_FONT_WEIGHT, textSize);
+  const { fontSize, cutoutSize, texts, cutouts } = layoutText(
+    composition,
+    source !== null,
+    area,
+    createMeasurer(context, font),
+  );
+
+  context.font = getArtFont(font, fontSize);
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
   context.fillStyle = textColor;
 
-  const layout = layoutText(context, composition, source !== null, area);
-  layout.texts.forEach(({ text, x, y }) => context.fillText(text, x, y));
+  const metrics = context.measureText("x");
+  const baselineOffset =
+    (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
+  texts.forEach(({ text, x, centerY }) =>
+    context.fillText(text, x, centerY + baselineOffset),
+  );
 
   if (!source) return;
 
-  layout.cutouts.forEach(({ index, x, y }) => {
+  const scale = cutoutSize / size;
+  const width = imageArea.width * scale;
+  const height = imageArea.height * scale;
+
+  cutouts.forEach(({ index, x, y }) => {
     const position = cutoutPositions[index];
     const photo = getPhotoArea(photoView, source, {
-      x: x + size / 2 - (position.x / 100) * imageArea.width,
-      y: y + size / 2 - (position.y / 100) * imageArea.height,
-      width: imageArea.width,
-      height: imageArea.height,
+      x: x + cutoutSize / 2 - (position.x / 100) * width,
+      y: y + cutoutSize / 2 - (position.y / 100) * height,
+      width,
+      height,
     });
 
     context.save();
-    traceShape(context, shape, x, y, size);
+    traceShape(context, shape, x, y, cutoutSize);
     context.clip();
     context.drawImage(source, photo.x, photo.y, photo.width, photo.height);
     context.restore();
@@ -107,7 +133,7 @@ const drawImageSection = (
   context.fillRect(area.x, area.y, area.width, area.height);
 
   if (!source) {
-    context.font = getFont(PLACEHOLDER_FONT_WEIGHT, EMPTY_IMAGE_TEXT_SIZE);
+    context.font = PLACEHOLDER_FONT;
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillStyle = theme.colors.ink;

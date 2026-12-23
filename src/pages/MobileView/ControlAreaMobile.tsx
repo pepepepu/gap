@@ -3,7 +3,9 @@ import styled from "styled-components";
 import {
   Abas,
   Button,
+  ControleAlinhamento,
   ControleCores,
+  ControleFonte,
   ControleForma,
   ControleFormato,
   ControleOrdem,
@@ -24,6 +26,12 @@ const Container = styled.aside`
   z-index: 20;
 `;
 
+const FontRow = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  gap: 8px;
+`;
+
 const TABS: Aba[] = [
   {
     id: "texto",
@@ -32,6 +40,10 @@ const TABS: Aba[] = [
     content: (
       <>
         <ControleTexto lines={2} />
+        <FontRow>
+          <ControleFonte />
+          <ControleAlinhamento />
+        </FontRow>
         <ControleSeparador />
         <ControleTamanhoTexto />
       </>
