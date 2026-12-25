@@ -2,8 +2,7 @@
  
 <img src="docs/banner.png" alt="Recorte a foto. Preencha o espaço." width="100%" />
  
-# gap[] — Editor de Colagens Editoriais
-### **Recorte a foto. Preencha o espaço.**
+# gap[]: recorte a foto. preencha o espaço.
  
 ![Formatos](https://img.shields.io/badge/FORMATOS-1%3A1_%C2%B7_9%3A16_%C2%B7_16%3A9-141416?style=for-the-badge&labelColor=363636)
 ![Saída](https://img.shields.io/badge/SA%C3%8DDA-PNG-141416?style=for-the-badge&labelColor=363636)
