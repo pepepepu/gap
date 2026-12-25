@@ -9,8 +9,13 @@ import {
   releasePhotoLayer,
   type PhotoLayer,
 } from "../render/impressao";
+import { subscribeToFrames } from "../render/quadro";
 import { getGeometry, mixGeometry, type Geometry } from "../render/geometria";
-import { selectComposition, useLacunaStore } from "../store/useLacunaStore";
+import {
+  selectComposition,
+  selectSource,
+  useLacunaStore,
+} from "../store/useLacunaStore";
 import { useFontes } from "./useFontes";
 import { useGestosDoCanvas } from "./useGestosDoCanvas";
 
@@ -21,6 +26,7 @@ interface Scene {
   source: ImageSource | null;
   activeCutout: number | null;
   isReady: boolean;
+  isLive: boolean;
 }
 
 const drawScene = (
@@ -59,11 +65,14 @@ const drawScene = (
     0,
     0,
   );
+  const { activeCutout, composition, isLive } = scene;
+  const source = scene.source?.width ? scene.source : null;
+  layer.isReduced = isLive;
   const fontSize = drawComposition(
     context,
-    scene.composition,
+    composition,
     geometry,
-    scene.source,
+    source,
     layer,
   );
   const { appliedTextSize, setAppliedTextSize } = useLacunaStore.getState();
@@ -71,7 +80,6 @@ const drawScene = (
     setAppliedTextSize(Math.round(fontSize));
   }
 
-  const { activeCutout, composition, source } = scene;
   if (source && activeCutout !== null && activeCutout < composition.quantity) {
     drawHighlight(
       context,
@@ -85,7 +93,8 @@ const drawScene = (
 
 export const useCanvasDaArte = () => {
   const composition = useLacunaStore(useShallow(selectComposition));
-  const source = useLacunaStore((state) => state.previewSource);
+  const source = useLacunaStore(selectSource);
+  const isLive = useLacunaStore((state) => state.liveMode === "live");
   const { text, font, format, orientation, order } = composition;
   const { readyFont, version } = useFontes(font, text);
 
@@ -99,27 +108,42 @@ export const useCanvasDaArte = () => {
     geometryRef,
   );
 
-  const getLayer = useCallback(() => {
+  const draw = useCallback(() => {
     layerRef.current ??= createPhotoLayer();
-    return layerRef.current;
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!source) releasePhotoLayer(getLayer());
-    sceneRef.current = {
-      composition: { ...composition, font: readyFont ?? font },
-      source,
-      activeCutout,
-      isReady: readyFont !== null,
-    };
     drawScene(
       canvasRef.current,
       containerRef.current,
       sceneRef.current,
       geometryRef.current,
-      getLayer(),
+      layerRef.current,
     );
-  }, [composition, source, activeCutout, font, readyFont, version, getLayer]);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!source && layerRef.current) releasePhotoLayer(layerRef.current);
+    sceneRef.current = {
+      composition: { ...composition, font: readyFont ?? font },
+      source,
+      activeCutout,
+      isReady: readyFont !== null,
+      isLive,
+    };
+    draw();
+  }, [
+    composition,
+    source,
+    activeCutout,
+    font,
+    readyFont,
+    version,
+    isLive,
+    draw,
+  ]);
+
+  useEffect(
+    () => (source ? subscribeToFrames(source, draw) : undefined),
+    [source, draw],
+  );
 
   useEffect(() => {
     const from = geometryRef.current;
@@ -135,38 +159,24 @@ export const useCanvasDaArte = () => {
       ease: "power4.out",
       onUpdate: () => {
         geometryRef.current = mixGeometry(from, to, state.progress);
-        drawScene(
-          canvasRef.current,
-          containerRef.current,
-          sceneRef.current,
-          geometryRef.current,
-          getLayer(),
-        );
+        draw();
       },
     });
 
     return () => {
       tween.kill();
     };
-  }, [format, orientation, order, getLayer]);
+  }, [format, orientation, order, draw]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const observer = new ResizeObserver(() =>
-      drawScene(
-        canvasRef.current,
-        container,
-        sceneRef.current,
-        geometryRef.current,
-        getLayer(),
-      ),
-    );
+    const observer = new ResizeObserver(draw);
     observer.observe(container);
 
     return () => observer.disconnect();
-  }, [getLayer]);
+  }, [draw]);
 
   return { containerRef, canvasRef, text, isEnabled, cursor, handlers };
 };

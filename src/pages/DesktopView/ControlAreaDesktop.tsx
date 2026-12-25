@@ -1,6 +1,7 @@
 import React from "react";
 import {
   BarraCMY,
+  BotaoLive,
   Box,
   Button,
   ControleAcabamento,
@@ -19,6 +20,7 @@ import {
   ControleTamanhoRecorte,
   ControleTamanhoTexto,
   ControleTexto,
+  ControlesLive,
   Icone,
   Logo,
   PanelContainer,
@@ -91,13 +93,18 @@ export const ControlAreaDesktop: React.FC = () => {
             >
               <Icone name="remover" />
             </Button>
+            <BotaoLive isCompact />
           </Box>
         ) : (
-          <Button fullWidth onClick={openFilePicker}>
-            <Icone name="enviar" />
-            Enviar imagem
-          </Button>
+          <Box display="flex" gap="8px" alignItems="center">
+            <Button onClick={openFilePicker} style={{ flex: 1 }}>
+              <Icone name="enviar" />
+              Enviar imagem
+            </Button>
+            <BotaoLive />
+          </Box>
         )}
+        <ControlesLive />
 
         <Box display="flex" flexDirection="column" gap="10px">
           <Text size="0.85rem" weight="600">

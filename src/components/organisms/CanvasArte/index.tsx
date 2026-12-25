@@ -2,6 +2,7 @@ import React from "react";
 import styled from "styled-components";
 import { PLACEHOLDER_TEXT } from "../../../constants/composicao";
 import { useCanvasDaArte } from "../../../hooks/useCanvasDaArte";
+import { SeloLive } from "../ControlesLive";
 import { IndicadorDeZoom } from "../IndicadorDeZoom";
 
 interface CanvasArteProps {
@@ -49,6 +50,7 @@ export const CanvasArte: React.FC<CanvasArteProps> = ({ margin }) => {
           aria-label={`Prévia da arte: ${text.trim() || PLACEHOLDER_TEXT}`}
         />
         <IndicadorDeZoom />
+        <SeloLive />
       </Frame>
     </Stage>
   );

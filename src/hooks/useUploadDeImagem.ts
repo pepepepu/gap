@@ -4,7 +4,9 @@ import { copyFile, createPreviewSource } from "../utils/imagem";
 import { extractColors } from "../utils/paleta";
 
 export const useUploadDeImagem = () => {
-  const hasImage = useLacunaStore((state) => state.previewSource !== null);
+  const hasImage = useLacunaStore(
+    (state) => state.previewSource !== null && state.liveMode === "off",
+  );
   const imageName = useLacunaStore((state) => state.imageName);
   const setImage = useLacunaStore((state) => state.setImage);
   const setNotice = useLacunaStore((state) => state.setNotice);

@@ -1,5 +1,5 @@
 import { type Composition } from "../constants/composicao";
-import { createExportSource } from "../utils/imagem";
+import { createExportSource, releaseCanvas } from "../utils/imagem";
 import { getWords } from "../utils/composicao";
 import { drawComposition } from "./desenho";
 import { loadFonts } from "./fontes";
@@ -17,15 +17,9 @@ const toPngBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
     );
   });
 
-const releaseCanvas = (canvas: HTMLCanvasElement | null) => {
-  if (!canvas) return;
-  canvas.width = 0;
-  canvas.height = 0;
-};
-
 export const renderArt = async (
   composition: Composition,
-  imageFile: Blob | null,
+  photo: Blob | HTMLCanvasElement | null,
 ): Promise<Blob> => {
   const { font, format, orientation, order, text } = composition;
   const geometry = getGeometry(format, orientation, order);
@@ -35,7 +29,7 @@ export const renderArt = async (
 
   try {
     await loadFonts(font, getWords(text).join(" "));
-    source = imageFile && (await createExportSource(imageFile));
+    source = photo instanceof Blob ? await createExportSource(photo) : photo;
 
     canvas.width = geometry.width * EXPORT_SCALE;
     canvas.height = geometry.height * EXPORT_SCALE;
@@ -47,7 +41,7 @@ export const renderArt = async (
     return await toPngBlob(canvas);
   } finally {
     releasePhotoLayer(layer);
-    releaseCanvas(source);
+    if (source) releaseCanvas(source);
     releaseCanvas(canvas);
   }
 };

@@ -14,7 +14,11 @@ import {
   type Point,
 } from "../render/geometria";
 import { panPhoto, zoomPhoto } from "../render/foto";
-import { selectComposition, useLacunaStore } from "../store/useLacunaStore";
+import {
+  selectComposition,
+  selectSource,
+  useLacunaStore,
+} from "../store/useLacunaStore";
 
 const MIN_TOUCH_SIZE = 44;
 const MIN_MOUSE_SIZE = 24;
@@ -99,7 +103,7 @@ const getGestureTarget = (
     getScreenPoint(event),
     geometry,
   );
-  if (!state.previewSource || !isInsideArea(point, geometry.image)) return null;
+  if (!selectSource(state) || !isInsideArea(point, geometry.image)) return null;
 
   const minSize =
     event.pointerType === "mouse" ? MIN_MOUSE_SIZE : MIN_TOUCH_SIZE;
@@ -124,15 +128,16 @@ const updatePhotoView = (
     source: { width: number; height: number },
   ) => PhotoView,
 ) => {
-  const { photoView, previewSource, setPhotoView } = useLacunaStore.getState();
-  if (previewSource) setPhotoView(update(photoView, previewSource));
+  const state = useLacunaStore.getState();
+  const source = selectSource(state);
+  if (source) state.setPhotoView(update(state.photoView, source));
 };
 
 export const useGestosDoCanvas = (
   canvasRef: RefObject<HTMLCanvasElement | null>,
   geometryRef: RefObject<Geometry>,
 ) => {
-  const isEnabled = useLacunaStore((state) => state.previewSource !== null);
+  const isEnabled = useLacunaStore((state) => selectSource(state) !== null);
   const setCutoutPosition = useLacunaStore((state) => state.setCutoutPosition);
 
   const gestureRef = useRef<CutoutGesture | PhotoGesture | null>(null);
@@ -148,7 +153,7 @@ export const useGestosDoCanvas = (
     const handleWheel = (event: WheelEvent) => {
       const geometry = geometryRef.current;
       const { point } = getCanvasPoint(canvas, getScreenPoint(event), geometry);
-      const hasPhoto = useLacunaStore.getState().previewSource !== null;
+      const hasPhoto = selectSource(useLacunaStore.getState()) !== null;
       if (!hasPhoto || !isInsideArea(point, geometry.image)) return;
 
       event.preventDefault();

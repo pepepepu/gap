@@ -11,7 +11,7 @@ const loadImage = (url: string): Promise<HTMLImageElement> =>
   });
 
 const resizeImage = (
-  image: HTMLImageElement,
+  image: HTMLImageElement | HTMLCanvasElement,
   maxSize: number,
 ): HTMLCanvasElement => {
   const scale = Math.min(
@@ -33,6 +33,11 @@ const resizeImage = (
   return canvas;
 };
 
+export const releaseCanvas = (canvas: HTMLCanvasElement) => {
+  canvas.width = 0;
+  canvas.height = 0;
+};
+
 const createSource = async (file: Blob, maxSize: number) => {
   const url = URL.createObjectURL(file);
   try {
@@ -50,3 +55,6 @@ export const createPreviewSource = (file: Blob) =>
 
 export const createExportSource = (file: Blob) =>
   createSource(file, MAX_EXPORT_SIZE);
+
+export const copyFrame = (frame: HTMLCanvasElement) =>
+  resizeImage(frame, MAX_EXPORT_SIZE);

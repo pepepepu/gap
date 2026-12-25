@@ -1,5 +1,6 @@
 import { renderArt } from "../render/exportacao";
 import { selectComposition, useLacunaStore } from "../store/useLacunaStore";
+import { copyFrame } from "../utils/imagem";
 import { downloadFile, isIOS } from "../utils/exportacao";
 
 const EXPORT_FILE_NAME = "lacuna-arte.png";
@@ -18,7 +19,10 @@ export const useExportacao = () => {
     setIsExporting(true);
 
     try {
-      const art = await renderArt(selectComposition(state), state.imageFile);
+      const art = await renderArt(
+        selectComposition(state),
+        state.liveSource ? copyFrame(state.liveSource) : state.imageFile,
+      );
       if (isIOS()) {
         setExportedArt(URL.createObjectURL(art));
       } else {

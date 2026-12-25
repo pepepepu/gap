@@ -1,6 +1,13 @@
 import React from "react";
 import styled from "styled-components";
-import { Button, Carregando, Icone, Logo } from "../../components";
+import {
+  BotaoLive,
+  Button,
+  Carregando,
+  ControlesLive,
+  Icone,
+  Logo,
+} from "../../components";
 import { useExportacao } from "../../hooks/useExportacao";
 import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
 import { ControlAreaMobile } from "./ControlAreaMobile";
@@ -37,7 +44,7 @@ const Actions = styled.div`
 const FileName = styled.span`
   display: none;
 
-  @media (min-width: 430px) {
+  @media (min-width: 500px) {
     display: block;
     max-width: 14ch;
     overflow: hidden;
@@ -110,6 +117,7 @@ export const MobileView: React.FC = () => {
               Enviar
             </UploadButton>
           )}
+          <BotaoLive isCompact />
           <Button
             variant="primary"
             isSquare
@@ -125,6 +133,7 @@ export const MobileView: React.FC = () => {
       </Header>
 
       <PreviewAreaMobile />
+      <ControlesLive />
 
       <ControlAreaMobile />
     </Container>

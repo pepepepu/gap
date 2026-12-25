@@ -136,7 +136,7 @@ export const drawComposition = (
   layer: PhotoLayer,
 ): number => {
   context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
+  context.imageSmoothingQuality = layer.isReduced ? "medium" : "high";
 
   context.fillStyle = composition.bgColor;
   context.fillRect(0, 0, geometry.width, geometry.height);

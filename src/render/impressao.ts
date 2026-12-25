@@ -1,15 +1,21 @@
 import type { Composition } from "../constants/composicao";
 import { getChannels, getLuminance } from "../utils/cor";
+import { releaseCanvas } from "../utils/imagem";
 import type { PhotoPainter } from "./acabamento";
 import type { ImageSource } from "./desenho";
 import { getPhotoArea } from "./foto";
 import type { Area } from "./geometria";
+import { getFrameVersion } from "./quadro";
 
 const MAP_SIZE = 640;
+const REDUCED_MAP_SIZE = 256;
+const REDUCED_PIXEL = 1.5;
 const DOT_SPACING = 5.5;
 const MIN_DOT = 0.09;
 
 interface LuminanceMap {
+  version: number;
+  maxSize: number;
   width: number;
   height: number;
   values: Uint8Array;
@@ -18,7 +24,9 @@ interface LuminanceMap {
 export interface PhotoLayer {
   canvas: HTMLCanvasElement;
   helper: HTMLCanvasElement;
+  mask: ImageData | null;
   key: unknown[];
+  isReduced: boolean;
 }
 
 interface DotMask {
@@ -43,28 +51,60 @@ const luminanceMaps = new WeakMap<ImageSource, LuminanceMap>();
 export const createPhotoLayer = (): PhotoLayer => ({
   canvas: document.createElement("canvas"),
   helper: document.createElement("canvas"),
+  mask: null,
   key: [],
+  isReduced: false,
 });
 
 export const releasePhotoLayer = (layer: PhotoLayer) => {
-  [layer.canvas, layer.helper].forEach((canvas) => {
-    canvas.width = 0;
-    canvas.height = 0;
-  });
+  [layer.canvas, layer.helper].forEach(releaseCanvas);
+  layer.mask = null;
   layer.key = [];
 };
 
-const createLuminanceMap = (source: ImageSource): LuminanceMap => {
-  const scale = Math.min(1, MAP_SIZE / Math.max(source.width, source.height));
+const clearCanvas = (
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number,
+) => {
+  const context = canvas.getContext("2d");
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+    return context;
+  }
+  if (!context) return null;
+
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalCompositeOperation = "source-over";
+  context.globalAlpha = 1;
+  context.clearRect(0, 0, width, height);
+  return context;
+};
+
+let sampler: HTMLCanvasElement | null = null;
+
+const createLuminanceMap = (
+  source: ImageSource,
+  maxSize: number,
+): LuminanceMap => {
+  const scale = Math.min(1, maxSize / Math.max(source.width, source.height));
   const width = Math.max(1, Math.round(source.width * scale));
   const height = Math.max(1, Math.round(source.height * scale));
   const values = new Uint8Array(width * height).fill(255);
+  const map = {
+    version: getFrameVersion(source),
+    maxSize,
+    width,
+    height,
+    values,
+  };
 
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return { width, height, values };
+  sampler ??= document.createElement("canvas");
+  const context = sampler.getContext("2d", { willReadFrequently: true });
+  if (!context) return map;
+  sampler.width = width;
+  sampler.height = height;
 
   context.imageSmoothingQuality = "high";
   context.drawImage(source, 0, 0, width, height);
@@ -78,13 +118,18 @@ const createLuminanceMap = (source: ImageSource): LuminanceMap => {
       0.114 * data[offset + 2];
     values[index] = tone * alpha + 255 * (1 - alpha);
   }
-  return { width, height, values };
+  return map;
 };
 
-const getLuminanceMap = (source: ImageSource) => {
+const getLuminanceMap = (source: ImageSource, maxSize: number) => {
   const cached = luminanceMaps.get(source);
-  if (cached) return cached;
-  const map = createLuminanceMap(source);
+  if (
+    cached?.maxSize === maxSize &&
+    cached.version === getFrameVersion(source)
+  ) {
+    return cached;
+  }
+  const map = createLuminanceMap(source, maxSize);
   luminanceMaps.set(source, map);
   return map;
 };
@@ -133,11 +178,10 @@ const applyDuotone = (scene: LayerScene) => {
   applyGray(scene, 0.35);
 
   const { canvas, helper } = scene.layer;
-  const helperContext = helper.getContext("2d");
-  const hasFalling = falling.some((value) => value > 0) && helperContext;
-  if (hasFalling) {
-    helper.width = canvas.width;
-    helper.height = canvas.height;
+  const helperContext = falling.some((value) => value > 0)
+    ? clearCanvas(helper, canvas.width, canvas.height)
+    : null;
+  if (helperContext) {
     helperContext.drawImage(canvas, 0, 0);
     helperContext.globalCompositeOperation = "difference";
     helperContext.fillStyle = "rgb(255, 255, 255)";
@@ -149,7 +193,7 @@ const applyDuotone = (scene: LayerScene) => {
 
   fillWith(scene, "multiply", toRgb(rising));
   fillWith(scene, "lighter", toRgb(base));
-  if (hasFalling) drawLayerOver(scene, helper, "lighter", 1);
+  if (helperContext) drawLayerOver(scene, helper, "lighter", 1);
 };
 
 const addCoverage = (
@@ -208,13 +252,21 @@ const createDotMask = (
   pixel: number,
 ) => {
   const { canvas, helper } = layer;
-  helper.width = canvas.width;
-  helper.height = canvas.height;
-  const context = helper.getContext("2d");
+  const context = clearCanvas(helper, canvas.width, canvas.height);
   if (!context) return;
 
-  const map = getLuminanceMap(source);
-  const image = context.createImageData(helper.width, helper.height);
+  const map = getLuminanceMap(
+    source,
+    layer.isReduced ? REDUCED_MAP_SIZE : MAP_SIZE,
+  );
+  const canReuse =
+    layer.mask?.width === canvas.width && layer.mask.height === canvas.height;
+  const image =
+    canReuse && layer.mask
+      ? layer.mask
+      : context.createImageData(canvas.width, canvas.height);
+  if (canReuse) image.data.fill(0);
+  layer.mask = layer.isReduced ? image : null;
   const mask: DotMask = {
     alpha: image.data,
     pixels: new Uint32Array(image.data.buffer),
@@ -287,6 +339,8 @@ const renderLayer = (
   const photo = getPhotoArea(photoView, source, area);
   const key = [
     source,
+    getFrameVersion(source),
+    layer.isReduced,
     print,
     bgColor,
     textColor,
@@ -301,12 +355,11 @@ const renderLayer = (
     return;
   }
 
-  const context = layer.canvas.getContext("2d");
+  const context = clearCanvas(layer.canvas, width, height);
   if (!context) return;
-  layer.canvas.width = width;
-  layer.canvas.height = height;
   layer.key = key;
 
+  context.save();
   context.setTransform(
     pixel,
     0,
@@ -315,7 +368,7 @@ const renderLayer = (
     -bounds.x * pixel,
     -bounds.y * pixel,
   );
-  context.imageSmoothingQuality = "high";
+  context.imageSmoothingQuality = layer.isReduced ? "medium" : "high";
   context.beginPath();
   context.rect(photo.x, photo.y, photo.width, photo.height);
   context.clip();
@@ -327,6 +380,7 @@ const renderLayer = (
   if (print === "pb") applyGray(scene, 0.8);
   if (print === "duotone") applyDuotone(scene);
   if (print === "meiotom") applyHalftone(scene, pixel);
+  context.restore();
 };
 
 export const createPhotoPainter = (
@@ -352,7 +406,10 @@ export const createPhotoPainter = (
     width: area.width + margin * 2,
     height: area.height + margin * 2,
   };
-  const pixel = context.getTransform().a;
+  const outputPixel = context.getTransform().a;
+  const pixel = layer.isReduced
+    ? Math.min(outputPixel, REDUCED_PIXEL)
+    : outputPixel;
   renderLayer(layer, composition, source, area, bounds, pixel);
 
   return (target, targetArea) => {
