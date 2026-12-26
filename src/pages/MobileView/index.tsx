@@ -1,12 +1,12 @@
 import React from "react";
 import styled from "styled-components";
 import {
+  BotaoInicio,
   BotaoLive,
   Button,
   Carregando,
   ControlesLive,
   Icone,
-  Logo,
 } from "../../components";
 import { useExportacao } from "../../hooks/useExportacao";
 import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
@@ -78,7 +78,7 @@ export const MobileView: React.FC = () => {
   return (
     <Container>
       <Header>
-        <Logo width="76px" />
+        <BotaoInicio logoWidth="76px" />
 
         <input
           type="file"

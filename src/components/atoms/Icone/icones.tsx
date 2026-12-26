@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  PiArrowLeftBold,
   PiArrowsLeftRightBold,
   PiBoxArrowUpFill,
   PiCameraRotateFill,
@@ -79,7 +80,8 @@ export type IconName =
   | "trocarCamera"
   | "pausar"
   | "retomar"
-  | "lerCores";
+  | "lerCores"
+  | "voltar";
 
 export const ICONS: Record<IconName, ReactNode> = {
   enviar: <PiBoxArrowUpFill size={24} />,
@@ -121,4 +123,5 @@ export const ICONS: Record<IconName, ReactNode> = {
   pausar: <PiPauseFill size={24} />,
   retomar: <PiPlayFill size={24} />,
   lerCores: <PiEyedropperFill size={24} />,
+  voltar: <PiArrowLeftBold size={24} />,
 };

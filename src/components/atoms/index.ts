@@ -5,5 +5,6 @@ export { default as Carregando } from "./Carregando";
 export { default as Icone } from "./Icone";
 export { default as Input } from "./Input";
 export { default as Logo } from "./Logo";
+export { default as Marcador } from "./Marcador";
 export { default as Rotulo } from "./Rotulo";
 export { default as Text } from "./Text";

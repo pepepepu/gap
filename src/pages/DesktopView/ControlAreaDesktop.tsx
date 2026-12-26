@@ -1,6 +1,7 @@
 import React from "react";
 import {
   BarraCMY,
+  BotaoInicio,
   BotaoLive,
   Box,
   Button,
@@ -22,7 +23,6 @@ import {
   ControleTexto,
   ControlesLive,
   Icone,
-  Logo,
   PanelContainer,
   Text,
 } from "../../components";
@@ -52,7 +52,7 @@ export const ControlAreaDesktop: React.FC = () => {
         alignItems="center"
         margin="0 0 2rem 0"
       >
-        <Logo width="84px" />
+        <BotaoInicio logoWidth="84px" />
         <BarraCMY />
       </Box>
 

@@ -14,6 +14,7 @@ import {
   type Shape,
   type TextAlign,
 } from "../constants/composicao";
+import type { ModeId, Screen } from "../constants/modos";
 import type { ImageSource } from "../render/desenho";
 import {
   PRESETS,
@@ -34,6 +35,8 @@ interface LoadedImage {
 export type LiveMode = "off" | "opening" | "live" | "paused";
 
 interface LacunaState extends Composition {
+  screen: Screen;
+  lastMode: ModeId | null;
   previewSource: ImageSource | null;
   imageFile: Blob | null;
   imageName: string | null;
@@ -48,6 +51,7 @@ interface LacunaState extends Composition {
   exportedArt: string | null;
   notice: string | null;
   appliedTextSize: number | null;
+  setScreen: (screen: Screen, mode?: ModeId) => void;
   setText: (text: string) => void;
   setFormat: (format: Format) => void;
   setOrientation: (orientation: Orientation) => void;
@@ -89,6 +93,8 @@ const LIVE_OFF = {
 };
 
 export const useLacunaStore = create<LacunaState>((set) => ({
+  screen: "inicio",
+  lastMode: null,
   text: "",
   format: "1x1",
   orientation: "vertical",
@@ -118,6 +124,19 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   appliedTextSize: null,
   cutoutPositions: createRandomPositions(),
   photoView: DEFAULT_PHOTO_VIEW,
+  setScreen: (screen, mode) =>
+    set((state) => ({
+      screen,
+      lastMode: mode ?? state.lastMode,
+      notice: null,
+      ...(screen !== "editor" && {
+        exportedArt: null,
+        ...(state.liveMode !== "off" && {
+          ...LIVE_OFF,
+          photoView: state.savedPhotoView,
+        }),
+      }),
+    })),
   setText: (text) => set({ text }),
   setFormat: (format) => set({ format }),
   setOrientation: (orientation) => set({ orientation }),
