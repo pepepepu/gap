@@ -127,7 +127,7 @@ export const TelaInicial: React.FC = () => {
         ))}
       </Options>
 
-      <Footer>2026 todos os direitos reservados, desenvolvido por PP</Footer>
+      <Footer>2026 todos os direitos reservados, desenvolvido por PP :p</Footer>
     </Container>
   );
 };
