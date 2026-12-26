@@ -65,6 +65,7 @@ const OptionButton = styled.button<{
 }>`
   flex: 1;
   min-width: ${({ $minWidth }) => $minWidth}px;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -81,7 +82,6 @@ const OptionButton = styled.button<{
     $isActive ? theme.colors.surface : theme.colors.ink};
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.15s ease;
 
   @media (hover: hover) {
     &:hover {

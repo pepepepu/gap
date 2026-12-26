@@ -1,6 +1,11 @@
 import React from "react";
 import styled from "styled-components";
-import { BarraDeCaptura, BotaoInicio, CanvasArte } from "../../components";
+import {
+  BarraDeCaptura,
+  BotaoInicio,
+  CanvasArte,
+  ControleFormato,
+} from "../../components";
 import { LIVE_MODE } from "../../constants/modos";
 
 const Container = styled.div`
@@ -28,6 +33,15 @@ const Stage = styled.main`
   background-color: ${({ theme }) => theme.colors.stage};
 `;
 
+const FormatRow = styled.div`
+  flex-shrink: 0;
+  width: 100%;
+  max-width: calc(384px + 2rem);
+  margin: 0 auto;
+  padding: 12px max(1rem, env(safe-area-inset-right)) 0
+    max(1rem, env(safe-area-inset-left));
+`;
+
 export const Captura: React.FC = () => (
   <Container>
     <Header>
@@ -36,6 +50,9 @@ export const Captura: React.FC = () => (
     <Stage>
       <CanvasArte margin="16px" />
     </Stage>
+    <FormatRow>
+      <ControleFormato label="Formato" hideTitleOnMobile />
+    </FormatRow>
     <BarraDeCaptura />
   </Container>
 );

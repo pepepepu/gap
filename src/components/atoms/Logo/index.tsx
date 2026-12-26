@@ -29,10 +29,10 @@ const Logo: React.FC<LogoProps> = ({ width, mode }) => {
         <path key={path} d={path} fill={colors.ink} />
       ))}
       <rect
-        x="211"
-        y="45.5"
-        width="32"
-        height="32"
+        x="205"
+        y="39.25"
+        width="44"
+        height="44"
         fill={mode?.color ?? colors.cyan}
       />
     </svg>

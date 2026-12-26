@@ -151,11 +151,13 @@ export const useCanvasDaArte = () => {
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+    const { screen, liveMode } = useLacunaStore.getState();
+    const isCapturing = screen === "live" && liveMode !== "captured";
     const state = { progress: 0 };
 
     const tween = gsap.to(state, {
       progress: 1,
-      duration: reduceMotion ? 0 : TRANSITION_DURATION,
+      duration: reduceMotion || isCapturing ? 0 : TRANSITION_DURATION,
       ease: "power4.out",
       onUpdate: () => {
         geometryRef.current = mixGeometry(from, to, state.progress);

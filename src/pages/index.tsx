@@ -17,7 +17,14 @@ export const Home: React.FC = () => {
   useCameraAoVivo();
 
   if (screen === "inicio") return <TelaInicial />;
-  if (screen === "retrospectiva") return <Retrospectiva />;
+  if (screen === "retrospectiva") {
+    return (
+      <>
+        <Retrospectiva />
+        <Aviso />
+      </>
+    );
+  }
 
   const isCapturing = screen === "live" && !hasCapture;
   const Editor = isMobile ? MobileView : DesktopView;

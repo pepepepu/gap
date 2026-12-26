@@ -11,7 +11,7 @@ const loadImage = (url: string): Promise<HTMLImageElement> =>
   });
 
 const resizeImage = (
-  image: HTMLImageElement | HTMLCanvasElement,
+  image: HTMLImageElement | HTMLCanvasElement | ImageBitmap,
   maxSize: number,
 ): HTMLCanvasElement => {
   const scale = Math.min(
@@ -58,3 +58,25 @@ export const createExportSource = (file: Blob) =>
 
 export const copyFrame = (frame: HTMLCanvasElement) =>
   resizeImage(frame, MAX_EXPORT_SIZE);
+
+const createBitmapSource = async (file: Blob, maxSize: number) => {
+  const bitmap = await createImageBitmap(file, {
+    imageOrientation: "from-image",
+  });
+  try {
+    return resizeImage(bitmap, maxSize);
+  } finally {
+    bitmap.close();
+  }
+};
+
+export const createPhotoSource = async (file: Blob, maxSize: number) => {
+  if (typeof createImageBitmap !== "function") {
+    return createSource(file, maxSize);
+  }
+  try {
+    return await createBitmapSource(file, maxSize);
+  } catch {
+    return createSource(file, maxSize);
+  }
+};

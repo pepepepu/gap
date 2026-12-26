@@ -4,5 +4,8 @@ export * from "./CanvasArte";
 export * from "./ControleCores";
 export * from "./ControleEstilo";
 export * from "./Controles";
+export * from "./ControlesRetrospectiva";
+export * from "./GerenciadorDeFotos";
 export * from "./ImagemExportada";
 export * from "./IndicadorDeZoom";
+export * from "./PalcoRetrospectiva";

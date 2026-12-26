@@ -93,7 +93,6 @@ const StyledButton = styled.button<StyledButtonProps>`
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.15s ease;
   ${({ $variant }) => VARIANTS[$variant]}
 
   &:disabled {

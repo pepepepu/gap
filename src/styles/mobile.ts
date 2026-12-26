@@ -40,7 +40,6 @@ export const segmentedOption = css<{ $isActive: boolean }>`
       z-index: -1;
       background-color: ${({ theme, $isActive }) =>
         $isActive ? theme.colors.ink : "transparent"};
-      transition: background-color 0.15s ease;
     }
   }
 `;

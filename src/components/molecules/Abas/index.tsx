@@ -1,5 +1,5 @@
 import React, { useId, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 import { useIndicadorDeRolagem } from "../../../hooks/useIndicadorDeRolagem";
 import { Icone } from "../../atoms";
 import type { IconName } from "../../atoms/Icone/icones";
@@ -17,15 +17,6 @@ interface AbasProps {
   tabs: Aba[];
   action?: React.ReactNode;
 }
-
-const fadeIn = keyframes`
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-`;
 
 const Panel = styled.div`
   position: relative;
@@ -54,7 +45,6 @@ const PanelContent = styled.div`
   gap: 1rem;
   padding: 12px max(1rem, env(safe-area-inset-right)) 12px
     max(1rem, env(safe-area-inset-left));
-  animation: ${fadeIn} 0.15s ease;
 `;
 
 const ScrollHint = styled.div<{ $isVisible: boolean }>`
@@ -112,7 +102,6 @@ const Tab = styled.button<{ $isActive: boolean }>`
     height: 3px;
     background-color: ${({ theme, $isActive }) =>
       $isActive ? theme.colors.cyan : "transparent"};
-    transition: background-color 0.15s ease;
   }
 
   &:focus-visible {

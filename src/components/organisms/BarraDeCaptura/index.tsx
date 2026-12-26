@@ -8,7 +8,7 @@ const Bar = styled.div`
   display: flex;
   justify-content: center;
   gap: 8px;
-  padding: 16px max(1rem, env(safe-area-inset-right))
+  padding: 12px max(1rem, env(safe-area-inset-right))
     calc(16px + env(safe-area-inset-bottom))
     max(1rem, env(safe-area-inset-left));
 `;
