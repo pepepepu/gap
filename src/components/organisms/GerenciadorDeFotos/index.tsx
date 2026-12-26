@@ -1,5 +1,7 @@
-import React, { memo, useLayoutEffect, useRef } from "react";
+import React, { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
+import { createPhotoSwatches } from "../../../constants/cores";
+import { SYMBOL_COLORS } from "../../../constants/opcoesRetrospectiva";
 import {
   MAX_PHOTOS,
   type RetrospectivePhoto,
@@ -9,7 +11,10 @@ import {
   selectCoverId,
   useRetrospectivaStore,
 } from "../../../store/useRetrospectivaStore";
+import { getReadableColor } from "../../../utils/cor";
+import { extractColors } from "../../../utils/paleta";
 import { Button, Icone, Text } from "../../atoms";
+import { FaixaDeCores } from "../../molecules";
 
 const THUMB_SIZE = 176;
 
@@ -24,12 +29,20 @@ interface MiniaturaProps {
   photo: RetrospectivePhoto;
   position: number;
   isCover: boolean;
+  onOpen: (id: number) => void;
+}
+
+interface OpcoesDaFotoProps {
+  photo: RetrospectivePhoto;
+  position: number;
+  isCover: boolean;
+  onClose: () => void;
 }
 
 const Container = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 `;
 
 const Toolbar = styled.div`
@@ -88,7 +101,7 @@ const CoverLabel = styled.span`
   font-weight: 600;
 `;
 
-const RemoveButton = styled.button`
+const OptionsButton = styled.button<{ $color: string }>`
   position: absolute;
   top: 0;
   right: 0;
@@ -99,14 +112,22 @@ const RemoveButton = styled.button`
   justify-content: flex-end;
   border: none;
   background: transparent;
-  color: ${({ theme }) => theme.colors.surface};
+  color: ${({ $color }) => getReadableColor($color)};
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 
   svg {
-    padding: 5px;
-    background-color: ${({ theme }) => theme.colors.ink};
+    padding: 4px;
+    background-color: ${({ $color }) => $color};
+    outline: 1px solid ${({ theme }) => theme.colors.ink};
   }
+`;
+
+const ActionButton = styled(Button)`
+  flex: 1 1 0;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 0.75rem;
 `;
 
 const drawThumb = (canvas: HTMLCanvasElement, source: HTMLCanvasElement) => {
@@ -128,39 +149,103 @@ const drawThumb = (canvas: HTMLCanvasElement, source: HTMLCanvasElement) => {
   );
 };
 
-const Miniatura = memo<MiniaturaProps>(({ photo, position, isCover }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+const Miniatura = memo<MiniaturaProps>(
+  ({ photo, position, isCover, onOpen }) => {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const setCover = useRetrospectivaStore((state) => state.setCover);
+
+    useLayoutEffect(() => {
+      if (canvasRef.current) drawThumb(canvasRef.current, photo.source);
+    }, [photo.source]);
+
+    return (
+      <Item>
+        <CoverButton
+          type="button"
+          $isCover={isCover}
+          aria-pressed={isCover}
+          aria-label={`Foto ${position}, usar como capa final`}
+          title={photo.name}
+          onClick={() => setCover(photo.id)}
+        >
+          <canvas ref={canvasRef} width={THUMB_SIZE} height={THUMB_SIZE} />
+          {isCover && <CoverLabel>Capa</CoverLabel>}
+        </CoverButton>
+        <OptionsButton
+          type="button"
+          $color={photo.color}
+          aria-label={`Opções da foto ${position}`}
+          title="Cor e opções"
+          onClick={() => onOpen(photo.id)}
+        >
+          <Icone name="ajustar" size="26px" />
+        </OptionsButton>
+      </Item>
+    );
+  },
+);
+
+const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
+  photo,
+  position,
+  isCover,
+  onClose,
+}) => {
   const setCover = useRetrospectivaStore((state) => state.setCover);
   const removePhoto = useRetrospectivaStore((state) => state.removePhoto);
+  const setPhotoColor = useRetrospectivaStore((state) => state.setPhotoColor);
+  const colors = useMemo(
+    () => [
+      ...createPhotoSwatches([
+        ...new Set([photo.originalColor, ...extractColors(photo.source)]),
+      ]).colors,
+      ...SYMBOL_COLORS,
+    ],
+    [photo.originalColor, photo.source],
+  );
 
-  useLayoutEffect(() => {
-    if (canvasRef.current) drawThumb(canvasRef.current, photo.source);
-  }, [photo.source]);
+  const handleRemove = () => {
+    onClose();
+    removePhoto(photo.id);
+  };
 
   return (
-    <Item>
-      <CoverButton
-        type="button"
-        $isCover={isCover}
-        aria-pressed={isCover}
-        aria-label={`Foto ${position}, usar como capa final`}
-        title={photo.name}
-        onClick={() => setCover(photo.id)}
+    <Container role="group" aria-label={`Opções da foto ${position}`}>
+      <Toolbar>
+        <ActionButton onClick={onClose}>
+          <Icone name="voltar" size="1rem" />
+          Foto {position}
+        </ActionButton>
+        <ActionButton
+          variant={isCover ? "primary" : "secondary"}
+          aria-pressed={isCover}
+          onClick={() => setCover(photo.id)}
+        >
+          <Icone name="capaFinal" size="1rem" />
+          Capa
+        </ActionButton>
+        <ActionButton onClick={handleRemove}>
+          <Icone name="remover" size="1rem" />
+          Remover
+        </ActionButton>
+      </Toolbar>
+      <FaixaDeCores
+        label={`Cor da foto ${position}`}
+        value={photo.color}
+        colors={colors}
+        onChange={(color) => setPhotoColor(photo.id, color)}
       >
-        <canvas ref={canvasRef} width={THUMB_SIZE} height={THUMB_SIZE} />
-        {isCover && <CoverLabel>Capa</CoverLabel>}
-      </CoverButton>
-      <RemoveButton
-        type="button"
-        aria-label={`Remover foto ${position}`}
-        title="Remover foto"
-        onClick={() => removePhoto(photo.id)}
-      >
-        <Icone name="fechar" size="24px" />
-      </RemoveButton>
-    </Item>
+        <Button
+          disabled={photo.color === photo.originalColor}
+          onClick={() => setPhotoColor(photo.id, photo.originalColor)}
+        >
+          <Icone name="refazer" size="1.1rem" />
+          Restaurar
+        </Button>
+      </FaixaDeCores>
+    </Container>
   );
-});
+};
 
 export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
   importer,
@@ -169,12 +254,25 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
   const photos = useRetrospectivaStore((state) => state.photos);
   const coverId = useRetrospectivaStore(selectCoverId);
   const clearPhotos = useRetrospectivaStore((state) => state.clearPhotos);
+  const [openPhotoId, setOpenPhotoId] = useState<number | null>(null);
+  const openIndex = photos.findIndex(({ id }) => id === openPhotoId);
   const isFull = photos.length >= MAX_PHOTOS;
 
   const handleClear = () => {
     cancelImport();
     clearPhotos();
   };
+
+  if (openIndex >= 0) {
+    return (
+      <OpcoesDaFoto
+        photo={photos[openIndex]}
+        position={openIndex + 1}
+        isCover={openPhotoId === coverId}
+        onClose={() => setOpenPhotoId(null)}
+      />
+    );
+  }
 
   return (
     <Container>
@@ -199,7 +297,7 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
       </Toolbar>
       <Text size="0.75rem" color="muted" style={{ lineHeight: 1.4 }}>
         {photos.length > 0
-          ? `${photos.length} de ${MAX_PHOTOS}. Toque em uma foto para usar como capa final.`
+          ? `${photos.length}/${MAX_PHOTOS} · Toque na foto para usar como capa.`
           : `Até ${MAX_PHOTOS} fotos. A última vira a capa final.`}
       </Text>
       {photos.length > 0 && (
@@ -210,6 +308,7 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
               photo={photo}
               position={index + 1}
               isCover={photo.id === coverId}
+              onOpen={setOpenPhotoId}
             />
           ))}
         </Grid>

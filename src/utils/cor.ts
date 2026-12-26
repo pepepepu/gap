@@ -25,7 +25,7 @@ export const getLuminance = (hex: string) => {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
-const getContrast = (first: string, second: string) => {
+export const getContrast = (first: string, second: string) => {
   const [dark, light] = [getLuminance(first), getLuminance(second)].sort(
     (a, b) => a - b,
   );
@@ -37,4 +37,16 @@ export const getReadableColor = (background: string) => {
   return getContrast(background, ink) >= getContrast(background, surface)
     ? ink
     : surface;
+};
+
+export const mixColors = (from: string, to: string, amount: number) => {
+  const target = getChannels(to);
+  return `#${getChannels(from)
+    .map((channel, index) =>
+      Math.round(channel + (target[index] - channel) * amount)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")
+    .toUpperCase()}`;
 };

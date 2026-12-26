@@ -15,12 +15,14 @@ export interface Aba {
 interface AbasProps {
   label: string;
   tabs: Aba[];
+  isDense?: boolean;
   action?: React.ReactNode;
 }
 
-const Panel = styled.div`
+const Panel = styled.div<{ $isDense: boolean }>`
   position: relative;
-  height: min(212px, 30dvh);
+  height: ${({ $isDense }) =>
+    $isDense ? "min(236px, 38dvh)" : "min(212px, 30dvh)"};
 `;
 
 const PanelScroll = styled.div`
@@ -39,12 +41,16 @@ const PanelScroll = styled.div`
   }
 `;
 
-const PanelContent = styled.div`
+const PanelContent = styled.div<{ $isDense: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: ${({ $isDense }) => ($isDense ? "8px" : "1rem")};
   padding: 12px max(1rem, env(safe-area-inset-right)) 12px
     max(1rem, env(safe-area-inset-left));
+
+  @media (max-height: 620px) {
+    ${({ $isDense }) => $isDense && "gap: 4px;"}
+  }
 `;
 
 const ScrollHint = styled.div<{ $isVisible: boolean }>`
@@ -62,7 +68,6 @@ const ScrollHint = styled.div<{ $isVisible: boolean }>`
   color: ${({ theme }) => theme.colors.muted};
   opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};
   pointer-events: none;
-  transition: opacity 0.15s ease;
 `;
 
 const Bar = styled.div`
@@ -107,6 +112,11 @@ const Tab = styled.button<{ $isActive: boolean }>`
   &:focus-visible {
     outline-offset: -2px;
   }
+
+  @media (max-width: 359px) {
+    min-width: 44px;
+    padding: 0 8px;
+  }
 `;
 
 const TabLabel = styled.span<{ $isActive: boolean }>`
@@ -124,13 +134,19 @@ const Action = styled.div`
   border-left: 1px solid ${({ theme }) => theme.colors.border};
 `;
 
-const PainelRolavel: React.FC<React.PropsWithChildren> = ({ children }) => {
+interface PainelRolavelProps extends React.PropsWithChildren {
+  isDense: boolean;
+}
+
+const PainelRolavel: React.FC<PainelRolavelProps> = ({ isDense, children }) => {
   const { scrollRef, contentRef, hasMore } = useIndicadorDeRolagem();
 
   return (
     <>
       <PanelScroll ref={scrollRef}>
-        <PanelContent ref={contentRef}>{children}</PanelContent>
+        <PanelContent ref={contentRef} $isDense={isDense}>
+          {children}
+        </PanelContent>
       </PanelScroll>
       <ScrollHint $isVisible={hasMore} aria-hidden="true">
         <Icone name="rolar" size="0.75rem" />
@@ -139,7 +155,12 @@ const PainelRolavel: React.FC<React.PropsWithChildren> = ({ children }) => {
   );
 };
 
-const Abas: React.FC<AbasProps> = ({ label, tabs, action }) => {
+const Abas: React.FC<AbasProps> = ({
+  label,
+  tabs,
+  isDense = false,
+  action,
+}) => {
   const id = useId();
   const tabsRef = useRef(new Map<string, HTMLButtonElement>());
   const [activeId, setActiveId] = useState(tabs[0].id);
@@ -166,11 +187,14 @@ const Abas: React.FC<AbasProps> = ({ label, tabs, action }) => {
   return (
     <>
       <Panel
+        $isDense={isDense}
         id={`${id}-panel`}
         role="tabpanel"
         aria-labelledby={`${id}-${activeTab.id}`}
       >
-        <PainelRolavel key={activeTab.id}>{activeTab.content}</PainelRolavel>
+        <PainelRolavel key={activeTab.id} isDense={isDense}>
+          {activeTab.content}
+        </PainelRolavel>
       </Panel>
       <Bar>
         <TabList role="tablist" aria-label={label}>

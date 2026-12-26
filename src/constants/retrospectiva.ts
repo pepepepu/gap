@@ -4,22 +4,38 @@ import { RETROSPECTIVE_MODE } from "./modos";
 export type Model = "single" | "grid";
 export type GapSymbol = "[]" | "{}" | "**" | "()" | "<>" | "//";
 export type Pace = "rapido" | "medio" | "lento";
+export type GapRatio = "compacto" | "quadrado" | "retrato";
+export type GridSize = "6" | "9" | "12";
+export type Choreography = "cascata" | "pulso";
+export type ColorMode = "fixo" | "foto" | "aleatorio";
+export type PhotoOrder = "sequencia" | "aleatoria" | "vaievolta";
+export type CoverPause = "nenhuma" | "curta" | "padrao" | "longa";
 
 export interface RetrospectivePhoto {
   id: number;
   name: string;
   source: HTMLCanvasElement;
+  color: string;
+  originalColor: string;
 }
 
 export interface RetrospectiveSettings {
   model: Model;
+  gapRatio: GapRatio;
+  gridSize: GridSize;
+  choreography: Choreography;
   leftText: string;
   rightText: string;
   symbol: GapSymbol;
+  paperMode: ColorMode;
   paperColor: string;
-  textColor: string;
+  symbolMode: ColorMode;
+  symbolColor: string | null;
   font: FontId;
   pace: Pace;
+  order: PhotoOrder;
+  coverPause: CoverPause;
+  seed: number;
   hasCaption: boolean;
 }
 
@@ -37,7 +53,22 @@ export const PACE_DURATION: Record<Pace, number> = {
   medio: 120,
   lento: 180,
 };
-export const COVER_DURATION = 1300;
+export const PAUSE_DURATION: Record<CoverPause, number> = {
+  nenhuma: 0,
+  curta: 800,
+  padrao: 1500,
+  longa: 2500,
+};
+
+export const BRAND_COLORS = [
+  "#00AEEF",
+  "#EC008C",
+  "#FFD600",
+  "#141416",
+  "#FF2A2A",
+  "#00B84C",
+  "#1A5CFF",
+];
 
 export const MAX_PHOTOS = 60;
 export const MAX_SIDE_TEXT = 14;

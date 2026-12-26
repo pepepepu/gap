@@ -163,3 +163,20 @@ export const extractColors = (source: HTMLCanvasElement): string[] => {
   const pixels = samplePixels(source);
   return pixels ? pickColors(createCandidates(groupTones(pixels))) : [];
 };
+
+export const extractMainColor = (source: HTMLCanvasElement): string | null => {
+  const pixels = samplePixels(source);
+  if (!pixels) return null;
+
+  let mainColor: string | null = null;
+  let bestScore = 0;
+  for (const { hex, lab, share } of createCandidates(groupTones(pixels))) {
+    const chroma = Math.hypot(lab[1], lab[2]);
+    const score = Math.sqrt(share) * (0.08 + chroma);
+    if (score > bestScore) {
+      mainColor = hex;
+      bestScore = score;
+    }
+  }
+  return mainColor;
+};

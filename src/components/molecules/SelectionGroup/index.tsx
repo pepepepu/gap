@@ -17,6 +17,7 @@ interface SelectionGroupProps<T extends string> {
   options: SelectionOption<T>[];
   hideLabelsOnMobile?: boolean;
   hideTitleOnMobile?: boolean;
+  isDense?: boolean;
   optionMinWidth?: number;
   isInline?: boolean;
 }
@@ -61,6 +62,7 @@ const OptionsRow = styled.div`
 
 const OptionButton = styled.button<{
   $isActive: boolean;
+  $isDense: boolean;
   $minWidth: number;
 }>`
   flex: 1;
@@ -91,6 +93,19 @@ const OptionButton = styled.button<{
   }
 
   ${segmentedOption}
+
+  ${onMobile} {
+    &&& {
+      ${({ $isDense }) => $isDense && "gap: 4px; padding: 0 6px;"}
+    }
+  }
+
+  @media (max-width: 359px) {
+    &&& {
+      ${({ $isDense }) =>
+        $isDense && "gap: 2px; min-width: 44px; padding: 0 4px;"}
+    }
+  }
 `;
 
 const OptionSymbol = styled.span`
@@ -102,11 +117,15 @@ const OptionSymbol = styled.span`
   }
 `;
 
-const OptionIcon = styled.span`
+const OptionIcon = styled.span<{ $isDense: boolean }>`
   font-size: 1.5rem;
 
   ${onMobile} {
     font-size: 1.15rem;
+  }
+
+  @media (max-width: 359px) {
+    ${({ $isDense }) => $isDense && "font-size: 0.875rem;"}
   }
 `;
 
@@ -143,6 +162,7 @@ const SelectionGroup = <T extends string>({
   options,
   hideLabelsOnMobile = false,
   hideTitleOnMobile = false,
+  isDense = false,
   optionMinWidth = 80,
   isInline = false,
 }: SelectionGroupProps<T>) => {
@@ -163,6 +183,7 @@ const SelectionGroup = <T extends string>({
           <OptionButton
             key={opt.value}
             $isActive={value === opt.value}
+            $isDense={isDense}
             $minWidth={optionMinWidth}
             aria-label={opt.name ?? opt.label}
             title={opt.name ?? opt.label}
@@ -179,7 +200,7 @@ const SelectionGroup = <T extends string>({
               </FontSample>
             )}
             {opt.icon && (
-              <OptionIcon>
+              <OptionIcon $isDense={isDense}>
                 <Icone name={opt.icon} size="1em" />
               </OptionIcon>
             )}

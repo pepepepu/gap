@@ -6,15 +6,15 @@ import {
   type RetrospectiveSettings,
 } from "../constants/retrospectiva";
 import { theme } from "../styles/theme";
-import { getReadableColor } from "../utils/cor";
 import { releaseCanvas } from "../utils/imagem";
 
 interface RetrospectivaState extends RetrospectiveScene {
-  updateSettings: (
-    settings: Partial<Omit<RetrospectiveSettings, "paperColor" | "textColor">>,
+  updateSettings: (settings: Partial<RetrospectiveSettings>) => void;
+  shuffleSeed: () => void;
+  addPhoto: (
+    photo: Pick<RetrospectivePhoto, "name" | "source" | "color">,
   ) => void;
-  setPaperColor: (paperColor: string) => void;
-  addPhoto: (name: string, source: HTMLCanvasElement) => void;
+  setPhotoColor: (id: number, color: string) => void;
   removePhoto: (id: number) => void;
   clearPhotos: () => void;
   setCover: (coverId: number) => void;
@@ -27,28 +27,47 @@ const releasePhotos = (photos: RetrospectivePhoto[]) =>
 
 export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
   model: "single",
+  gapRatio: "retrato",
+  gridSize: "9",
+  choreography: "cascata",
   photos: [],
   coverId: null,
   leftText: "20",
   rightText: "26",
   symbol: "{}",
+  paperMode: "fixo",
   paperColor: theme.colors.background,
-  textColor: theme.colors.ink,
+  symbolMode: "fixo",
+  symbolColor: null,
   font: "mono",
   pace: "medio",
+  order: "sequencia",
+  coverPause: "padrao",
+  seed: 26,
   hasCaption: true,
   updateSettings: (settings) => set(settings),
-  setPaperColor: (paperColor) =>
-    set({ paperColor, textColor: getReadableColor(paperColor) }),
-  addPhoto: (name, source) => {
+  shuffleSeed: () => set({ seed: Math.floor(Math.random() * 1000000) }),
+  addPhoto: ({ name, source, color }) => {
     if (get().photos.length >= MAX_PHOTOS) {
       releaseCanvas(source);
       return;
     }
     lastPhotoId += 1;
-    const photo = { id: lastPhotoId, name, source };
+    const photo = {
+      id: lastPhotoId,
+      name,
+      source,
+      color,
+      originalColor: color,
+    };
     set((state) => ({ photos: [...state.photos, photo] }));
   },
+  setPhotoColor: (id, color) =>
+    set((state) => ({
+      photos: state.photos.map((photo) =>
+        photo.id === id ? { ...photo, color } : photo,
+      ),
+    })),
   removePhoto: (id) => {
     const removed = get().photos.filter((photo) => photo.id === id);
     set((state) => ({
@@ -68,15 +87,23 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
 
 export const selectScene = (state: RetrospectivaState): RetrospectiveScene => ({
   model: state.model,
+  gapRatio: state.gapRatio,
+  gridSize: state.gridSize,
+  choreography: state.choreography,
   photos: state.photos,
   coverId: state.coverId,
   leftText: state.leftText,
   rightText: state.rightText,
   symbol: state.symbol,
+  paperMode: state.paperMode,
   paperColor: state.paperColor,
-  textColor: state.textColor,
+  symbolMode: state.symbolMode,
+  symbolColor: state.symbolColor,
   font: state.font,
   pace: state.pace,
+  order: state.order,
+  coverPause: state.coverPause,
+  seed: state.seed,
   hasCaption: state.hasCaption,
 });
 

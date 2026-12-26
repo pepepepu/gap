@@ -1,27 +1,71 @@
 import {
-  COVER_DURATION,
   PACE_DURATION,
+  PAUSE_DURATION,
   PLACEHOLDER_BLOCKS,
   type RetrospectiveScene,
 } from "../../constants/retrospectiva";
+import { shuffle } from "../../utils/aleatorio";
+import { getCascadeSteps, getPulseSteps } from "./coreografia";
 
-const getFrameCount = ({ photos }: RetrospectiveScene) =>
+interface Timeline {
+  steps: number;
+  stepDuration: number;
+}
+
+const PULSE_BEAT = 2;
+
+export const getImageCount = ({ photos }: RetrospectiveScene) =>
   photos.length || PLACEHOLDER_BLOCKS.length;
 
-const getCoverIndex = (scene: RetrospectiveScene) => {
+export const getCoverIndex = (scene: RetrospectiveScene) => {
   const index = scene.photos.findIndex(({ id }) => id === scene.coverId);
-  return index >= 0 ? index : getFrameCount(scene) - 1;
+  return index >= 0 ? index : getImageCount(scene) - 1;
 };
 
-export const getBurstDuration = (scene: RetrospectiveScene) =>
-  getFrameCount(scene) * PACE_DURATION[scene.pace];
+export const getSequence = (scene: RetrospectiveScene): number[] => {
+  const indexes = Array.from(
+    { length: getImageCount(scene) },
+    (_, index) => index,
+  );
+  const cover = getCoverIndex(scene);
 
-export const getCycleDuration = (scene: RetrospectiveScene) =>
-  getBurstDuration(scene) + COVER_DURATION;
+  if (scene.order === "vaievolta") {
+    const path = [...indexes, ...indexes.slice(1, -1).reverse()];
+    return path.at(-1) === cover ? path : [...path, cover];
+  }
 
-export const getFrameIndex = (scene: RetrospectiveScene, timestamp: number) => {
-  const time = timestamp % getCycleDuration(scene);
-  return time < getBurstDuration(scene)
-    ? Math.floor(time / PACE_DURATION[scene.pace])
-    : getCoverIndex(scene);
+  const others = indexes.filter((index) => index !== cover);
+  return [
+    ...(scene.order === "aleatoria" ? shuffle(others, scene.seed) : others),
+    cover,
+  ];
+};
+
+export const getTimeline = (scene: RetrospectiveScene): Timeline => {
+  const pace = PACE_DURATION[scene.pace];
+  if (scene.model === "single") {
+    return { steps: getSequence(scene).length, stepDuration: pace };
+  }
+
+  const cells = Number(scene.gridSize);
+  const images = getImageCount(scene);
+  return scene.choreography === "cascata"
+    ? { steps: getCascadeSteps(cells, images), stepDuration: pace }
+    : { steps: getPulseSteps(cells, images), stepDuration: pace * PULSE_BEAT };
+};
+
+export const obterDuracaoCicloMs = (scene: RetrospectiveScene) => {
+  const { steps, stepDuration } = getTimeline(scene);
+  return steps * stepDuration + PAUSE_DURATION[scene.coverPause];
+};
+
+export const getStep = (scene: RetrospectiveScene, timeMs: number) => {
+  const { steps, stepDuration } = getTimeline(scene);
+  const time = timeMs % obterDuracaoCicloMs(scene);
+  return Math.min(steps - 1, Math.floor(time / stepDuration));
+};
+
+export const getFinalTime = (scene: RetrospectiveScene) => {
+  const { steps, stepDuration } = getTimeline(scene);
+  return (steps - 1) * stepDuration;
 };

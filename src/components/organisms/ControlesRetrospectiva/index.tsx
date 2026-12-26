@@ -1,17 +1,40 @@
-import React from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
-import { FONT_OPTIONS } from "../../../constants/opcoes";
+import { useShallow } from "zustand/react/shallow";
+import { FONT_OPTIONS, type SelectionOption } from "../../../constants/opcoes";
 import {
   CAPTION_OPTIONS,
+  CHOREOGRAPHY_OPTIONS,
+  COLOR_MODE_OPTIONS,
+  GRID_OPTIONS,
+  MODEL_OPTIONS,
+  ORDER_OPTIONS,
   PACE_OPTIONS,
-  PAPER_SWATCHES,
+  PAPER_COLORS,
+  PAUSE_OPTIONS,
+  RATIO_OPTIONS,
+  SYMBOL_COLORS,
   SYMBOL_OPTIONS,
 } from "../../../constants/opcoesRetrospectiva";
 import { MAX_SIDE_TEXT } from "../../../constants/retrospectiva";
-import { useRetrospectivaStore } from "../../../store/useRetrospectivaStore";
-import { onMobile } from "../../../styles/mobile";
-import { Rotulo } from "../../atoms";
-import { LabelInput, SelectionGroup, SeletorDeCor } from "../../molecules";
+import { getTextColor } from "../../../render/retrospectiva/cores";
+import {
+  getImageCount,
+  obterDuracaoCicloMs,
+} from "../../../render/retrospectiva/tempo";
+import {
+  selectScene,
+  useRetrospectivaStore,
+} from "../../../store/useRetrospectivaStore";
+import { Button, Icone, Text } from "../../atoms";
+import { FaixaDeCores, LabelInput, SelectionGroup } from "../../molecules";
+
+type ColorTarget = "papel" | "simbolo";
+
+const TARGET_OPTIONS: SelectionOption<ColorTarget>[] = [
+  { label: "Fundo", value: "papel", icon: "corFixa" },
+  { label: "Símbolos", value: "simbolo", icon: "simbolo" },
+];
 
 const Fields = styled.div`
   display: grid;
@@ -19,17 +42,80 @@ const Fields = styled.div`
   gap: 8px;
 `;
 
-const PaperTitle = styled.div`
-  margin-bottom: 10px;
-
-  ${onMobile} {
-    display: none;
-  }
+const Note = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
 `;
 
+const Duration = styled.p`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+`;
+
+const formatDuration = (duration: number) =>
+  `${(duration / 1000).toFixed(1).replace(".", ",")}s`;
+
+export const ControleModelo: React.FC = () => {
+  const model = useRetrospectivaStore((state) => state.model);
+  const gapRatio = useRetrospectivaStore((state) => state.gapRatio);
+  const gridSize = useRetrospectivaStore((state) => state.gridSize);
+  const choreography = useRetrospectivaStore((state) => state.choreography);
+  const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
+
+  return (
+    <>
+      <SelectionGroup
+        label="Modelo"
+        value={model}
+        onChange={(value) => updateSettings({ model: value })}
+        options={MODEL_OPTIONS}
+        hideTitleOnMobile
+      />
+      {model === "single" ? (
+        <SelectionGroup
+          label="Proporção do vão"
+          mobileLabel="Proporção"
+          value={gapRatio}
+          onChange={(value) => updateSettings({ gapRatio: value })}
+          options={RATIO_OPTIONS}
+          isDense
+        />
+      ) : (
+        <>
+          <SelectionGroup
+            label="Quantidade de vãos"
+            mobileLabel="Vãos"
+            value={gridSize}
+            onChange={(value) => updateSettings({ gridSize: value })}
+            options={GRID_OPTIONS}
+          />
+          <SelectionGroup
+            label="Coreografia"
+            mobileLabel="Entrada"
+            value={choreography}
+            onChange={(value) => updateSettings({ choreography: value })}
+            options={CHOREOGRAPHY_OPTIONS}
+          />
+        </>
+      )}
+    </>
+  );
+};
+
 export const ControleTextoRetrospectiva: React.FC = () => {
-  const { leftText, rightText, symbol, font, updateSettings } =
-    useRetrospectivaStore();
+  const leftText = useRetrospectivaStore((state) => state.leftText);
+  const rightText = useRetrospectivaStore((state) => state.rightText);
+  const symbol = useRetrospectivaStore((state) => state.symbol);
+  const font = useRetrospectivaStore((state) => state.font);
+  const hasCaption = useRetrospectivaStore((state) => state.hasCaption);
+  const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
 
   return (
     <>
@@ -69,18 +155,6 @@ export const ControleTextoRetrospectiva: React.FC = () => {
         hideTitleOnMobile
         optionMinWidth={56}
       />
-    </>
-  );
-};
-
-export const ControleEstiloRetrospectiva: React.FC = () => {
-  const paperColor = useRetrospectivaStore((state) => state.paperColor);
-  const setPaperColor = useRetrospectivaStore((state) => state.setPaperColor);
-  const hasCaption = useRetrospectivaStore((state) => state.hasCaption);
-  const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
-
-  return (
-    <>
       <SelectionGroup
         label="Ficha técnica"
         mobileLabel="Ficha"
@@ -90,33 +164,133 @@ export const ControleEstiloRetrospectiva: React.FC = () => {
         }
         options={CAPTION_OPTIONS}
       />
-      <div>
-        <PaperTitle>
-          <Rotulo label="Cor do papel" />
-        </PaperTitle>
-        <SeletorDeCor
-          label="Cor do papel"
+    </>
+  );
+};
+
+export const ControleEstiloRetrospectiva: React.FC = () => {
+  const [target, setTarget] = useState<ColorTarget>("papel");
+  const paperMode = useRetrospectivaStore((state) => state.paperMode);
+  const paperColor = useRetrospectivaStore((state) => state.paperColor);
+  const symbolMode = useRetrospectivaStore((state) => state.symbolMode);
+  const symbolColor = useRetrospectivaStore((state) => state.symbolColor);
+  const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
+  const shuffleSeed = useRetrospectivaStore((state) => state.shuffleSeed);
+  const isPaper = target === "papel";
+  const mode = isPaper ? paperMode : symbolMode;
+
+  return (
+    <>
+      <SelectionGroup
+        label="Cor de"
+        value={target}
+        onChange={setTarget}
+        options={TARGET_OPTIONS}
+        hideTitleOnMobile
+      />
+      <SelectionGroup
+        label={isPaper ? "Modo do fundo" : "Modo dos símbolos"}
+        value={mode}
+        onChange={(value) =>
+          updateSettings(isPaper ? { paperMode: value } : { symbolMode: value })
+        }
+        options={COLOR_MODE_OPTIONS}
+        isDense
+        hideTitleOnMobile
+      />
+      {mode === "fixo" && isPaper && (
+        <FaixaDeCores
+          label="Cor do fundo"
           value={paperColor}
-          onChange={setPaperColor}
-          groups={[PAPER_SWATCHES]}
+          colors={PAPER_COLORS}
+          onChange={(value) => updateSettings({ paperColor: value })}
         />
-      </div>
+      )}
+      {mode === "fixo" && !isPaper && (
+        <FaixaDeCores
+          label="Cor dos símbolos"
+          value={symbolColor ?? getTextColor(paperColor)}
+          colors={SYMBOL_COLORS}
+          onChange={(value) => updateSettings({ symbolColor: value })}
+        >
+          <Button
+            variant={symbolColor === null ? "primary" : "secondary"}
+            aria-pressed={symbolColor === null}
+            onClick={() => updateSettings({ symbolColor: null })}
+          >
+            <Icone name="texto" size="1.1rem" />
+            Do texto
+          </Button>
+        </FaixaDeCores>
+      )}
+      {mode === "foto" && (
+        <Note>
+          <Text size="0.75rem" color="muted" style={{ lineHeight: 1.5 }}>
+            A cor sai de cada foto. Para trocar a de uma foto, toque no quadrado
+            colorido da miniatura em Fotos.
+          </Text>
+        </Note>
+      )}
+      {mode === "aleatorio" && (
+        <Note>
+          <Text size="0.75rem" color="muted" style={{ lineHeight: 1.5 }}>
+            Alterna entre as cores do gap[].
+          </Text>
+          <Button onClick={shuffleSeed}>
+            <Icone name="embaralhar" size="1.1rem" />
+            Sortear
+          </Button>
+        </Note>
+      )}
     </>
   );
 };
 
 export const ControleRitmo: React.FC = () => {
-  const pace = useRetrospectivaStore((state) => state.pace);
+  const scene = useRetrospectivaStore(useShallow(selectScene));
   const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
+  const shuffleSeed = useRetrospectivaStore((state) => state.shuffleSeed);
+  const { pace, order, coverPause } = scene;
 
   return (
-    <SelectionGroup
-      label="Ritmo"
-      value={pace}
-      onChange={(value) => updateSettings({ pace: value })}
-      options={PACE_OPTIONS}
-      hideTitleOnMobile
-      optionMinWidth={72}
-    />
+    <>
+      <Note>
+        <Duration aria-label="Duração do ciclo">
+          <Icone name="duracao" size="1.1rem" />
+          {formatDuration(obterDuracaoCicloMs(scene))} · {getImageCount(scene)}{" "}
+          frames
+        </Duration>
+        {order === "aleatoria" && (
+          <Button onClick={shuffleSeed}>
+            <Icone name="embaralhar" size="1.1rem" />
+            Sortear
+          </Button>
+        )}
+      </Note>
+      <SelectionGroup
+        label="Velocidade"
+        value={pace}
+        onChange={(value) => updateSettings({ pace: value })}
+        options={PACE_OPTIONS}
+        isDense
+      />
+      <SelectionGroup
+        label="Ordem"
+        value={order}
+        onChange={(value) => updateSettings({ order: value })}
+        options={ORDER_OPTIONS}
+        hideTitleOnMobile
+        isDense
+      />
+      <SelectionGroup
+        label="Pausa na capa"
+        mobileLabel="Pausa"
+        value={coverPause}
+        onChange={(value) => updateSettings({ coverPause: value })}
+        options={PAUSE_OPTIONS}
+        isDense
+        optionMinWidth={56}
+      />
+    </>
   );
 };

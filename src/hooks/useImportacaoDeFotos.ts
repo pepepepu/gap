@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { MAX_PHOTOS } from "../constants/retrospectiva";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
+import { theme } from "../styles/theme";
+import { extractMainColor } from "../utils/paleta";
 import { createPhotoSource, releaseCanvas } from "../utils/imagem";
 
 const PHOTO_SIZE = 1200;
@@ -70,7 +72,11 @@ export const useImportacaoDeFotos = () => {
           releaseCanvas(source);
           return;
         }
-        addPhoto(file.name, source);
+        addPhoto({
+          name: file.name,
+          source,
+          color: extractMainColor(source) ?? theme.colors.ink,
+        });
       } catch {
         if (!isCurrent()) return;
         failures += 1;

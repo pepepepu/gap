@@ -1,3 +1,5 @@
+import { createRandom } from "../utils/aleatorio";
+
 const TILE_SIZE = 512;
 const TILE_SCALE = 0.6;
 const MAX_OPACITY = 0.45;
@@ -5,16 +7,6 @@ const SEED = 1977;
 
 let tile: HTMLCanvasElement | null = null;
 const patterns = new WeakMap<CanvasRenderingContext2D, CanvasPattern>();
-
-const createRandom = (seed: number) => {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let value = Math.imul(state ^ (state >>> 15), 1 | state);
-    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-};
 
 const createTile = () => {
   const canvas = document.createElement("canvas");

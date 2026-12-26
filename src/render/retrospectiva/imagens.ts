@@ -5,7 +5,7 @@ import {
 import { clipArea } from "../forma";
 import type { Area } from "../geometria";
 
-export type ImagePainter = (area: Area) => void;
+export type ImagePainter = (index: number, area: Area) => void;
 
 const drawBlock = (
   context: CanvasRenderingContext2D,
@@ -57,9 +57,8 @@ export const createImagePainter =
   (
     context: CanvasRenderingContext2D,
     { photos }: RetrospectiveScene,
-    index: number,
   ): ImagePainter =>
-  (area) => {
+  (index, area) => {
     clipArea(context, area, () => {
       if (photos.length > 0) drawPhoto(context, photos[index].source, area);
       else drawBlock(context, index, area);

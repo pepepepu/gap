@@ -1,22 +1,22 @@
-import type { Model } from "../../constants/retrospectiva";
 import {
   RETROSPECTIVE_YEAR,
   VIDEO_SIZE,
+  type Model,
   type RetrospectiveScene,
 } from "../../constants/retrospectiva";
 import { theme } from "../../styles/theme";
-import { createImagePainter, type ImagePainter } from "./imagens";
-import { getFrameIndex } from "./tempo";
+import { getPaperColor, getSymbolColor, getTextColor } from "./cores";
+import { createImagePainter } from "./imagens";
+import type { ModelRenderer } from "./modelo";
+import { drawGrid } from "./multiplosVaos";
+import { getSequence, getStep, getTimeline } from "./tempo";
 import { drawSingleGap } from "./vaoUnico";
 
-type ModelRenderer = (
-  context: CanvasRenderingContext2D,
-  scene: RetrospectiveScene,
-  paintImage: ImagePainter,
-) => void;
+export { obterDuracaoCicloMs } from "./tempo";
 
-const RENDERERS: Partial<Record<Model, ModelRenderer>> = {
+const RENDERERS: Record<Model, ModelRenderer> = {
   single: drawSingleGap,
+  grid: drawGrid,
 };
 
 const CAPTION_BOTTOM = 112;
@@ -43,26 +43,35 @@ const drawCaption = (
 export const drawRetrospective = (
   context: CanvasRenderingContext2D,
   scene: RetrospectiveScene,
-  timestamp: number,
+  timeMs: number,
 ) => {
   const { width, height } = VIDEO_SIZE;
-  const index = getFrameIndex(scene, timestamp);
-  const drawModel = RENDERERS[scene.model] ?? drawSingleGap;
+  const step = getStep(scene, timeMs);
+  const sequence = getSequence(scene);
+  const paper = getPaperColor(scene, sequence, { ...getTimeline(scene), step });
+  const textColor = getTextColor(paper);
 
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
-  context.fillStyle = scene.paperColor;
+  context.fillStyle = paper;
   context.fillRect(0, 0, width, height);
 
-  context.fillStyle = scene.textColor;
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
-  drawModel(context, scene, createImagePainter(context, scene, index));
+  RENDERERS[scene.model](context, {
+    scene,
+    sequence,
+    step,
+    textColor,
+    paintImage: createImagePainter(context, scene),
+    getColor: (image, position) =>
+      getSymbolColor(scene, paper, textColor, image, position),
+  });
 
   if (scene.hasCaption) {
-    context.fillStyle = scene.textColor;
+    context.fillStyle = textColor;
     drawCaption(context, scene);
   }
   context.restore();

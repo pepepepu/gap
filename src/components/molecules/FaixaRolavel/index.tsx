@@ -56,7 +56,6 @@ const Fade = styled.div<{ $side: "left" | "right"; $isVisible: boolean }>`
     );
     opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};
     pointer-events: none;
-    transition: opacity 0.15s ease;
   }
 `;
 

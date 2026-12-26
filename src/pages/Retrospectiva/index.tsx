@@ -5,6 +5,7 @@ import {
   BarraCMY,
   BotaoInicio,
   ControleEstiloRetrospectiva,
+  ControleModelo,
   ControleRitmo,
   ControleTextoRetrospectiva,
   GerenciadorDeFotos,
@@ -71,6 +72,12 @@ export const Retrospectiva: React.FC = () => {
 
   const tabs: Aba[] = [
     {
+      id: "modelo",
+      label: "Modelo",
+      icon: "modelo",
+      content: <ControleModelo />,
+    },
+    {
       id: "fotos",
       label: "Fotos",
       icon: "fotos",
@@ -132,7 +139,7 @@ export const Retrospectiva: React.FC = () => {
 
       {isMobile && (
         <Tools>
-          <Abas label="Ferramentas da retrospectiva" tabs={tabs} />
+          <Abas label="Ferramentas da retrospectiva" tabs={tabs} isDense />
         </Tools>
       )}
     </Container>

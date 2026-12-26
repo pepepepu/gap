@@ -8,7 +8,7 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import type { RetrospectiveScene } from "../constants/retrospectiva";
 import { drawRetrospective } from "../render/retrospectiva";
-import { getBurstDuration, getFrameIndex } from "../render/retrospectiva/tempo";
+import { getFinalTime, getStep } from "../render/retrospectiva/tempo";
 import {
   selectScene,
   useRetrospectivaStore,
@@ -20,7 +20,8 @@ const prefersReducedMotion = () =>
 
 export const usePalcoRetrospectiva = () => {
   const scene = useRetrospectivaStore(useShallow(selectScene));
-  const { font, leftText, rightText, photos, coverId } = scene;
+  const { font, leftText, rightText, photos, coverId, model, choreography } =
+    scene;
   const { readyFont, version } = useFontes(font, `${leftText}${rightText}`);
   const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotion());
 
@@ -29,14 +30,15 @@ export const usePalcoRetrospectiva = () => {
   const elapsedRef = useRef(0);
   const frameRef = useRef(-1);
   const hasPhotos = photos.length > 0;
-  const previousRef = useRef({ hasPhotos, coverId });
+  const layoutKey = `${model}-${choreography}`;
+  const previousRef = useRef({ hasPhotos, coverId, layoutKey });
 
   const draw = useCallback((isForced: boolean) => {
     const context = canvasRef.current?.getContext("2d");
     const currentScene = sceneRef.current;
     if (!context || !currentScene) return;
 
-    const frame = getFrameIndex(currentScene, elapsedRef.current);
+    const frame = getStep(currentScene, elapsedRef.current);
     if (!isForced && frame === frameRef.current) return;
     frameRef.current = frame;
     drawRetrospective(context, currentScene, elapsedRef.current);
@@ -44,17 +46,29 @@ export const usePalcoRetrospectiva = () => {
 
   useLayoutEffect(() => {
     const previous = previousRef.current;
-    if (previous.hasPhotos !== hasPhotos) {
+    const hasRestarted =
+      previous.hasPhotos !== hasPhotos || previous.layoutKey !== layoutKey;
+    const hasNewCover = coverId !== null && previous.coverId !== coverId;
+    if (hasNewCover || (hasRestarted && !isPlaying)) {
+      elapsedRef.current = getFinalTime(scene);
+    } else if (hasRestarted) {
       elapsedRef.current = 0;
-    } else if (coverId !== null && previous.coverId !== coverId) {
-      elapsedRef.current = getBurstDuration(scene);
     }
-    previousRef.current = { hasPhotos, coverId };
+    previousRef.current = { hasPhotos, coverId, layoutKey };
 
     if (!readyFont) return;
     sceneRef.current = { ...scene, font: readyFont };
     draw(true);
-  }, [scene, hasPhotos, coverId, readyFont, version, draw]);
+  }, [
+    scene,
+    hasPhotos,
+    coverId,
+    layoutKey,
+    isPlaying,
+    readyFont,
+    version,
+    draw,
+  ]);
 
   useEffect(() => {
     if (!isPlaying) return;

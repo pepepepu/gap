@@ -13,6 +13,28 @@ import {
   PiExportFill,
   PiFrameCornersFill,
   PiImage,
+  PiStarFill,
+  PiBracketsCurlyBold,
+  PiSubtitlesSlashFill,
+  PiSubtitlesFill,
+  PiSlidersHorizontalBold,
+  PiHourglassHighFill,
+  PiHourglassMediumFill,
+  PiHourglassLowFill,
+  PiSkipForwardFill,
+  PiArrowRightBold,
+  PiHourglassFill,
+  PiGaugeFill,
+  PiLightningFill,
+  PiPaintBucketFill,
+  PiPulseBold,
+  PiStairsBold,
+  PiTable,
+  PiDotsNineBold,
+  PiDotsSixBold,
+  PiArrowsInBold,
+  PiGridNineFill,
+  PiLayoutFill,
   PiPauseFill,
   PiPlayFill,
   PiTimerFill,
@@ -82,6 +104,30 @@ export type IconName =
   | "voltar"
   | "capturar"
   | "refazer"
+  | "capaFinal"
+  | "simbolo"
+  | "duracao"
+  | "ocultar"
+  | "mostrar"
+  | "ajustar"
+  | "pausaLonga"
+  | "pausaPadrao"
+  | "pausaCurta"
+  | "semPausa"
+  | "sequencia"
+  | "lento"
+  | "medio"
+  | "rapido"
+  | "corFixa"
+  | "pulso"
+  | "cascata"
+  | "dozeVaos"
+  | "noveVaos"
+  | "seisVaos"
+  | "compacto"
+  | "multiplosVaos"
+  | "vaoUnico"
+  | "modelo"
   | "pausar"
   | "reproduzir"
   | "ritmo"
@@ -129,5 +175,29 @@ export const ICONS: Record<IconName, ReactNode> = {
   ritmo: <PiTimerFill size={24} />,
   reproduzir: <PiPlayFill size={24} />,
   pausar: <PiPauseFill size={24} />,
+  modelo: <PiLayoutFill size={24} />,
+  vaoUnico: <PiSquareFill size={24} />,
+  multiplosVaos: <PiGridNineFill size={24} />,
+  compacto: <PiArrowsInBold size={24} />,
+  seisVaos: <PiDotsSixBold size={24} />,
+  noveVaos: <PiDotsNineBold size={24} />,
+  dozeVaos: <PiTable size={24} />,
+  cascata: <PiStairsBold size={24} />,
+  pulso: <PiPulseBold size={24} />,
+  corFixa: <PiPaintBucketFill size={24} />,
+  rapido: <PiLightningFill size={24} />,
+  medio: <PiGaugeFill size={24} />,
+  lento: <PiHourglassFill size={24} />,
+  sequencia: <PiArrowRightBold size={24} />,
+  semPausa: <PiSkipForwardFill size={24} />,
+  pausaCurta: <PiHourglassLowFill size={24} />,
+  pausaPadrao: <PiHourglassMediumFill size={24} />,
+  pausaLonga: <PiHourglassHighFill size={24} />,
+  ajustar: <PiSlidersHorizontalBold size={24} />,
+  mostrar: <PiSubtitlesFill size={24} />,
+  ocultar: <PiSubtitlesSlashFill size={24} />,
+  duracao: <PiTimerFill size={24} />,
+  simbolo: <PiBracketsCurlyBold size={24} />,
+  capaFinal: <PiStarFill size={24} />,
   refazer: <PiArrowCounterClockwiseBold size={24} />,
 };

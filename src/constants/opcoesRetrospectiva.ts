@@ -1,8 +1,19 @@
 import { theme } from "../styles/theme";
-import { CURATED_SWATCHES, type SwatchGroup } from "./cores";
+import { CURATED_SWATCHES, type ColorSwatch } from "./cores";
 import { GALLERY_MODE, LIVE_MODE, RETROSPECTIVE_MODE } from "./modos";
 import type { SelectionOption } from "./opcoes";
-import type { GapSymbol, Pace } from "./retrospectiva";
+import {
+  BRAND_COLORS,
+  type Choreography,
+  type ColorMode,
+  type CoverPause,
+  type GapRatio,
+  type GapSymbol,
+  type GridSize,
+  type Model,
+  type Pace,
+  type PhotoOrder,
+} from "./retrospectiva";
 
 export const SYMBOL_OPTIONS: SelectionOption<GapSymbol>[] = [
   { label: "Colchetes", value: "[]", symbolText: "[ ]" },
@@ -13,15 +24,56 @@ export const SYMBOL_OPTIONS: SelectionOption<GapSymbol>[] = [
   { label: "Barras", value: "//", symbolText: "/ /" },
 ];
 
+export const MODEL_OPTIONS: SelectionOption<Model>[] = [
+  { label: "Vão único", value: "single", icon: "vaoUnico" },
+  { label: "Múltiplos vãos", value: "grid", icon: "multiplosVaos" },
+];
+
+export const RATIO_OPTIONS: SelectionOption<GapRatio>[] = [
+  { label: "Compacto", value: "compacto", icon: "compacto" },
+  { label: "1:1", name: "Quadrado, 1:1", value: "quadrado", icon: "quadrado" },
+  { label: "3:4", name: "Retrato, 3:4", value: "retrato", icon: "retrato" },
+];
+
+export const GRID_OPTIONS: SelectionOption<GridSize>[] = [
+  { label: "6", name: "6 vãos", value: "6", icon: "seisVaos" },
+  { label: "9", name: "9 vãos", value: "9", icon: "noveVaos" },
+  { label: "12", name: "12 vãos", value: "12", icon: "dozeVaos" },
+];
+
+export const CHOREOGRAPHY_OPTIONS: SelectionOption<Choreography>[] = [
+  { label: "Cascata", value: "cascata", icon: "cascata" },
+  { label: "Pulso", value: "pulso", icon: "pulso" },
+];
+
+export const COLOR_MODE_OPTIONS: SelectionOption<ColorMode>[] = [
+  { label: "Fixo", value: "fixo", icon: "corFixa" },
+  { label: "Da foto", value: "foto", icon: "imagem" },
+  { label: "Aleatório", value: "aleatorio", icon: "embaralhar" },
+];
+
 export const PACE_OPTIONS: SelectionOption<Pace>[] = [
-  { label: "Rápido", value: "rapido" },
-  { label: "Médio", value: "medio" },
-  { label: "Lento", value: "lento" },
+  { label: "Rápido", value: "rapido", icon: "rapido" },
+  { label: "Médio", value: "medio", icon: "medio" },
+  { label: "Lento", value: "lento", icon: "lento" },
+];
+
+export const ORDER_OPTIONS: SelectionOption<PhotoOrder>[] = [
+  { label: "Sequência", value: "sequencia", icon: "sequencia" },
+  { label: "Aleatório", value: "aleatoria", icon: "embaralhar" },
+  { label: "Vai e volta", value: "vaievolta", icon: "inverter" },
+];
+
+export const PAUSE_OPTIONS: SelectionOption<CoverPause>[] = [
+  { label: "0s", name: "Sem pausa, 0s", value: "nenhuma", icon: "semPausa" },
+  { label: "0,8s", name: "Curta, 0,8s", value: "curta", icon: "pausaCurta" },
+  { label: "1,5s", name: "Padrão, 1,5s", value: "padrao", icon: "pausaPadrao" },
+  { label: "2,5s", name: "Longa, 2,5s", value: "longa", icon: "pausaLonga" },
 ];
 
 export const CAPTION_OPTIONS: SelectionOption<"visivel" | "oculta">[] = [
-  { label: "Mostrar", value: "visivel" },
-  { label: "Ocultar", value: "oculta" },
+  { label: "Mostrar", value: "visivel", icon: "mostrar" },
+  { label: "Ocultar", value: "oculta", icon: "ocultar" },
 ];
 
 const REPLACED_COLORS: Record<string, { name: string; value: string }> = {
@@ -31,10 +83,21 @@ const REPLACED_COLORS: Record<string, { name: string; value: string }> = {
   [theme.colors.blue]: { name: "Azul", value: RETROSPECTIVE_MODE.color },
 };
 
-export const PAPER_SWATCHES: SwatchGroup = {
-  id: "papeis",
-  label: "Papéis",
-  colors: CURATED_SWATCHES.colors.map(
-    (color) => REPLACED_COLORS[color.value] ?? color,
-  ),
-};
+export const PAPER_COLORS: ColorSwatch[] = CURATED_SWATCHES.colors.map(
+  (color) => REPLACED_COLORS[color.value] ?? color,
+);
+
+const BRAND_NAMES = [
+  "Ciano",
+  "Magenta",
+  "Amarelo",
+  "Grafite",
+  "Vermelho",
+  "Verde",
+  "Azul",
+];
+
+export const SYMBOL_COLORS: ColorSwatch[] = [
+  ...BRAND_COLORS.map((value, index) => ({ name: BRAND_NAMES[index], value })),
+  { name: "Papel claro", value: theme.colors.surface },
+];
