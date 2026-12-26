@@ -180,3 +180,19 @@ export const extractMainColor = (source: HTMLCanvasElement): string | null => {
   }
   return mainColor;
 };
+
+export const getAverageColor = (source: HTMLCanvasElement): string | null => {
+  const pixels = samplePixels(source);
+  if (!pixels) return null;
+
+  const totals = [0, 0, 0];
+  let count = 0;
+  for (let index = 0; index < pixels.length; index += 4) {
+    if (pixels[index + 3] < MIN_ALPHA) continue;
+    totals.forEach((_, channel) => {
+      totals[channel] += pixels[index + channel];
+    });
+    count += 1;
+  }
+  return count > 0 ? toHex(totals.map((total) => total / count)) : null;
+};

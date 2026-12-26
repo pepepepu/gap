@@ -8,6 +8,8 @@ export type GapRatio = "compacto" | "quadrado" | "retrato";
 export type GridSize = "6" | "9" | "12";
 export type Choreography = "cascata" | "pulso";
 export type ColorMode = "fixo" | "foto" | "aleatorio";
+export type PaperMode = ColorMode | "imagem";
+export type Veil = "claro" | "escuro" | "nenhum";
 export type PhotoOrder = "sequencia" | "aleatoria" | "vaievolta";
 export type CoverPause = "nenhuma" | "curta" | "padrao" | "longa";
 
@@ -19,6 +21,12 @@ export interface RetrospectivePhoto {
   originalColor: string;
 }
 
+export interface BackgroundImage {
+  source: HTMLCanvasElement;
+  color: string;
+  photoId: number | null;
+}
+
 export interface RetrospectiveSettings {
   model: Model;
   gapRatio: GapRatio;
@@ -27,7 +35,8 @@ export interface RetrospectiveSettings {
   leftText: string;
   rightText: string;
   symbol: GapSymbol;
-  paperMode: ColorMode;
+  paperMode: PaperMode;
+  veil: Veil;
   paperColor: string;
   symbolMode: ColorMode;
   symbolColor: string | null;
@@ -42,11 +51,13 @@ export interface RetrospectiveSettings {
 export interface RetrospectiveScene extends RetrospectiveSettings {
   photos: RetrospectivePhoto[];
   coverId: number | null;
+  background: BackgroundImage | null;
 }
 
 export const RETROSPECTIVE_YEAR = RETROSPECTIVE_MODE.detail ?? "";
 
 export const VIDEO_SIZE = { width: 1080, height: 1920 };
+export const STORY_MARGINS = { top: 250, bottom: 340, side: 60 };
 
 export const PACE_DURATION: Record<Pace, number> = {
   rapido: 85,
@@ -71,7 +82,7 @@ export const BRAND_COLORS = [
 ];
 
 export const MAX_PHOTOS = 60;
-export const MAX_SIDE_TEXT = 14;
+export const MAX_SIDE_TEXT = 28;
 
 export const PLACEHOLDER_BLOCKS: [string, string][] = [
   ["#141416", "#1A5CFF"],

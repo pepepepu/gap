@@ -18,7 +18,7 @@ import { useFontes } from "./useFontes";
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export const usePalcoRetrospectiva = () => {
+export const usePalcoRetrospectiva = (isSuspended: boolean) => {
   const scene = useRetrospectivaStore(useShallow(selectScene));
   const { font, leftText, rightText, photos, coverId, model, choreography } =
     scene;
@@ -71,7 +71,7 @@ export const usePalcoRetrospectiva = () => {
   ]);
 
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || isSuspended) return;
 
     let lastTime = performance.now();
     let animationId = 0;
@@ -84,7 +84,7 @@ export const usePalcoRetrospectiva = () => {
     animationId = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(animationId);
-  }, [isPlaying, draw]);
+  }, [isPlaying, isSuspended, draw]);
 
   return {
     canvasRef,

@@ -27,7 +27,7 @@ const drawBlock = (
   );
 };
 
-const drawPhoto = (
+export const drawPhoto = (
   context: CanvasRenderingContext2D,
   source: HTMLCanvasElement,
   area: Area,

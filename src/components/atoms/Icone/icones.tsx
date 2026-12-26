@@ -13,6 +13,11 @@ import {
   PiExportFill,
   PiFrameCornersFill,
   PiImage,
+  PiDownloadSimpleBold,
+  PiImageFill,
+  PiMoonFill,
+  PiSunFill,
+  PiBoundingBoxFill,
   PiStarFill,
   PiBracketsCurlyBold,
   PiSubtitlesSlashFill,
@@ -104,6 +109,11 @@ export type IconName =
   | "voltar"
   | "capturar"
   | "refazer"
+  | "baixar"
+  | "imagemDeFundo"
+  | "escuro"
+  | "claro"
+  | "guia"
   | "capaFinal"
   | "simbolo"
   | "duracao"
@@ -199,5 +209,10 @@ export const ICONS: Record<IconName, ReactNode> = {
   duracao: <PiTimerFill size={24} />,
   simbolo: <PiBracketsCurlyBold size={24} />,
   capaFinal: <PiStarFill size={24} />,
+  guia: <PiBoundingBoxFill size={24} />,
+  claro: <PiSunFill size={24} />,
+  escuro: <PiMoonFill size={24} />,
+  imagemDeFundo: <PiImageFill size={24} />,
+  baixar: <PiDownloadSimpleBold size={24} />,
   refazer: <PiArrowCounterClockwiseBold size={24} />,
 };

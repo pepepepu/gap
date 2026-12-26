@@ -59,6 +59,14 @@ export const obterDuracaoCicloMs = (scene: RetrospectiveScene) => {
   return steps * stepDuration + PAUSE_DURATION[scene.coverPause];
 };
 
+const MIN_VIDEO_DURATION = 3000;
+
+export const getVideoPlan = (scene: RetrospectiveScene) => {
+  const cycle = obterDuracaoCicloMs(scene);
+  const loops = Math.max(1, Math.ceil(MIN_VIDEO_DURATION / cycle));
+  return { loops, duration: cycle * loops };
+};
+
 export const getStep = (scene: RetrospectiveScene, timeMs: number) => {
   const { steps, stepDuration } = getTimeline(scene);
   const time = timeMs % obterDuracaoCicloMs(scene);

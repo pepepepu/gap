@@ -5,21 +5,23 @@ import {
   type RetrospectiveScene,
 } from "../../constants/retrospectiva";
 import { theme } from "../../styles/theme";
-import { getPaperColor, getSymbolColor, getTextColor } from "./cores";
+import { getPaperColor, getSymbolColor } from "./cores";
+import { drawBackground, getSurface } from "./fundo";
 import { createImagePainter } from "./imagens";
-import type { ModelRenderer } from "./modelo";
+import { CAPTION_BASELINE, type ModelRenderer } from "./modelo";
 import { drawGrid } from "./multiplosVaos";
 import { getSequence, getStep, getTimeline } from "./tempo";
 import { drawSingleGap } from "./vaoUnico";
 
-export { obterDuracaoCicloMs } from "./tempo";
+export { getVideoPlan, obterDuracaoCicloMs } from "./tempo";
 
 const RENDERERS: Record<Model, ModelRenderer> = {
   single: drawSingleGap,
   grid: drawGrid,
 };
 
-const CAPTION_BOTTOM = 112;
+const CAPTION_SIZE = 30;
+const CAPTION_PADDING = 14;
 
 const getCaption = ({ photos }: RetrospectiveScene) => {
   if (photos.length === 0) return `gap[] · ${RETROSPECTIVE_YEAR}`;
@@ -30,14 +32,21 @@ const getCaption = ({ photos }: RetrospectiveScene) => {
 const drawCaption = (
   context: CanvasRenderingContext2D,
   scene: RetrospectiveScene,
+  textColor: string,
+  plate: string | null,
 ) => {
-  context.font = `400 30px ${theme.fonts.body}`;
+  const caption = getCaption(scene);
+  const centerX = VIDEO_SIZE.width / 2;
+  context.font = `400 ${CAPTION_SIZE}px ${theme.fonts.body}`;
   context.textAlign = "center";
-  context.fillText(
-    getCaption(scene),
-    VIDEO_SIZE.width / 2,
-    VIDEO_SIZE.height - CAPTION_BOTTOM,
-  );
+
+  if (plate) {
+    const width = context.measureText(caption).width + CAPTION_PADDING * 2;
+    context.fillStyle = plate;
+    context.fillRect(centerX - width / 2, CAPTION_BASELINE - 32, width, 46);
+  }
+  context.fillStyle = textColor;
+  context.fillText(caption, centerX, CAPTION_BASELINE);
 };
 
 export const drawRetrospective = (
@@ -45,18 +54,16 @@ export const drawRetrospective = (
   scene: RetrospectiveScene,
   timeMs: number,
 ) => {
-  const { width, height } = VIDEO_SIZE;
   const step = getStep(scene, timeMs);
   const sequence = getSequence(scene);
-  const paper = getPaperColor(scene, sequence, { ...getTimeline(scene), step });
-  const textColor = getTextColor(paper);
+  const page = getPaperColor(scene, sequence, { ...getTimeline(scene), step });
+  const { paper, textColor, symbolText, plate } = getSurface(scene, page);
 
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
-  context.fillStyle = paper;
-  context.fillRect(0, 0, width, height);
+  drawBackground(context, scene, page);
 
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
@@ -65,14 +72,12 @@ export const drawRetrospective = (
     sequence,
     step,
     textColor,
+    plate,
     paintImage: createImagePainter(context, scene),
     getColor: (image, position) =>
-      getSymbolColor(scene, paper, textColor, image, position),
+      getSymbolColor(scene, paper, symbolText, image, position),
   });
 
-  if (scene.hasCaption) {
-    context.fillStyle = textColor;
-    drawCaption(context, scene);
-  }
+  if (scene.hasCaption) drawCaption(context, scene, textColor, plate);
   context.restore();
 };

@@ -5,14 +5,14 @@
 # gap[]: recorte a foto. preencha o espaço.
  
 ![Formatos](https://img.shields.io/badge/FORMATOS-1%3A1_%C2%B7_9%3A16_%C2%B7_16%3A9-141416?style=for-the-badge&labelColor=363636)
-![Saída](https://img.shields.io/badge/SA%C3%8DDA-PNG-141416?style=for-the-badge&labelColor=363636)
+![Saída](https://img.shields.io/badge/SA%C3%8DDA-PNG_%C2%B7_MP4-141416?style=for-the-badge&labelColor=363636)
 ![Engine](https://img.shields.io/badge/ENGINE-CANVAS_2D-141416?style=for-the-badge&labelColor=363636)
 ![PWA](https://img.shields.io/badge/PWA-INSTAL%C3%81VEL-00AEEF?style=for-the-badge&labelColor=363636)
  
 [Abrir o editor](https://g-a-p.vercel.app/) · [Portfólio](https://ippod.vercel.app)
  
 <p align="center">
-  <i>"Um editor de colagens editoriais em que pedaços da sua imagem ocupam as lacunas do seu texto."</i>
+  <i>"Colagens editoriais em que pedaços da sua imagem ocupam as lacunas do seu texto. Da galeria, da câmera ou do ano inteiro."</i>
 </p>
  
 </div>
@@ -31,18 +31,44 @@ A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`,
  
 ## ⚡ 02. RECORTE & COMPOSIÇÃO // FUNCIONALIDADES
  
+A capa abre três modos, cada um com seu delimitador e sua cor.
+ 
+### `ga[■]p` Galeria
+ 
+Envie uma foto e monte a página no editor completo.
+ 
 * **Texto com Lacunas:** Escreva até 100 caracteres e escolha o que marca cada espaço: parênteses, colchetes, chaves, asteriscos ou nada.
 * **Recortes na Própria Foto:** Quadrado, círculo, triângulo ou estrela. A peça muda no texto conforme o recorte anda pela imagem.
 * **Enquadramento Livre:** Pan e zoom de até 3×, sempre com a foto cobrindo a área inteira.
 * **Tipografia Editorial:** Quatro fontes, três alinhamentos e ajuste automático para a frase nunca vazar da página.
 * **Cor:** Paleta extraída da foto, amostras com acentos CMYK e RGB, campo hexadecimal e inversão em um toque.
-* **Acabamento & Impressão:**
-  * **Acabamento:** Recorte limpo, linha tracejada de corte ou adesivo com borda e sombra.
-  * **Impressão:** Grão ajustável, P&B, duotone e meio-tom.
+* **Acabamento & Impressão:** Recorte limpo, linha tracejada ou adesivo com borda e sombra, mais grão ajustável, P&B, duotone e meio-tom.
 * **Estilos Prontos:** *Zine*, *Capa*, *Minimal* e *CMYK* mudam o visual sem tocar na foto, no texto ou no enquadramento.
 * **Formatos:** 1:1, 9:16 e 16:9, na vertical ou na horizontal, com o texto ou a imagem primeiro.
 * **Exportação:** PNG em alta resolução, gerado pelo mesmo desenho da prévia.
-* **Feito para o Celular:** Instala na tela inicial e abre como um app, sem a barra do navegador. As ferramentas ficam em uma barra inferior que desliza para o lado, com alvos de toque de pelo menos 44 px e respeito à área segura do iOS.
+ 
+### `ga{■}p` Live
+ 
+A câmera preenche a lacuna em tempo real, em dois passos.
+ 
+1. **Capturar:** Escolha entre 1:1, 9:16 e 16:9, troque de câmera e tire a foto com a composição já montada.
+2. **Editar:** A captura abre no mesmo editor da Galeria. Dá para refazer sem perder o texto nem o estilo.
+ 
+### `ga*■*p` Retrospectiva 2026
+ 
+Até 60 fotos em cortes secos, em uma página 9:16 de 1080 × 1920.
+ 
+* **Vão Único:** As fotos se revezam entre dois textos, em proporção compacta, 1:1 ou 3:4.
+* **Múltiplos Vãos:** Grades de 6, 9 ou 12 vãos, com entrada em *Cascata* ou *Pulso*. O texto ocupa até duas linhas, sempre justificadas na largura da grade.
+* **Cores Dinâmicas:** Fundo e símbolos podem ser fixos, seguir a cor de cada foto ou alternar em ordem sorteada. A cor de cada foto pode ser trocada à mão.
+* **Imagem de Fundo:** Envie uma imagem ou use uma das fotos, com véu claro, escuro ou nenhum. O texto mantém contraste mínimo de 4,5:1.
+* **Ritmo:** Três velocidades, três ordens e quatro pausas na capa final, com a duração do ciclo à vista.
+* **Área Segura de Stories:** O conteúdo respeita 250 px no topo, 340 px no rodapé e 60 px nas laterais. A *Guia Story* mostra esses limites na prévia e não aparece no vídeo.
+* **Vídeo:** Gravação local e sem som, em MP4 (H.264) quando o navegador oferece suporte e em WebM nos demais. Ciclos curtos se repetem até completar pelo menos 3 segundos.
+ 
+### Feito para o celular
+ 
+Instala na tela inicial e abre como um app, sem a barra do navegador. As ferramentas ficam em uma barra inferior, com alvos de toque de pelo menos 44 px e respeito à área segura do iOS.
  
 ---
  
@@ -55,24 +81,28 @@ A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`,
 | **Aproximar** | Dois dedos | Zoom de até 3× |
 | **Resetar o enquadramento** | Toque duplo | Volta ao enquadramento original |
 | **Randomizar** | Botão na barra inferior | Embaralha a posição dos recortes até surgir uma composição que você não teria planejado |
-| **Salvar no iPhone** | Pressionar e segurar a arte exportada | A arte abre em tela cheia e vai para o app Fotos |
+| **Salvar a arte no iPhone** | Pressionar e segurar a arte exportada | A arte abre em tela cheia e vai para o app Fotos |
+| **Escolher a capa final** | Tocar em uma foto da Retrospectiva | Ela fecha cada ciclo e recebe a pausa |
+| **Conferir a área segura** | Botão Guia Story, no palco | As áreas cobertas pelo Stories aparecem na prévia |
+| **Salvar o vídeo** | Exportar e depois Salvar ou Baixar | No celular abre o menu de compartilhamento; no computador, baixa o arquivo |
  
 ---
  
 ## 🛡️ 04. PRIVACIDADE & CUIDADO TÉCNICO
  
-1. **A foto não sai do aparelho:** Leitura, recorte, efeitos e exportação acontecem no navegador. Não há servidor recebendo imagens, nem conta para criar.
+1. **A foto não sai do aparelho:** Câmera, leitura, recorte, efeitos e gravação do vídeo acontecem no navegador. Não há servidor recebendo imagens, nem conta para criar.
 2. **Fontes junto com o app:** As quatro famílias são servidas pelo próprio site, sem chamadas a serviços externos.
 3. **Memória sob controle:** Fotos grandes são reduzidas antes do uso e a exportação respeita limites seguros de canvas para o iOS.
-4. **Limpeza automática:** Os endereços temporários são liberados depois da leitura da foto, do download e do fechamento da prévia exportada.
-5. **Erros sem surpresa:** Se a imagem não puder ser aberta, o app avisa e mantém o que já estava na tela.
+4. **Limpeza automática:** A câmera desliga ao sair do Live, as fotos da Retrospectiva são descartadas ao voltar para a capa e os endereços temporários são liberados depois do uso.
+5. **Erros sem surpresa:** Se a imagem não puder ser aberta ou o navegador não gravar vídeo, o app avisa e mantém o que já estava na tela.
  
 ---
  
 ## 🛠️ 05. ESPECIFICAÇÕES TÉCNICAS // TECH STACK
  
 * **Core:** React 19 + TypeScript 6 + Vite 8
-* **Imagem:** Canvas 2D na prévia e no PNG
+* **Imagem:** Canvas 2D na prévia, no PNG e em cada quadro do vídeo
+* **Câmera & Vídeo:** MediaDevices, `captureStream` e MediaRecorder, nativos do navegador
 * **Estado:** Zustand 5
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais

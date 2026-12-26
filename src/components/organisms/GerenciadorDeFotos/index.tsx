@@ -1,4 +1,4 @@
-import React, { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useMemo, useState } from "react";
 import styled from "styled-components";
 import { createPhotoSwatches } from "../../../constants/cores";
 import { SYMBOL_COLORS } from "../../../constants/opcoesRetrospectiva";
@@ -13,7 +13,7 @@ import {
 } from "../../../store/useRetrospectivaStore";
 import { getReadableColor } from "../../../utils/cor";
 import { extractColors } from "../../../utils/paleta";
-import { Button, Icone, Text } from "../../atoms";
+import { Button, Icone, MiniaturaDeFoto, Text } from "../../atoms";
 import { FaixaDeCores } from "../../molecules";
 
 const THUMB_SIZE = 176;
@@ -81,12 +81,6 @@ const CoverButton = styled.button<{ $isCover: boolean }>`
         ? `4px solid ${theme.colors.ink}`
         : `1px solid ${theme.colors.muted}`};
   }
-
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
 `;
 
 const CoverLabel = styled.span`
@@ -130,33 +124,9 @@ const ActionButton = styled(Button)`
   font-size: 0.75rem;
 `;
 
-const drawThumb = (canvas: HTMLCanvasElement, source: HTMLCanvasElement) => {
-  const context = canvas.getContext("2d");
-  const side = Math.min(source.width, source.height);
-  if (!context || !side) return;
-
-  context.imageSmoothingQuality = "high";
-  context.drawImage(
-    source,
-    (source.width - side) / 2,
-    (source.height - side) / 2,
-    side,
-    side,
-    0,
-    0,
-    THUMB_SIZE,
-    THUMB_SIZE,
-  );
-};
-
 const Miniatura = memo<MiniaturaProps>(
   ({ photo, position, isCover, onOpen }) => {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
     const setCover = useRetrospectivaStore((state) => state.setCover);
-
-    useLayoutEffect(() => {
-      if (canvasRef.current) drawThumb(canvasRef.current, photo.source);
-    }, [photo.source]);
 
     return (
       <Item>
@@ -168,7 +138,7 @@ const Miniatura = memo<MiniaturaProps>(
           title={photo.name}
           onClick={() => setCover(photo.id)}
         >
-          <canvas ref={canvasRef} width={THUMB_SIZE} height={THUMB_SIZE} />
+          <MiniaturaDeFoto source={photo.source} size={THUMB_SIZE} />
           {isCover && <CoverLabel>Capa</CoverLabel>}
         </CoverButton>
         <OptionsButton

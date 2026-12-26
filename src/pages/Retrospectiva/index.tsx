@@ -1,22 +1,27 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import styled from "styled-components";
 import {
   Abas,
-  BarraCMY,
   BotaoInicio,
+  Button,
   ControleEstiloRetrospectiva,
   ControleModelo,
   ControleRitmo,
   ControleTextoRetrospectiva,
+  ExportacaoDeVideo,
   GerenciadorDeFotos,
+  Icone,
   PalcoRetrospectiva,
   PanelContainer,
   type Aba,
 } from "../../components";
 import { RETROSPECTIVE_MODE } from "../../constants/modos";
+import { useImagemDeFundo } from "../../hooks/useImagemDeFundo";
 import { useImportacaoDeFotos } from "../../hooks/useImportacaoDeFotos";
 import { useMobile } from "../../hooks/useMobile";
+import { useLacunaStore } from "../../store/useLacunaStore";
 import { useRetrospectivaStore } from "../../store/useRetrospectivaStore";
+import { canRecordCanvas } from "../../utils/gravacao";
 
 const Container = styled.div<{ $isMobile: boolean }>`
   display: flex;
@@ -33,6 +38,8 @@ const Container = styled.div<{ $isMobile: boolean }>`
 const Header = styled.header`
   flex-shrink: 0;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: calc(8px + env(safe-area-inset-top))
     max(1rem, env(safe-area-inset-right)) 8px
     max(1rem, env(safe-area-inset-left));
@@ -68,7 +75,34 @@ export const Retrospectiva: React.FC = () => {
   const isMobile = useMobile();
   const { inputRef, handleFiles, ...importer } = useImportacaoDeFotos();
 
-  useEffect(() => () => useRetrospectivaStore.getState().clearPhotos(), []);
+  const {
+    inputRef: backgroundInputRef,
+    handleFile: handleBackgroundFile,
+    ...backgroundLoader
+  } = useImagemDeFundo();
+  const [isExporting, setIsExporting] = useState(false);
+  const closeExport = useCallback(() => setIsExporting(false), []);
+
+  useEffect(
+    () => () => {
+      const { clearPhotos, setBackground } = useRetrospectivaStore.getState();
+      clearPhotos();
+      setBackground(null);
+    },
+    [],
+  );
+
+  const handleExport = () => {
+    const { setNotice } = useLacunaStore.getState();
+    if (canRecordCanvas()) {
+      setNotice(null);
+      setIsExporting(true);
+      return;
+    }
+    setNotice(
+      "Este navegador não grava vídeo. Atualize-o ou abra o gap[] no Safari ou no Chrome.",
+    );
+  };
 
   const tabs: Aba[] = [
     {
@@ -93,7 +127,9 @@ export const Retrospectiva: React.FC = () => {
       id: "estilo",
       label: "Estilo",
       icon: "estilo",
-      content: <ControleEstiloRetrospectiva />,
+      content: (
+        <ControleEstiloRetrospectiva backgroundLoader={backgroundLoader} />
+      ),
     },
     {
       id: "ritmo",
@@ -102,6 +138,9 @@ export const Retrospectiva: React.FC = () => {
       content: <ControleRitmo />,
     },
   ];
+
+  const isBusy =
+    isExporting || importer.progress !== null || backgroundLoader.isLoading;
 
   return (
     <Container $isMobile={isMobile}>
@@ -114,16 +153,42 @@ export const Retrospectiva: React.FC = () => {
         style={{ display: "none" }}
         onChange={handleFiles}
       />
+      <input
+        ref={backgroundInputRef}
+        type="file"
+        accept="image/*"
+        aria-label="Imagem de fundo"
+        style={{ display: "none" }}
+        onChange={handleBackgroundFile}
+      />
 
       {isMobile ? (
         <Header>
           <BotaoInicio mode={RETROSPECTIVE_MODE} logoWidth="76px" />
+          <Button
+            variant="primary"
+            isSquare
+            aria-label="Exportar vídeo"
+            title="Exportar vídeo"
+            disabled={isBusy}
+            onClick={handleExport}
+          >
+            <Icone name="exportar" />
+          </Button>
         </Header>
       ) : (
         <PanelContainer>
           <PanelHeader>
             <BotaoInicio mode={RETROSPECTIVE_MODE} logoWidth="84px" />
-            <BarraCMY />
+            <Button
+              variant="primary"
+              aria-label="Exportar vídeo"
+              disabled={isBusy}
+              onClick={handleExport}
+            >
+              <Icone name="exportar" size="1.1rem" />
+              Exportar
+            </Button>
           </PanelHeader>
           <Sections>
             {tabs.map(({ id, content }) => (
@@ -134,7 +199,7 @@ export const Retrospectiva: React.FC = () => {
       )}
 
       <Stage>
-        <PalcoRetrospectiva />
+        <PalcoRetrospectiva isSuspended={isExporting} />
       </Stage>
 
       {isMobile && (
@@ -142,6 +207,7 @@ export const Retrospectiva: React.FC = () => {
           <Abas label="Ferramentas da retrospectiva" tabs={tabs} isDense />
         </Tools>
       )}
+      {isExporting && <ExportacaoDeVideo onClose={closeExport} />}
     </Container>
   );
 };

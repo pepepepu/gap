@@ -12,7 +12,9 @@ import {
   type GridSize,
   type Model,
   type Pace,
+  type PaperMode,
   type PhotoOrder,
+  type Veil,
 } from "./retrospectiva";
 
 export const SYMBOL_OPTIONS: SelectionOption<GapSymbol>[] = [
@@ -50,6 +52,17 @@ export const COLOR_MODE_OPTIONS: SelectionOption<ColorMode>[] = [
   { label: "Fixo", value: "fixo", icon: "corFixa" },
   { label: "Da foto", value: "foto", icon: "imagem" },
   { label: "Aleatório", value: "aleatorio", icon: "embaralhar" },
+];
+
+export const PAPER_MODE_OPTIONS: SelectionOption<PaperMode>[] = [
+  ...COLOR_MODE_OPTIONS,
+  { label: "Imagem", value: "imagem", icon: "imagemDeFundo" },
+];
+
+export const VEIL_OPTIONS: SelectionOption<Veil>[] = [
+  { label: "Claro", value: "claro", icon: "claro" },
+  { label: "Escuro", value: "escuro", icon: "escuro" },
+  { label: "Nenhum", value: "nenhum", icon: "nenhum" },
 ];
 
 export const PACE_OPTIONS: SelectionOption<Pace>[] = [

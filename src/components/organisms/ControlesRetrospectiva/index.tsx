@@ -11,6 +11,7 @@ import {
   ORDER_OPTIONS,
   PACE_OPTIONS,
   PAPER_COLORS,
+  PAPER_MODE_OPTIONS,
   PAUSE_OPTIONS,
   RATIO_OPTIONS,
   SYMBOL_COLORS,
@@ -26,8 +27,16 @@ import {
   selectScene,
   useRetrospectivaStore,
 } from "../../../store/useRetrospectivaStore";
+import { formatSeconds } from "../../../utils/tempo";
 import { Button, Icone, Text } from "../../atoms";
 import { FaixaDeCores, LabelInput, SelectionGroup } from "../../molecules";
+import { ControleImagemDeFundo } from "../ControleImagemDeFundo";
+
+interface ControleEstiloRetrospectivaProps {
+  backgroundLoader: React.ComponentProps<
+    typeof ControleImagemDeFundo
+  >["loader"];
+}
 
 type ColorTarget = "papel" | "simbolo";
 
@@ -58,9 +67,6 @@ const Duration = styled.p`
   font-weight: 600;
   white-space: nowrap;
 `;
-
-const formatDuration = (duration: number) =>
-  `${(duration / 1000).toFixed(1).replace(".", ",")}s`;
 
 export const ControleModelo: React.FC = () => {
   const model = useRetrospectivaStore((state) => state.model);
@@ -168,7 +174,9 @@ export const ControleTextoRetrospectiva: React.FC = () => {
   );
 };
 
-export const ControleEstiloRetrospectiva: React.FC = () => {
+export const ControleEstiloRetrospectiva: React.FC<
+  ControleEstiloRetrospectivaProps
+> = ({ backgroundLoader }) => {
   const [target, setTarget] = useState<ColorTarget>("papel");
   const paperMode = useRetrospectivaStore((state) => state.paperMode);
   const paperColor = useRetrospectivaStore((state) => state.paperColor);
@@ -188,16 +196,29 @@ export const ControleEstiloRetrospectiva: React.FC = () => {
         options={TARGET_OPTIONS}
         hideTitleOnMobile
       />
-      <SelectionGroup
-        label={isPaper ? "Modo do fundo" : "Modo dos símbolos"}
-        value={mode}
-        onChange={(value) =>
-          updateSettings(isPaper ? { paperMode: value } : { symbolMode: value })
-        }
-        options={COLOR_MODE_OPTIONS}
-        isDense
-        hideTitleOnMobile
-      />
+      {isPaper ? (
+        <SelectionGroup
+          key="papel"
+          label="Modo do fundo"
+          value={paperMode}
+          onChange={(value) => updateSettings({ paperMode: value })}
+          options={PAPER_MODE_OPTIONS}
+          optionMinWidth={120}
+          isDense
+          hideTitleOnMobile
+        />
+      ) : (
+        <SelectionGroup
+          key="simbolo"
+          label="Modo dos símbolos"
+          value={symbolMode}
+          onChange={(value) => updateSettings({ symbolMode: value })}
+          options={COLOR_MODE_OPTIONS}
+          isDense
+          hideTitleOnMobile
+        />
+      )}
+      {mode === "imagem" && <ControleImagemDeFundo loader={backgroundLoader} />}
       {mode === "fixo" && isPaper && (
         <FaixaDeCores
           label="Cor do fundo"
@@ -257,7 +278,7 @@ export const ControleRitmo: React.FC = () => {
       <Note>
         <Duration aria-label="Duração do ciclo">
           <Icone name="duracao" size="1.1rem" />
-          {formatDuration(obterDuracaoCicloMs(scene))} · {getImageCount(scene)}{" "}
+          {formatSeconds(obterDuracaoCicloMs(scene))} · {getImageCount(scene)}{" "}
           frames
         </Duration>
         {order === "aleatoria" && (

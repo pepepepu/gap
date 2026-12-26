@@ -40,7 +40,9 @@ export const getPaperColor = (
   sequence: number[],
   time: FrameTime,
 ) => {
-  if (scene.paperMode === "fixo") return scene.paperColor;
+  if (scene.paperMode === "fixo" || scene.paperMode === "imagem") {
+    return scene.paperColor;
+  }
 
   const step = getPaperStep(time);
   if (scene.paperMode === "foto") {
