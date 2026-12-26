@@ -118,13 +118,13 @@ export const openCamera = async ({
 export const getCameraMessage = (error: unknown) => {
   const name = error instanceof DOMException ? error.name : "";
   if (name === "NotSupportedError") {
-    return "A câmera só funciona em um navegador atual e com conexão segura (HTTPS). Você ainda pode enviar uma foto.";
+    return "A câmera só funciona em um navegador atual e com conexão segura (HTTPS).";
   }
   if (name === "NotAllowedError" || name === "SecurityError") {
-    return "O acesso à câmera foi negado. Libere a permissão no navegador ou envie uma foto.";
+    return "O acesso à câmera foi negado. Libere a permissão no navegador e tente de novo.";
   }
   if (name === "NotFoundError" || name === "OverconstrainedError") {
-    return "Nenhuma câmera foi encontrada neste aparelho. Você ainda pode enviar uma foto.";
+    return "Nenhuma câmera foi encontrada neste aparelho. Para usar uma foto, volte e escolha Galeria.";
   }
   return "Não foi possível abrir a câmera. Veja se outro app está usando e tente de novo.";
 };

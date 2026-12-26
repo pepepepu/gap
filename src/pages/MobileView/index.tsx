@@ -1,15 +1,10 @@
 import React from "react";
 import styled from "styled-components";
-import {
-  BotaoInicio,
-  BotaoLive,
-  Button,
-  Carregando,
-  ControlesLive,
-  Icone,
-} from "../../components";
+import { BotaoInicio, Button, Carregando, Icone } from "../../components";
+import { GALLERY_MODE, LIVE_MODE } from "../../constants/modos";
 import { useExportacao } from "../../hooks/useExportacao";
-import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
+import { useLacunaStore } from "../../store/useLacunaStore";
+import { AcoesDaGaleria } from "./AcoesDaGaleria";
 import { ControlAreaMobile } from "./ControlAreaMobile";
 import { PreviewAreaMobile } from "./PreviewAreaMobile";
 
@@ -41,83 +36,36 @@ const Actions = styled.div`
   min-width: 0;
 `;
 
-const FileName = styled.span`
-  display: none;
-
-  @media (min-width: 500px) {
-    display: block;
-    max-width: 14ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 1.4;
-  }
-`;
-
-const HeaderButton = styled(Button)`
-  padding: 0 12px;
-`;
-
-const UploadButton = styled(HeaderButton)`
+const RetakeButton = styled(Button)`
   && {
+    padding: 0 12px;
     background-color: ${({ theme }) => theme.colors.stage};
     border-color: transparent;
   }
 `;
 
 export const MobileView: React.FC = () => {
-  const {
-    hasImage,
-    imageName,
-    fileInputRef,
-    openFilePicker,
-    handleImageUpload,
-    handleRemoveImage,
-  } = useUploadDeImagem();
+  const isLive = useLacunaStore((state) => state.screen === "live");
+  const startLive = useLacunaStore((state) => state.startLive);
   const { isExporting, handleExport } = useExportacao();
 
   return (
     <Container>
       <Header>
-        <BotaoInicio logoWidth="76px" />
-
-        <input
-          type="file"
-          accept="image/*"
-          aria-label="Enviar imagem"
-          ref={fileInputRef}
-          style={{ display: "none" }}
-          onChange={handleImageUpload}
+        <BotaoInicio
+          mode={isLive ? LIVE_MODE : GALLERY_MODE}
+          logoWidth="76px"
         />
 
         <Actions>
-          {hasImage ? (
-            <>
-              <HeaderButton
-                isQuietOnMobile
-                aria-label={`Trocar imagem: ${imageName}`}
-                title="Trocar imagem"
-                onClick={openFilePicker}
-              >
-                <Icone name="imagem" />
-                <FileName>{imageName}</FileName>
-              </HeaderButton>
-              <Button
-                isSquare
-                isQuietOnMobile
-                aria-label="Remover imagem"
-                title="Remover imagem"
-                onClick={handleRemoveImage}
-              >
-                <Icone name="remover" />
-              </Button>
-            </>
+          {isLive ? (
+            <RetakeButton onClick={startLive}>
+              <Icone name="refazer" />
+              Refazer
+            </RetakeButton>
           ) : (
-            <UploadButton aria-label="Enviar imagem" onClick={openFilePicker}>
-              <Icone name="enviar" />
-              Enviar
-            </UploadButton>
+            <AcoesDaGaleria />
           )}
-          <BotaoLive isCompact />
           <Button
             variant="primary"
             isSquare
@@ -133,7 +81,6 @@ export const MobileView: React.FC = () => {
       </Header>
 
       <PreviewAreaMobile />
-      <ControlesLive />
 
       <ControlAreaMobile />
     </Container>

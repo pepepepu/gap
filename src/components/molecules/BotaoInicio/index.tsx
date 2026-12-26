@@ -1,9 +1,11 @@
 import React from "react";
 import styled from "styled-components";
+import type { Mode } from "../../../constants/modos";
 import { goHome } from "../../../hooks/useNavegacao";
 import { Icone, Logo } from "../../atoms";
 
 interface BotaoInicioProps {
+  mode: Mode;
   logoWidth: string;
 }
 
@@ -47,15 +49,15 @@ const HomeButton = styled.button`
   }
 `;
 
-const BotaoInicio: React.FC<BotaoInicioProps> = ({ logoWidth }) => (
+const BotaoInicio: React.FC<BotaoInicioProps> = ({ mode, logoWidth }) => (
   <HomeButton
     type="button"
-    aria-label="Voltar à tela inicial"
+    aria-label={`${mode.name}: voltar à tela inicial`}
     title="Voltar à tela inicial"
     onClick={goHome}
   >
     <Icone name="voltar" size="14px" />
-    <Logo width={logoWidth} />
+    <Logo width={logoWidth} mode={mode} />
   </HomeButton>
 );
 

@@ -1,5 +1,5 @@
-export type Screen = "inicio" | "editor" | "retrospectiva";
 export type ModeId = "live" | "galeria" | "retrospectiva";
+export type Screen = "inicio" | ModeId;
 
 export interface Mode {
   id: ModeId;

@@ -11,7 +11,6 @@ interface SeletorDeCorProps {
   value: string;
   onChange: (color: string) => void;
   groups: SwatchGroup[];
-  action?: React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -96,7 +95,6 @@ const SeletorDeCor: React.FC<SeletorDeCorProps> = ({
   value,
   onChange,
   groups,
-  action,
   children,
 }) => {
   const id = useId();
@@ -108,8 +106,6 @@ const SeletorDeCor: React.FC<SeletorDeCorProps> = ({
         {children}
         <CampoHex key={label} label={label} value={value} onChange={onChange} />
       </Toolbar>
-
-      {action}
 
       {visibleGroups.map((group) => (
         <Group key={group.id}>

@@ -32,7 +32,7 @@ interface LoadedImage {
   photoColors: string[];
 }
 
-export type LiveMode = "off" | "opening" | "live" | "paused";
+export type LiveMode = "off" | "opening" | "live" | "captured";
 
 interface LacunaState extends Composition {
   screen: Screen;
@@ -51,7 +51,7 @@ interface LacunaState extends Composition {
   exportedArt: string | null;
   notice: string | null;
   appliedTextSize: number | null;
-  setScreen: (screen: Screen, mode?: ModeId) => void;
+  setScreen: (screen: Screen) => void;
   setText: (text: string) => void;
   setFormat: (format: Format) => void;
   setOrientation: (orientation: Orientation) => void;
@@ -74,9 +74,8 @@ interface LacunaState extends Composition {
   setImage: (image: LoadedImage | null) => void;
   startLive: () => void;
   stopLive: () => void;
-  setIsPaused: (isPaused: boolean) => void;
+  capturePhoto: (liveColors: string[]) => void;
   switchCamera: () => void;
-  setLiveColors: (liveColors: string[]) => void;
   setIsExporting: (status: boolean) => void;
   setExportedArt: (exportedArt: string | null) => void;
   setNotice: (notice: string | null) => void;
@@ -124,19 +123,26 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   appliedTextSize: null,
   cutoutPositions: createRandomPositions(),
   photoView: DEFAULT_PHOTO_VIEW,
-  setScreen: (screen, mode) =>
-    set((state) => ({
-      screen,
-      lastMode: mode ?? state.lastMode,
-      notice: null,
-      ...(screen !== "editor" && {
+  setScreen: (screen) =>
+    set((state) => {
+      if (screen === state.screen) return {};
+
+      const isLeavingLive = state.screen === "live";
+      const galleryView = isLeavingLive
+        ? state.savedPhotoView
+        : state.photoView;
+      const isLive = screen === "live";
+      return {
+        screen,
+        lastMode: screen === "inicio" ? state.lastMode : screen,
+        notice: null,
         exportedArt: null,
-        ...(state.liveMode !== "off" && {
-          ...LIVE_OFF,
-          photoView: state.savedPhotoView,
-        }),
-      }),
-    })),
+        ...LIVE_OFF,
+        ...(isLive && { liveMode: "opening" }),
+        savedPhotoView: galleryView,
+        photoView: isLive ? DEFAULT_PHOTO_VIEW : galleryView,
+      };
+    }),
   setText: (text) => set({ text }),
   setFormat: (format) => set({ format }),
   setOrientation: (orientation) => set({ orientation }),
@@ -159,43 +165,30 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   invertColors: () =>
     set((state) => ({ bgColor: state.textColor, textColor: state.bgColor })),
   setImage: (image) =>
-    set({
+    set((state) => ({
       ...(image ?? {
         previewSource: null,
         imageFile: null,
         imageName: null,
         photoColors: [],
       }),
-      ...LIVE_OFF,
-      photoView: DEFAULT_PHOTO_VIEW,
-    }),
-  startLive: () =>
+      ...(state.screen === "live"
+        ? { savedPhotoView: DEFAULT_PHOTO_VIEW }
+        : { photoView: DEFAULT_PHOTO_VIEW }),
+    })),
+  startLive: () => set({ ...LIVE_OFF, liveMode: "opening", notice: null }),
+  stopLive: () => set(LIVE_OFF),
+  capturePhoto: (liveColors) =>
     set((state) =>
-      state.liveMode === "off"
-        ? {
-            liveMode: "opening",
-            savedPhotoView: state.photoView,
-            notice: null,
-          }
+      state.liveSource
+        ? { liveMode: "captured", liveColors, notice: null }
         : {},
-    ),
-  stopLive: () =>
-    set((state) =>
-      state.liveMode === "off"
-        ? {}
-        : { ...LIVE_OFF, photoView: state.savedPhotoView },
-    ),
-  setIsPaused: (isPaused) =>
-    set((state) =>
-      state.liveSource ? { liveMode: isPaused ? "paused" : "live" } : {},
     ),
   switchCamera: () =>
     set((state) => ({
       cameraFacing: state.cameraFacing === "user" ? "environment" : "user",
-      liveMode: state.liveMode === "paused" ? "live" : state.liveMode,
       notice: null,
     })),
-  setLiveColors: (liveColors) => set({ liveColors }),
   setIsExporting: (status) => set({ isExporting: status }),
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),
@@ -210,7 +203,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
 }));
 
 export const selectSource = (state: LacunaState): ImageSource | null =>
-  state.liveSource ?? state.previewSource;
+  state.screen === "live" ? state.liveSource : state.previewSource;
 
 export const selectMaxCutouts = (state: LacunaState) =>
   getMaxCutouts(state.text);

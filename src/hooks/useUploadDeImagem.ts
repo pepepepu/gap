@@ -4,9 +4,7 @@ import { copyFile, createPreviewSource } from "../utils/imagem";
 import { extractColors } from "../utils/paleta";
 
 export const useUploadDeImagem = () => {
-  const hasImage = useLacunaStore(
-    (state) => state.previewSource !== null && state.liveMode === "off",
-  );
+  const hasImage = useLacunaStore((state) => state.previewSource !== null);
   const imageName = useLacunaStore((state) => state.imageName);
   const setImage = useLacunaStore((state) => state.setImage);
   const setNotice = useLacunaStore((state) => state.setNotice);
@@ -38,7 +36,7 @@ export const useUploadDeImagem = () => {
         photoColors: extractColors(previewSource),
       });
     } catch {
-      if (isCurrent()) {
+      if (isCurrent() && useLacunaStore.getState().screen === "galeria") {
         setNotice(
           "Não foi possível abrir esta imagem. Tente um arquivo JPG, PNG ou WebP.",
         );

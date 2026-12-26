@@ -2,7 +2,6 @@ import React from "react";
 import {
   BarraCMY,
   BotaoInicio,
-  BotaoLive,
   Box,
   Button,
   ControleAcabamento,
@@ -21,24 +20,18 @@ import {
   ControleTamanhoRecorte,
   ControleTamanhoTexto,
   ControleTexto,
-  ControlesLive,
   Icone,
   PanelContainer,
   Text,
 } from "../../components";
+import { GALLERY_MODE, LIVE_MODE } from "../../constants/modos";
 import { useExportacao } from "../../hooks/useExportacao";
-import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
 import { useLacunaStore } from "../../store/useLacunaStore";
+import { AcoesDaGaleria } from "./AcoesDaGaleria";
 
 export const ControlAreaDesktop: React.FC = () => {
-  const {
-    hasImage,
-    imageName,
-    fileInputRef,
-    openFilePicker,
-    handleImageUpload,
-    handleRemoveImage,
-  } = useUploadDeImagem();
+  const isLive = useLacunaStore((state) => state.screen === "live");
+  const startLive = useLacunaStore((state) => state.startLive);
   const { isExporting, handleExport } = useExportacao();
   const randomizePositions = useLacunaStore(
     (state) => state.randomizePositions,
@@ -52,59 +45,22 @@ export const ControlAreaDesktop: React.FC = () => {
         alignItems="center"
         margin="0 0 2rem 0"
       >
-        <BotaoInicio logoWidth="84px" />
+        <BotaoInicio
+          mode={isLive ? LIVE_MODE : GALLERY_MODE}
+          logoWidth="84px"
+        />
         <BarraCMY />
       </Box>
 
       <Box flexDirection="column" gap="1.5rem" display="flex">
-        <input
-          type="file"
-          accept="image/*"
-          aria-label="Enviar imagem"
-          ref={fileInputRef}
-          style={{ display: "none" }}
-          onChange={handleImageUpload}
-        />
-
-        {hasImage ? (
-          <Box display="flex" gap="8px" alignItems="center">
-            <Button
-              onClick={openFilePicker}
-              title="Trocar imagem"
-              style={{ flex: 1 }}
-            >
-              <Icone name="imagem" />
-              <Text
-                as="span"
-                size="0.85rem"
-                style={{
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  lineHeight: 1.4,
-                }}
-              >
-                {imageName || "Imagem selecionada"}
-              </Text>
-            </Button>
-            <Button
-              isSquare
-              aria-label="Remover imagem"
-              onClick={handleRemoveImage}
-            >
-              <Icone name="remover" />
-            </Button>
-            <BotaoLive isCompact />
-          </Box>
+        {isLive ? (
+          <Button fullWidth onClick={startLive}>
+            <Icone name="refazer" />
+            Refazer
+          </Button>
         ) : (
-          <Box display="flex" gap="8px" alignItems="center">
-            <Button onClick={openFilePicker} style={{ flex: 1 }}>
-              <Icone name="enviar" />
-              Enviar imagem
-            </Button>
-            <BotaoLive />
-          </Box>
+          <AcoesDaGaleria />
         )}
-        <ControlesLive />
 
         <Box display="flex" flexDirection="column" gap="10px">
           <Text size="0.85rem" weight="600">

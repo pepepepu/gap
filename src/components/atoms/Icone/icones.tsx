@@ -1,21 +1,20 @@
 import type { ReactNode } from "react";
 import {
+  PiArrowCounterClockwiseBold,
   PiArrowLeftBold,
   PiArrowsLeftRightBold,
   PiBoxArrowUpFill,
+  PiCameraFill,
   PiCameraRotateFill,
   PiCheckBold,
   PiCircle,
   PiColumns,
   PiDeviceMobile,
   PiExportFill,
-  PiEyedropperFill,
   PiFrameCornersFill,
   PiImage,
   PiMinusBold,
   PiPaletteFill,
-  PiPauseFill,
-  PiPlayFill,
   PiPlusBold,
   PiProhibit,
   PiSelection,
@@ -37,7 +36,6 @@ import {
   PiCaretDownBold,
   PiTrashFill,
   PiTriangle,
-  PiVideoCameraFill,
   PiXBold,
 } from "react-icons/pi";
 
@@ -76,12 +74,10 @@ export type IconName =
   | "adesivo"
   | "estilo"
   | "efeitos"
-  | "live"
   | "trocarCamera"
-  | "pausar"
-  | "retomar"
-  | "lerCores"
-  | "voltar";
+  | "voltar"
+  | "capturar"
+  | "refazer";
 
 export const ICONS: Record<IconName, ReactNode> = {
   enviar: <PiBoxArrowUpFill size={24} />,
@@ -118,10 +114,8 @@ export const ICONS: Record<IconName, ReactNode> = {
   adesivo: <PiSticker size={24} />,
   estilo: <PiSwatchesFill size={24} />,
   efeitos: <PiSparkle size={24} />,
-  live: <PiVideoCameraFill size={24} />,
   trocarCamera: <PiCameraRotateFill size={24} />,
-  pausar: <PiPauseFill size={24} />,
-  retomar: <PiPlayFill size={24} />,
-  lerCores: <PiEyedropperFill size={24} />,
   voltar: <PiArrowLeftBold size={24} />,
+  capturar: <PiCameraFill size={24} />,
+  refazer: <PiArrowCounterClockwiseBold size={24} />,
 };

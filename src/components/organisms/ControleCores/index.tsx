@@ -4,7 +4,6 @@ import {
   createPhotoSwatches,
   CURATED_SWATCHES,
 } from "../../../constants/cores";
-import { useControlesLive } from "../../../hooks/useControlesLive";
 import { useLacunaStore } from "../../../store/useLacunaStore";
 import {
   onMobile,
@@ -73,9 +72,8 @@ export const ControleCores: React.FC = () => {
   const setBgColor = useLacunaStore((state) => state.setBgColor);
   const setTextColor = useLacunaStore((state) => state.setTextColor);
   const invertColors = useLacunaStore((state) => state.invertColors);
-  const { isShowing: isLive, readColors } = useControlesLive();
   const photoColors = useLacunaStore((state) =>
-    isLive ? state.liveColors : state.photoColors,
+    state.screen === "live" ? state.liveColors : state.photoColors,
   );
 
   const groups = useMemo(
@@ -91,14 +89,6 @@ export const ControleCores: React.FC = () => {
       value={values[target]}
       onChange={isBackground ? setBgColor : setTextColor}
       groups={groups}
-      action={
-        isLive && (
-          <Button onClick={readColors} style={{ alignSelf: "flex-start" }}>
-            <Icone name="lerCores" size="1.1rem" />
-            Ler cores
-          </Button>
-        )
-      }
     >
       <Targets>
         {TARGETS.map(({ id, label, name }) => (

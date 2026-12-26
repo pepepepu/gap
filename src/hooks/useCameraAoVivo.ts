@@ -58,10 +58,8 @@ const createCameraController = () => {
   };
 
   const interrupt = (message: string) => {
-    const { liveSource, stopLive, setNotice } = getState();
-    close();
-    if (liveSource) setState({ liveMode: "paused" });
-    else stopLive();
+    const { stopLive, setNotice } = getState();
+    stopLive();
     setNotice(message);
   };
 
@@ -99,7 +97,7 @@ const createCameraController = () => {
         onEnded: () => {
           if (isCurrent()) {
             interrupt(
-              "A câmera foi interrompida. Toque em Retomar para voltar.",
+              "A câmera foi interrompida. Toque em Abrir câmera para voltar.",
             );
           }
         },
@@ -134,11 +132,9 @@ const createCameraController = () => {
 
   const sync = () => {
     const { liveMode, cameraFacing } = getState();
-    const isVisible = document.visibilityState === "visible";
     const needsCamera =
-      liveMode !== "off" &&
-      isVisible &&
-      (liveMode !== "paused" || session !== null);
+      (liveMode === "opening" || liveMode === "live") &&
+      document.visibilityState === "visible";
 
     if (!needsCamera) {
       if (session || requestedFacing) close();
@@ -150,9 +146,7 @@ const createCameraController = () => {
       return;
     }
 
-    const isRendering = animationId !== 0;
-    if (session && liveMode !== "paused" && !isRendering) renderFrame();
-    if (liveMode === "paused" && isRendering) stopLoop();
+    if (session && animationId === 0) renderFrame();
   };
 
   return {

@@ -10,17 +10,13 @@ const getHistoryScreen = (state: unknown): Screen =>
   (state as HistoryEntry | null)?.screen ?? "inicio";
 
 export const openMode = (mode: ModeId) => {
-  const { setScreen, startLive } = useLacunaStore.getState();
-  const screen: Screen = mode === "retrospectiva" ? mode : "editor";
-
-  window.history.pushState({ screen }, "");
-  setScreen(screen, mode);
-  if (mode === "live") startLive();
+  window.history.pushState({ screen: mode }, "");
+  useLacunaStore.getState().setScreen(mode);
 };
 
 const showScreen = (screen: Screen) => {
   const { exportedArt, setScreen } = useLacunaStore.getState();
-  if (exportedArt && screen !== "editor") URL.revokeObjectURL(exportedArt);
+  if (exportedArt) URL.revokeObjectURL(exportedArt);
   setScreen(screen);
 };
 

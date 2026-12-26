@@ -21,7 +21,9 @@ export const useExportacao = () => {
     try {
       const art = await renderArt(
         selectComposition(state),
-        state.liveSource ? copyFrame(state.liveSource) : state.imageFile,
+        state.screen === "live" && state.liveSource
+          ? copyFrame(state.liveSource)
+          : state.imageFile,
       );
       if (isIOS()) {
         setExportedArt(URL.createObjectURL(art));

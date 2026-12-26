@@ -38,7 +38,7 @@ export const Retrospectiva: React.FC = () => {
   return (
     <Container>
       <header>
-        <BotaoInicio logoWidth="96px" />
+        <BotaoInicio mode={RETROSPECTIVE_MODE} logoWidth="96px" />
       </header>
       <Title ref={titleRef} tabIndex={-1}>
         <Marcador mode={RETROSPECTIVE_MODE} />
