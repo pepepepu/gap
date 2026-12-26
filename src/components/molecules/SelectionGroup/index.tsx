@@ -1,3 +1,4 @@
+import type React from "react";
 import styled, { css } from "styled-components";
 import type { SelectionOption } from "../../../constants/opcoes";
 import {
@@ -5,6 +6,7 @@ import {
   onMobile,
   segmentedOption,
   segmentedTrack,
+  stackedGroup,
 } from "../../../styles/mobile";
 import { Icone, Rotulo } from "../../atoms";
 import FaixaRolavel from "../FaixaRolavel";
@@ -17,12 +19,19 @@ interface SelectionGroupProps<T extends string> {
   options: SelectionOption<T>[];
   hideLabelsOnMobile?: boolean;
   hideTitleOnMobile?: boolean;
-  isDense?: boolean;
+  isStacked?: boolean;
+  hideIconsOnMobile?: boolean;
+  aside?: React.ReactNode;
+  action?: React.ReactNode;
   optionMinWidth?: number;
   isInline?: boolean;
 }
 
-const Container = styled.div<{ $hasTitle: boolean; $isInline: boolean }>`
+const Container = styled.div<{
+  $hasTitle: boolean;
+  $isInline: boolean;
+  $isStacked: boolean;
+}>`
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -36,11 +45,29 @@ const Container = styled.div<{ $hasTitle: boolean; $isInline: boolean }>`
     gap: 0;
     ${({ $isInline }) => $isInline && "flex: 1 0 auto; width: auto;"}
   }
+
+  ${({ $isStacked }) => $isStacked && stackedGroup}
 `;
 
 const Title = styled.div<{ $hideOnMobile: boolean }>`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+
   ${onMobile} {
-    display: ${({ $hideOnMobile }) => ($hideOnMobile ? "none" : "block")};
+    display: ${({ $hideOnMobile }) => ($hideOnMobile ? "none" : "flex")};
+  }
+`;
+
+const Body = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+
+  ${onMobile} {
+    flex-direction: row;
   }
 `;
 
@@ -62,7 +89,7 @@ const OptionsRow = styled.div`
 
 const OptionButton = styled.button<{
   $isActive: boolean;
-  $isDense: boolean;
+  $isStacked: boolean;
   $minWidth: number;
 }>`
   flex: 1;
@@ -96,14 +123,9 @@ const OptionButton = styled.button<{
 
   ${onMobile} {
     &&& {
-      ${({ $isDense }) => $isDense && "gap: 4px; padding: 0 6px;"}
-    }
-  }
-
-  @media (max-width: 359px) {
-    &&& {
-      ${({ $isDense }) =>
-        $isDense && "gap: 2px; min-width: 44px; padding: 0 4px;"}
+      ${({ $isStacked }) =>
+        $isStacked &&
+        "flex: 1 1 0; min-width: max(44px, max-content); padding: 0 6px;"}
     }
   }
 `;
@@ -117,15 +139,12 @@ const OptionSymbol = styled.span`
   }
 `;
 
-const OptionIcon = styled.span<{ $isDense: boolean }>`
+const OptionIcon = styled.span<{ $hideOnMobile: boolean }>`
   font-size: 1.5rem;
 
   ${onMobile} {
+    display: ${({ $hideOnMobile }) => ($hideOnMobile ? "none" : "inline")};
     font-size: 1.15rem;
-  }
-
-  @media (max-width: 359px) {
-    ${({ $isDense }) => $isDense && "font-size: 0.875rem;"}
   }
 `;
 
@@ -162,7 +181,10 @@ const SelectionGroup = <T extends string>({
   options,
   hideLabelsOnMobile = false,
   hideTitleOnMobile = false,
-  isDense = false,
+  isStacked = false,
+  hideIconsOnMobile = false,
+  aside,
+  action,
   optionMinWidth = 80,
   isInline = false,
 }: SelectionGroupProps<T>) => {
@@ -174,45 +196,50 @@ const SelectionGroup = <T extends string>({
       aria-label={label}
       $hasTitle={!hideTitleOnMobile}
       $isInline={isInline}
+      $isStacked={isStacked}
     >
       <Title $hideOnMobile={hideTitleOnMobile}>
         <Rotulo label={label} mobileLabel={mobileLabel} />
+        {aside}
       </Title>
-      <OptionsContainer>
-        {options.map((opt) => (
-          <OptionButton
-            key={opt.value}
-            $isActive={value === opt.value}
-            $isDense={isDense}
-            $minWidth={optionMinWidth}
-            aria-label={opt.name ?? opt.label}
-            title={opt.name ?? opt.label}
-            aria-pressed={value === opt.value}
-            onClick={() => onChange(opt.value)}
-            type="button"
-          >
-            {opt.symbolText && (
-              <OptionSymbol aria-hidden="true">{opt.symbolText}</OptionSymbol>
-            )}
-            {opt.fontFamily && (
-              <FontSample aria-hidden="true" $fontFamily={opt.fontFamily}>
-                Aa
-              </FontSample>
-            )}
-            {opt.icon && (
-              <OptionIcon $isDense={isDense}>
-                <Icone name={opt.icon} size="1em" />
-              </OptionIcon>
-            )}
-            <OptionLabel
-              $hideOnMobile={hideLabelsOnMobile}
-              $fontFamily={opt.fontFamily}
+      <Body>
+        <OptionsContainer>
+          {options.map((opt) => (
+            <OptionButton
+              key={opt.value}
+              $isActive={value === opt.value}
+              $isStacked={isStacked}
+              $minWidth={optionMinWidth}
+              aria-label={opt.name ?? opt.label}
+              title={opt.name ?? opt.label}
+              aria-pressed={value === opt.value}
+              onClick={() => onChange(opt.value)}
+              type="button"
             >
-              {opt.label}
-            </OptionLabel>
-          </OptionButton>
-        ))}
-      </OptionsContainer>
+              {opt.symbolText && (
+                <OptionSymbol aria-hidden="true">{opt.symbolText}</OptionSymbol>
+              )}
+              {opt.fontFamily && (
+                <FontSample aria-hidden="true" $fontFamily={opt.fontFamily}>
+                  Aa
+                </FontSample>
+              )}
+              {opt.icon && (
+                <OptionIcon $hideOnMobile={hideIconsOnMobile}>
+                  <Icone name={opt.icon} size="1em" />
+                </OptionIcon>
+              )}
+              <OptionLabel
+                $hideOnMobile={hideLabelsOnMobile}
+                $fontFamily={opt.fontFamily}
+              >
+                {opt.label}
+              </OptionLabel>
+            </OptionButton>
+          ))}
+        </OptionsContainer>
+        {action}
+      </Body>
     </Container>
   );
 };

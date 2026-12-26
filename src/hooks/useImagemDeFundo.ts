@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, type ChangeEvent } from "react";
 import type { RetrospectivePhoto } from "../constants/retrospectiva";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
@@ -12,7 +12,6 @@ const getColor = (source: HTMLCanvasElement) =>
   getAverageColor(source) ?? theme.colors.background;
 
 export const useImagemDeFundo = () => {
-  const [isLoading, setIsLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const loadId = useRef(0);
 
@@ -25,33 +24,36 @@ export const useImagemDeFundo = () => {
 
   const cancelLoad = () => {
     loadId.current += 1;
-    setIsLoading(false);
+    useRetrospectivaStore.getState().finishProcessing("fundo");
   };
 
   const loadImage = async (file: File) => {
-    const currentLoad = ++loadId.current;
+    const { startProcessing, finishProcessing, setBackground } =
+      useRetrospectivaStore.getState();
     const { setNotice } = useLacunaStore.getState();
+    if (!startProcessing("fundo")) return;
+
+    const currentLoad = ++loadId.current;
+    const isCurrent = () => currentLoad === loadId.current;
     setNotice(null);
-    setIsLoading(true);
 
     try {
       const source = await createPhotoSource(file, BACKGROUND_SIZE);
-      if (currentLoad !== loadId.current) {
+      if (isCurrent()) {
+        setBackground({ source, color: getColor(source), photoId: null });
+      } else {
         releaseCanvas(source);
-        return;
       }
-      useRetrospectivaStore
-        .getState()
-        .setBackground({ source, color: getColor(source), photoId: null });
     } catch {
-      if (currentLoad !== loadId.current) return;
-      setNotice("Não foi possível abrir a imagem de fundo.");
+      if (isCurrent()) {
+        setNotice("Não foi possível abrir a imagem de fundo.");
+      }
+    } finally {
+      if (isCurrent()) finishProcessing("fundo");
     }
-    setIsLoading(false);
   };
 
   return {
-    isLoading,
     inputRef,
     openFilePicker: () => inputRef.current?.click(),
     handleFile: (event: ChangeEvent<HTMLInputElement>) => {
@@ -59,15 +61,13 @@ export const useImagemDeFundo = () => {
       event.target.value = "";
       if (file) void loadImage(file);
     },
+    cancelLoad,
     choosePhoto: ({ id, source }: RetrospectivePhoto) => {
-      cancelLoad();
       useRetrospectivaStore
         .getState()
         .setBackground({ source, color: getColor(source), photoId: id });
     },
-    removeBackground: () => {
-      cancelLoad();
-      useRetrospectivaStore.getState().setBackground(null);
-    },
+    removeBackground: () =>
+      useRetrospectivaStore.getState().setBackground(null),
   };
 };

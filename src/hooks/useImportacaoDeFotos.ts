@@ -42,6 +42,7 @@ export const useImportacaoDeFotos = () => {
   const cancelImport = () => {
     importId.current += 1;
     setProgress(null);
+    useRetrospectivaStore.getState().finishProcessing("importacao");
   };
 
   useEffect(
@@ -52,7 +53,10 @@ export const useImportacaoDeFotos = () => {
   );
 
   const importPhotos = async (files: File[]) => {
-    const { photos, addPhoto } = useRetrospectivaStore.getState();
+    const { photos, addPhoto, startProcessing, finishProcessing } =
+      useRetrospectivaStore.getState();
+    if (!startProcessing("importacao")) return;
+
     const { setNotice } = useLacunaStore.getState();
     const accepted = files.slice(0, MAX_PHOTOS - photos.length);
     const currentImport = ++importId.current;
@@ -60,31 +64,36 @@ export const useImportacaoDeFotos = () => {
     let failures = 0;
 
     setNotice(null);
-    for (const [index, file] of accepted.entries()) {
-      setProgress({ current: index + 1, total: accepted.length });
-      const position = useRetrospectivaStore.getState().photos.length;
-      const maxSize =
-        position < FULL_SIZE_PHOTOS ? PHOTO_SIZE : REDUCED_PHOTO_SIZE;
+    try {
+      for (const [index, file] of accepted.entries()) {
+        setProgress({ current: index + 1, total: accepted.length });
+        const position = useRetrospectivaStore.getState().photos.length;
+        const maxSize =
+          position < FULL_SIZE_PHOTOS ? PHOTO_SIZE : REDUCED_PHOTO_SIZE;
 
-      try {
-        const source = await createPhotoSource(file, maxSize);
-        if (!isCurrent()) {
-          releaseCanvas(source);
-          return;
+        try {
+          const source = await createPhotoSource(file, maxSize);
+          if (!isCurrent()) {
+            releaseCanvas(source);
+            return;
+          }
+          addPhoto({
+            name: file.name,
+            source,
+            color: extractMainColor(source) ?? theme.colors.ink,
+          });
+        } catch {
+          if (!isCurrent()) return;
+          failures += 1;
         }
-        addPhoto({
-          name: file.name,
-          source,
-          color: extractMainColor(source) ?? theme.colors.ink,
-        });
-      } catch {
-        if (!isCurrent()) return;
-        failures += 1;
+      }
+      setNotice(getMessage(files.length - accepted.length, failures));
+    } finally {
+      if (isCurrent()) {
+        setProgress(null);
+        finishProcessing("importacao");
       }
     }
-
-    setProgress(null);
-    setNotice(getMessage(files.length - accepted.length, failures));
   };
 
   const handleFiles = (event: ChangeEvent<HTMLInputElement>) => {

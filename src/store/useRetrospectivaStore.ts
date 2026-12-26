@@ -9,7 +9,13 @@ import {
 import { theme } from "../styles/theme";
 import { releaseCanvas } from "../utils/imagem";
 
+export type Processing = "importacao" | "fundo" | "video";
+
 interface RetrospectivaState extends RetrospectiveScene {
+  processing: Processing | null;
+  startProcessing: (processing: Processing) => boolean;
+  finishProcessing: (processing: Processing) => void;
+  reset: () => void;
   updateSettings: (settings: Partial<RetrospectiveSettings>) => void;
   shuffleSeed: () => void;
   addPhoto: (
@@ -44,6 +50,21 @@ const keepBackground = (
 };
 
 export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
+  processing: null,
+  startProcessing: (processing) => {
+    if (get().processing !== null) return false;
+    set({ processing });
+    return true;
+  },
+  finishProcessing: (processing) => {
+    if (get().processing === processing) set({ processing: null });
+  },
+  reset: () => {
+    const { photos, background } = get();
+    set({ photos: [], coverId: null, background: null, processing: null });
+    releasePhotos(photos);
+    releaseBackground(background);
+  },
   model: "single",
   gapRatio: "retrato",
   gridSize: "9",
@@ -65,10 +86,16 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
   coverPause: "padrao",
   seed: 26,
   hasCaption: true,
-  updateSettings: (settings) => set(settings),
-  shuffleSeed: () => set({ seed: Math.floor(Math.random() * 1000000) }),
+  updateSettings: (settings) => {
+    if (get().processing === null) set(settings);
+  },
+  shuffleSeed: () => {
+    if (get().processing !== null) return;
+    set({ seed: Math.floor(Math.random() * 1000000) });
+  },
   addPhoto: ({ name, source, color }) => {
-    if (get().photos.length >= MAX_PHOTOS) {
+    const { photos, processing } = get();
+    if (processing !== "importacao" || photos.length >= MAX_PHOTOS) {
       releaseCanvas(source);
       return;
     }
@@ -82,13 +109,16 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
     };
     set((state) => ({ photos: [...state.photos, photo] }));
   },
-  setPhotoColor: (id, color) =>
+  setPhotoColor: (id, color) => {
+    if (get().processing !== null) return;
     set((state) => ({
       photos: state.photos.map((photo) =>
         photo.id === id ? { ...photo, color } : photo,
       ),
-    })),
+    }));
+  },
   removePhoto: (id) => {
+    if (get().processing !== null) return;
     const removed = get().photos.filter((photo) => photo.id === id);
     set((state) => {
       const photos = state.photos.filter((photo) => photo.id !== id);
@@ -101,8 +131,8 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
     releasePhotos(removed);
   },
   clearPhotos: () => {
-    const { photos, background } = get();
-    if (photos.length === 0) return;
+    const { photos, background, processing } = get();
+    if (processing !== null || photos.length === 0) return;
     set({
       photos: [],
       coverId: null,
@@ -110,9 +140,12 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
     });
     releasePhotos(photos);
   },
-  setCover: (coverId) => set({ coverId }),
+  setCover: (coverId) => {
+    if (get().processing === null) set({ coverId });
+  },
   setBackground: (background) => {
-    const previous = get().background;
+    const { background: previous, processing } = get();
+    if (processing !== null && processing !== "fundo") return;
     if (previous === background) return;
     set({ background });
     releaseBackground(previous);

@@ -63,7 +63,6 @@ Até 60 fotos em cortes secos, em uma página 9:16 de 1080 × 1920.
 * **Cores Dinâmicas:** Fundo e símbolos podem ser fixos, seguir a cor de cada foto ou alternar em ordem sorteada. A cor de cada foto pode ser trocada à mão.
 * **Imagem de Fundo:** Envie uma imagem ou use uma das fotos, com véu claro, escuro ou nenhum. O texto mantém contraste mínimo de 4,5:1.
 * **Ritmo:** Três velocidades, três ordens e quatro pausas na capa final, com a duração do ciclo à vista.
-* **Área Segura de Stories:** O conteúdo respeita 250 px no topo, 340 px no rodapé e 60 px nas laterais. A *Guia Story* mostra esses limites na prévia e não aparece no vídeo.
 * **Vídeo:** Gravação local e sem som, em MP4 (H.264) quando o navegador oferece suporte e em WebM nos demais. Ciclos curtos se repetem até completar pelo menos 3 segundos.
  
 ### Feito para o celular
@@ -83,7 +82,6 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 | **Randomizar** | Botão na barra inferior | Embaralha a posição dos recortes até surgir uma composição que você não teria planejado |
 | **Salvar a arte no iPhone** | Pressionar e segurar a arte exportada | A arte abre em tela cheia e vai para o app Fotos |
 | **Escolher a capa final** | Tocar em uma foto da Retrospectiva | Ela fecha cada ciclo e recebe a pausa |
-| **Conferir a área segura** | Botão Guia Story, no palco | As áreas cobertas pelo Stories aparecem na prévia |
 | **Salvar o vídeo** | Exportar e depois Salvar ou Baixar | No celular abre o menu de compartilhamento; no computador, baixa o arquivo |
  
 ---
@@ -95,6 +93,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 3. **Memória sob controle:** Fotos grandes são reduzidas antes do uso e a exportação respeita limites seguros de canvas para o iOS.
 4. **Limpeza automática:** A câmera desliga ao sair do Live, as fotos da Retrospectiva são descartadas ao voltar para a capa e os endereços temporários são liberados depois do uso.
 5. **Erros sem surpresa:** Se a imagem não puder ser aberta ou o navegador não gravar vídeo, o app avisa e mantém o que já estava na tela.
+6. **Edição protegida:** Enquanto fotos, fundo ou vídeo são processados, os controles ficam travados e só o cancelamento continua disponível.
  
 ---
  

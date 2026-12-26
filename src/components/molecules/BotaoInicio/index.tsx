@@ -7,6 +7,7 @@ import { Icone, Logo } from "../../atoms";
 interface BotaoInicioProps {
   mode: Mode;
   logoWidth: string;
+  disabled?: boolean;
 }
 
 const HomeButton = styled.button`
@@ -25,12 +26,17 @@ const HomeButton = styled.button`
     flex-shrink: 0;
   }
 
-  &:active > :first-child {
+  &:disabled {
+    color: ${({ theme }) => theme.colors.muted};
+    cursor: not-allowed;
+  }
+
+  &:active:not(:disabled) > :first-child {
     transform: translateX(-3px);
   }
 
   @media (hover: hover) {
-    &:hover > :first-child {
+    &:hover:not(:disabled) > :first-child {
       transform: translateX(-3px);
     }
   }
@@ -49,11 +55,16 @@ const HomeButton = styled.button`
   }
 `;
 
-const BotaoInicio: React.FC<BotaoInicioProps> = ({ mode, logoWidth }) => (
+const BotaoInicio: React.FC<BotaoInicioProps> = ({
+  mode,
+  logoWidth,
+  disabled = false,
+}) => (
   <HomeButton
     type="button"
     aria-label={`${mode.name}: voltar à tela inicial`}
     title="Voltar à tela inicial"
+    disabled={disabled}
     onClick={goHome}
   >
     <Icone name="voltar" size="14px" />

@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect } from "react";
 import styled from "styled-components";
 import {
   Abas,
+  BarraCMY,
   BotaoInicio,
   Button,
   ControleEstiloRetrospectiva,
@@ -13,6 +14,8 @@ import {
   Icone,
   PalcoRetrospectiva,
   PanelContainer,
+  Processamento,
+  RodapeDoPainel,
   type Aba,
 } from "../../components";
 import { RETROSPECTIVE_MODE } from "../../constants/modos";
@@ -65,38 +68,53 @@ const Stage = styled.main`
   min-width: 0;
   min-height: 0;
   background-color: ${({ theme }) => theme.colors.stage};
+  container-type: size;
 `;
 
 const Tools = styled.aside`
   flex-shrink: 0;
 `;
 
+const Controls = styled.fieldset`
+  min-width: 0;
+  border: none;
+
+  &:disabled {
+    opacity: 0.45;
+  }
+
+  &:disabled button,
+  &:disabled input {
+    cursor: not-allowed;
+  }
+`;
+
 export const Retrospectiva: React.FC = () => {
   const isMobile = useMobile();
-  const { inputRef, handleFiles, ...importer } = useImportacaoDeFotos();
-
+  const { inputRef, handleFiles, progress, openFilePicker, cancelImport } =
+    useImportacaoDeFotos();
   const {
     inputRef: backgroundInputRef,
     handleFile: handleBackgroundFile,
+    cancelLoad,
     ...backgroundLoader
   } = useImagemDeFundo();
-  const [isExporting, setIsExporting] = useState(false);
-  const closeExport = useCallback(() => setIsExporting(false), []);
-
-  useEffect(
-    () => () => {
-      const { clearPhotos, setBackground } = useRetrospectivaStore.getState();
-      clearPhotos();
-      setBackground(null);
-    },
+  const processing = useRetrospectivaStore((state) => state.processing);
+  const isBusy = processing !== null;
+  const isExporting = processing === "video";
+  const closeExport = useCallback(
+    () => useRetrospectivaStore.getState().finishProcessing("video"),
     [],
   );
+
+  useEffect(() => () => useRetrospectivaStore.getState().reset(), []);
 
   const handleExport = () => {
     const { setNotice } = useLacunaStore.getState();
     if (canRecordCanvas()) {
-      setNotice(null);
-      setIsExporting(true);
+      if (useRetrospectivaStore.getState().startProcessing("video")) {
+        setNotice(null);
+      }
       return;
     }
     setNotice(
@@ -115,7 +133,7 @@ export const Retrospectiva: React.FC = () => {
       id: "fotos",
       label: "Fotos",
       icon: "fotos",
-      content: <GerenciadorDeFotos importer={importer} />,
+      content: <GerenciadorDeFotos openFilePicker={openFilePicker} />,
     },
     {
       id: "texto",
@@ -139,9 +157,6 @@ export const Retrospectiva: React.FC = () => {
     },
   ];
 
-  const isBusy =
-    isExporting || importer.progress !== null || backgroundLoader.isLoading;
-
   return (
     <Container $isMobile={isMobile}>
       <input
@@ -150,6 +165,7 @@ export const Retrospectiva: React.FC = () => {
         accept="image/*"
         multiple
         aria-label="Adicionar fotos"
+        disabled={isBusy}
         style={{ display: "none" }}
         onChange={handleFiles}
       />
@@ -158,13 +174,18 @@ export const Retrospectiva: React.FC = () => {
         type="file"
         accept="image/*"
         aria-label="Imagem de fundo"
+        disabled={isBusy}
         style={{ display: "none" }}
         onChange={handleBackgroundFile}
       />
 
       {isMobile ? (
         <Header>
-          <BotaoInicio mode={RETROSPECTIVE_MODE} logoWidth="76px" />
+          <BotaoInicio
+            mode={RETROSPECTIVE_MODE}
+            logoWidth="76px"
+            disabled={isExporting}
+          />
           <Button
             variant="primary"
             isSquare
@@ -179,32 +200,58 @@ export const Retrospectiva: React.FC = () => {
       ) : (
         <PanelContainer>
           <PanelHeader>
-            <BotaoInicio mode={RETROSPECTIVE_MODE} logoWidth="84px" />
+            <BotaoInicio
+              mode={RETROSPECTIVE_MODE}
+              logoWidth="84px"
+              disabled={isExporting}
+            />
+            <BarraCMY />
+          </PanelHeader>
+          <Controls disabled={isBusy} aria-busy={isBusy}>
+            <Sections>
+              {tabs.map(({ id, content }) => (
+                <React.Fragment key={id}>{content}</React.Fragment>
+              ))}
+            </Sections>
+          </Controls>
+          <RodapeDoPainel>
             <Button
               variant="primary"
-              aria-label="Exportar vídeo"
+              fullWidth
               disabled={isBusy}
+              aria-busy={isExporting}
               onClick={handleExport}
             >
               <Icone name="exportar" size="1.1rem" />
-              Exportar
+              Exportar vídeo
             </Button>
-          </PanelHeader>
-          <Sections>
-            {tabs.map(({ id, content }) => (
-              <React.Fragment key={id}>{content}</React.Fragment>
-            ))}
-          </Sections>
+          </RodapeDoPainel>
         </PanelContainer>
       )}
 
       <Stage>
-        <PalcoRetrospectiva isSuspended={isExporting} />
+        <PalcoRetrospectiva isSuspended={isBusy} />
+        {processing === "importacao" && (
+          <Processamento
+            label="Preparando fotos"
+            detail={
+              progress
+                ? `Foto ${progress.current} de ${progress.total}`
+                : undefined
+            }
+            onCancel={cancelImport}
+          />
+        )}
+        {processing === "fundo" && (
+          <Processamento label="Preparando imagem" onCancel={cancelLoad} />
+        )}
       </Stage>
 
       {isMobile && (
         <Tools>
-          <Abas label="Ferramentas da retrospectiva" tabs={tabs} isDense />
+          <Controls disabled={isBusy} aria-busy={isBusy}>
+            <Abas label="Ferramentas da retrospectiva" tabs={tabs} isDense />
+          </Controls>
         </Tools>
       )}
       {isExporting && <ExportacaoDeVideo onClose={closeExport} />}

@@ -3,7 +3,6 @@ import styled from "styled-components";
 import { useShallow } from "zustand/react/shallow";
 import { FONT_OPTIONS, type SelectionOption } from "../../../constants/opcoes";
 import {
-  CAPTION_OPTIONS,
   CHOREOGRAPHY_OPTIONS,
   COLOR_MODE_OPTIONS,
   GRID_OPTIONS,
@@ -27,9 +26,15 @@ import {
   selectScene,
   useRetrospectivaStore,
 } from "../../../store/useRetrospectivaStore";
+import { onMobile } from "../../../styles/mobile";
 import { formatSeconds } from "../../../utils/tempo";
 import { Button, Icone, Text } from "../../atoms";
-import { FaixaDeCores, LabelInput, SelectionGroup } from "../../molecules";
+import {
+  FaixaDeCores,
+  Grupo,
+  LabelInput,
+  SelectionGroup,
+} from "../../molecules";
 import { ControleImagemDeFundo } from "../ControleImagemDeFundo";
 
 interface ControleEstiloRetrospectivaProps {
@@ -51,21 +56,63 @@ const Fields = styled.div`
   gap: 8px;
 `;
 
-const Note = styled.div`
+const FontRow = styled.div`
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  ${onMobile} {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 8px;
+
+    & > :first-child {
+      flex: 1;
+      min-width: 0;
+    }
+  }
 `;
 
-const Duration = styled.p`
+const WideText = styled.span`
+  ${onMobile} {
+    display: none;
+  }
+`;
+
+const Duration = styled.span`
+  color: ${({ theme }) => theme.colors.ink};
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+`;
+
+const ShuffleButton = styled(Button)`
+  ${onMobile} {
+    width: 44px;
+    padding: 0;
+
+    & > span:last-child {
+      display: none;
+    }
+  }
+`;
+
+const TextSwatch = styled.button<{ $isActive: boolean }>`
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
+  justify-content: center;
+  border: 1px solid ${({ theme }) => theme.colors.muted};
+  background-color: ${({ theme, $isActive }) =>
+    $isActive ? theme.colors.ink : theme.colors.surface};
+  color: ${({ theme, $isActive }) =>
+    $isActive ? theme.colors.surface : theme.colors.ink};
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 `;
 
 export const ControleModelo: React.FC = () => {
@@ -82,7 +129,7 @@ export const ControleModelo: React.FC = () => {
         value={model}
         onChange={(value) => updateSettings({ model: value })}
         options={MODEL_OPTIONS}
-        hideTitleOnMobile
+        isStacked
       />
       {model === "single" ? (
         <SelectionGroup
@@ -91,7 +138,8 @@ export const ControleModelo: React.FC = () => {
           value={gapRatio}
           onChange={(value) => updateSettings({ gapRatio: value })}
           options={RATIO_OPTIONS}
-          isDense
+          isStacked
+          hideIconsOnMobile
         />
       ) : (
         <>
@@ -101,6 +149,8 @@ export const ControleModelo: React.FC = () => {
             value={gridSize}
             onChange={(value) => updateSettings({ gridSize: value })}
             options={GRID_OPTIONS}
+            isStacked
+            hideIconsOnMobile
           />
           <SelectionGroup
             label="Coreografia"
@@ -108,6 +158,8 @@ export const ControleModelo: React.FC = () => {
             value={choreography}
             onChange={(value) => updateSettings({ choreography: value })}
             options={CHOREOGRAPHY_OPTIONS}
+            isStacked
+            hideIconsOnMobile
           />
         </>
       )}
@@ -132,6 +184,7 @@ export const ControleTextoRetrospectiva: React.FC = () => {
           value={leftText}
           maxLength={MAX_SIDE_TEXT}
           autoComplete="off"
+          isLabelVisible
           onChange={(event) => updateSettings({ leftText: event.target.value })}
         />
         <LabelInput
@@ -140,6 +193,7 @@ export const ControleTextoRetrospectiva: React.FC = () => {
           value={rightText}
           maxLength={MAX_SIDE_TEXT}
           autoComplete="off"
+          isLabelVisible
           onChange={(event) =>
             updateSettings({ rightText: event.target.value })
           }
@@ -150,26 +204,29 @@ export const ControleTextoRetrospectiva: React.FC = () => {
         value={symbol}
         onChange={(value) => updateSettings({ symbol: value })}
         options={SYMBOL_OPTIONS}
+        isStacked
         hideLabelsOnMobile
-        hideTitleOnMobile
       />
-      <SelectionGroup
-        label="Fonte"
-        value={font}
-        onChange={(value) => updateSettings({ font: value })}
-        options={FONT_OPTIONS}
-        hideTitleOnMobile
-        optionMinWidth={56}
-      />
-      <SelectionGroup
-        label="Ficha técnica"
-        mobileLabel="Ficha"
-        value={hasCaption ? "visivel" : "oculta"}
-        onChange={(value) =>
-          updateSettings({ hasCaption: value === "visivel" })
-        }
-        options={CAPTION_OPTIONS}
-      />
+      <FontRow>
+        <SelectionGroup
+          label="Fonte"
+          value={font}
+          onChange={(value) => updateSettings({ font: value })}
+          options={FONT_OPTIONS}
+          isStacked
+          optionMinWidth={56}
+        />
+        <Button
+          variant={hasCaption ? "primary" : "secondary"}
+          aria-pressed={hasCaption}
+          aria-label="Ficha técnica"
+          onClick={() => updateSettings({ hasCaption: !hasCaption })}
+        >
+          <span>
+            Ficha<WideText> técnica</WideText>
+          </span>
+        </Button>
+      </FontRow>
     </>
   );
 };
@@ -190,32 +247,34 @@ export const ControleEstiloRetrospectiva: React.FC<
   return (
     <>
       <SelectionGroup
-        label="Cor de"
+        label="Aplicar cor em"
         value={target}
         onChange={setTarget}
         options={TARGET_OPTIONS}
-        hideTitleOnMobile
+        isStacked
       />
       {isPaper ? (
         <SelectionGroup
           key="papel"
           label="Modo do fundo"
+          mobileLabel="Modo"
           value={paperMode}
           onChange={(value) => updateSettings({ paperMode: value })}
           options={PAPER_MODE_OPTIONS}
+          isStacked
+          hideIconsOnMobile
           optionMinWidth={120}
-          isDense
-          hideTitleOnMobile
         />
       ) : (
         <SelectionGroup
           key="simbolo"
           label="Modo dos símbolos"
+          mobileLabel="Modo"
           value={symbolMode}
           onChange={(value) => updateSettings({ symbolMode: value })}
           options={COLOR_MODE_OPTIONS}
-          isDense
-          hideTitleOnMobile
+          isStacked
+          hideIconsOnMobile
         />
       )}
       {mode === "imagem" && <ControleImagemDeFundo loader={backgroundLoader} />}
@@ -231,37 +290,35 @@ export const ControleEstiloRetrospectiva: React.FC<
         <FaixaDeCores
           label="Cor dos símbolos"
           value={symbolColor ?? getTextColor(paperColor)}
+          selected={symbolColor}
           colors={SYMBOL_COLORS}
           onChange={(value) => updateSettings({ symbolColor: value })}
-        >
-          <Button
-            variant={symbolColor === null ? "primary" : "secondary"}
-            aria-pressed={symbolColor === null}
-            onClick={() => updateSettings({ symbolColor: null })}
-          >
-            <Icone name="texto" size="1.1rem" />
-            Do texto
-          </Button>
-        </FaixaDeCores>
+          leading={
+            <TextSwatch
+              type="button"
+              $isActive={symbolColor === null}
+              aria-pressed={symbolColor === null}
+              aria-label="Mesma cor do texto"
+              title="Mesma cor do texto"
+              onClick={() => updateSettings({ symbolColor: null })}
+            >
+              <Icone name="texto" size="1.25rem" />
+            </TextSwatch>
+          }
+        />
       )}
       {mode === "foto" && (
-        <Note>
-          <Text size="0.75rem" color="muted" style={{ lineHeight: 1.5 }}>
-            A cor sai de cada foto. Para trocar a de uma foto, toque no quadrado
-            colorido da miniatura em Fotos.
-          </Text>
-        </Note>
+        <Text size="0.75rem" color="muted" style={{ lineHeight: 1.5 }}>
+          A cor sai de cada foto. Para trocar, toque no quadrado colorido da
+          miniatura em Fotos.
+        </Text>
       )}
       {mode === "aleatorio" && (
-        <Note>
-          <Text size="0.75rem" color="muted" style={{ lineHeight: 1.5 }}>
-            Alterna entre as cores do gap[].
-          </Text>
-          <Button onClick={shuffleSeed}>
-            <Icone name="embaralhar" size="1.1rem" />
-            Sortear
+        <Grupo label="Cores do gap[]">
+          <Button fullWidth onClick={shuffleSeed}>
+            Sortear outra ordem
           </Button>
-        </Note>
+        </Grupo>
       )}
     </>
   );
@@ -275,33 +332,39 @@ export const ControleRitmo: React.FC = () => {
 
   return (
     <>
-      <Note>
-        <Duration aria-label="Duração do ciclo">
-          <Icone name="duracao" size="1.1rem" />
-          {formatSeconds(obterDuracaoCicloMs(scene))} · {getImageCount(scene)}{" "}
-          frames
-        </Duration>
-        {order === "aleatoria" && (
-          <Button onClick={shuffleSeed}>
-            <Icone name="embaralhar" size="1.1rem" />
-            Sortear
-          </Button>
-        )}
-      </Note>
       <SelectionGroup
         label="Velocidade"
         value={pace}
         onChange={(value) => updateSettings({ pace: value })}
         options={PACE_OPTIONS}
-        isDense
+        aside={
+          <Duration aria-label="Duração do ciclo">
+            {formatSeconds(obterDuracaoCicloMs(scene))} · {getImageCount(scene)}{" "}
+            frames
+          </Duration>
+        }
+        isStacked
+        hideIconsOnMobile
       />
       <SelectionGroup
         label="Ordem"
         value={order}
         onChange={(value) => updateSettings({ order: value })}
         options={ORDER_OPTIONS}
-        hideTitleOnMobile
-        isDense
+        action={
+          order === "aleatoria" && (
+            <ShuffleButton
+              aria-label="Sortear outra ordem"
+              title="Sortear outra ordem"
+              onClick={shuffleSeed}
+            >
+              <Icone name="embaralhar" size="1.1rem" />
+              <span>Sortear</span>
+            </ShuffleButton>
+          )
+        }
+        isStacked
+        hideIconsOnMobile
       />
       <SelectionGroup
         label="Pausa na capa"
@@ -309,7 +372,7 @@ export const ControleRitmo: React.FC = () => {
         value={coverPause}
         onChange={(value) => updateSettings({ coverPause: value })}
         options={PAUSE_OPTIONS}
-        isDense
+        isStacked
         optionMinWidth={56}
       />
     </>

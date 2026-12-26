@@ -5,6 +5,21 @@ export const onMobile = `@media (max-width: ${theme.breakpoints.mobile}px)`;
 
 export const LABEL_COLUMN = "80px";
 
+export const SHORT_SCREEN = `@media (max-width: ${theme.breakpoints.mobile}px) and (max-height: 640px)`;
+
+export const stackedGroup = css`
+  ${onMobile} {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  ${SHORT_SCREEN} {
+    gap: 4px;
+  }
+`;
+
 export const segmentedTrack = css`
   ${onMobile} {
     display: flex;

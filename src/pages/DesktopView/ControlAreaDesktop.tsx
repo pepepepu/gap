@@ -4,6 +4,7 @@ import {
   BotaoInicio,
   Box,
   Button,
+  Carregando,
   ControleAcabamento,
   ControleAlinhamento,
   ControleCores,
@@ -22,6 +23,7 @@ import {
   ControleTexto,
   Icone,
   PanelContainer,
+  RodapeDoPainel,
   Text,
 } from "../../components";
 import { GALLERY_MODE, LIVE_MODE } from "../../constants/modos";
@@ -92,23 +94,24 @@ export const ControlAreaDesktop: React.FC = () => {
         <ControleImpressao />
         <ControleGrao />
 
-        <Box display="flex" flexDirection="column" gap="8px" margin="8px 0 0 0">
-          <Button fullWidth onClick={randomizePositions}>
-            <Icone name="embaralhar" />
-            Randomizar
-          </Button>
-          <Button
-            variant="primary"
-            fullWidth
-            onClick={handleExport}
-            disabled={isExporting}
-            aria-busy={isExporting}
-          >
-            <Icone name="exportar" />
-            {isExporting ? "Exportando..." : "Exportar arte"}
-          </Button>
-        </Box>
+        <Button fullWidth onClick={randomizePositions}>
+          <Icone name="embaralhar" />
+          Randomizar
+        </Button>
       </Box>
+
+      <RodapeDoPainel>
+        <Button
+          variant="primary"
+          fullWidth
+          onClick={handleExport}
+          disabled={isExporting}
+          aria-busy={isExporting}
+        >
+          {isExporting ? <Carregando /> : <Icone name="exportar" />}
+          {isExporting ? "Exportando" : "Exportar arte"}
+        </Button>
+      </RodapeDoPainel>
     </PanelContainer>
   );
 };

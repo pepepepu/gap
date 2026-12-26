@@ -78,15 +78,10 @@ export const ORDER_OPTIONS: SelectionOption<PhotoOrder>[] = [
 ];
 
 export const PAUSE_OPTIONS: SelectionOption<CoverPause>[] = [
-  { label: "0s", name: "Sem pausa, 0s", value: "nenhuma", icon: "semPausa" },
-  { label: "0,8s", name: "Curta, 0,8s", value: "curta", icon: "pausaCurta" },
-  { label: "1,5s", name: "Padrão, 1,5s", value: "padrao", icon: "pausaPadrao" },
-  { label: "2,5s", name: "Longa, 2,5s", value: "longa", icon: "pausaLonga" },
-];
-
-export const CAPTION_OPTIONS: SelectionOption<"visivel" | "oculta">[] = [
-  { label: "Mostrar", value: "visivel", icon: "mostrar" },
-  { label: "Ocultar", value: "oculta", icon: "ocultar" },
+  { label: "0s", name: "Sem pausa, 0s", value: "nenhuma" },
+  { label: "0,8s", name: "Curta, 0,8s", value: "curta" },
+  { label: "1,5s", name: "Padrão, 1,5s", value: "padrao" },
+  { label: "2,5s", name: "Longa, 2,5s", value: "longa" },
 ];
 
 const REPLACED_COLORS: Record<string, { name: string; value: string }> = {

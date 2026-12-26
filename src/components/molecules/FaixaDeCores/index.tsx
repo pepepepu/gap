@@ -5,14 +5,16 @@ import { onMobile } from "../../../styles/mobile";
 import { getReadableColor } from "../../../utils/cor";
 import { Icone } from "../../atoms";
 import CampoHex from "../CampoHex";
+import Grupo from "../Grupo";
 import FaixaRolavel from "../FaixaRolavel";
 
 interface FaixaDeCoresProps {
   label: string;
   value: string;
+  selected?: string | null;
   colors: ColorSwatch[];
   onChange: (color: string) => void;
-  children?: React.ReactNode;
+  leading?: React.ReactNode;
 }
 
 const Swatches = styled(FaixaRolavel)`
@@ -43,43 +45,61 @@ const Swatch = styled.button<{ $color: string; $isActive: boolean }>`
   -webkit-tap-highlight-color: transparent;
 `;
 
-const Row = styled.div`
+const Layout = styled.div`
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 10px;
+
+  ${onMobile} {
+    flex-direction: row;
+    gap: 8px;
+  }
+`;
+
+const HexField = styled.div`
+  flex-shrink: 0;
+  display: flex;
+
+  ${onMobile} {
+    width: 96px;
+  }
 `;
 
 const FaixaDeCores: React.FC<FaixaDeCoresProps> = ({
   label,
   value,
+  selected = value,
   colors,
   onChange,
-  children,
+  leading,
 }) => (
-  <>
-    <Swatches role="group" aria-label={label}>
-      {colors.map((color) => {
-        const isActive = color.value === value;
-        return (
-          <Swatch
-            key={color.value}
-            type="button"
-            $color={color.value}
-            $isActive={isActive}
-            aria-pressed={isActive}
-            aria-label={`${color.name}, ${color.value}`}
-            title={color.name}
-            onClick={() => onChange(color.value)}
-          >
-            {isActive && <Icone name="confirmar" size="1.1rem" />}
-          </Swatch>
-        );
-      })}
-    </Swatches>
-    <Row>
-      <CampoHex key={label} label={label} value={value} onChange={onChange} />
-      {children}
-    </Row>
-  </>
+  <Grupo label={label}>
+    <Layout>
+      <Swatches>
+        {leading}
+        {colors.map((color) => {
+          const isActive = color.value === selected;
+          return (
+            <Swatch
+              key={color.value}
+              type="button"
+              $color={color.value}
+              $isActive={isActive}
+              aria-pressed={isActive}
+              aria-label={`${color.name}, ${color.value}`}
+              title={color.name}
+              onClick={() => onChange(color.value)}
+            >
+              {isActive && <Icone name="confirmar" size="1.1rem" />}
+            </Swatch>
+          );
+        })}
+      </Swatches>
+      <HexField>
+        <CampoHex key={label} label={label} value={value} onChange={onChange} />
+      </HexField>
+    </Layout>
+  </Grupo>
 );
 
 export default FaixaDeCores;

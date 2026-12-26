@@ -1,6 +1,7 @@
 import React, { useId, useRef, useState } from "react";
 import styled from "styled-components";
 import { useIndicadorDeRolagem } from "../../../hooks/useIndicadorDeRolagem";
+import { SHORT_SCREEN } from "../../../styles/mobile";
 import { Icone } from "../../atoms";
 import type { IconName } from "../../atoms/Icone/icones";
 import FaixaRolavel from "../FaixaRolavel";
@@ -22,7 +23,7 @@ interface AbasProps {
 const Panel = styled.div<{ $isDense: boolean }>`
   position: relative;
   height: ${({ $isDense }) =>
-    $isDense ? "min(236px, 38dvh)" : "min(212px, 30dvh)"};
+    $isDense ? "min(250px, 39dvh)" : "min(212px, 30dvh)"};
 `;
 
 const PanelScroll = styled.div`
@@ -44,12 +45,15 @@ const PanelScroll = styled.div`
 const PanelContent = styled.div<{ $isDense: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: ${({ $isDense }) => ($isDense ? "8px" : "1rem")};
-  padding: 12px max(1rem, env(safe-area-inset-right)) 12px
+  gap: ${({ $isDense }) => ($isDense ? "14px" : "1rem")};
+  padding: ${({ $isDense }) => ($isDense ? "14px" : "12px")}
+    max(1rem, env(safe-area-inset-right))
+    ${({ $isDense }) => ($isDense ? "14px" : "12px")}
     max(1rem, env(safe-area-inset-left));
 
-  @media (max-height: 620px) {
-    ${({ $isDense }) => $isDense && "gap: 4px;"}
+  ${SHORT_SCREEN} {
+    ${({ $isDense }) =>
+      $isDense && "gap: 6px; padding-top: 9px; padding-bottom: 9px;"}
   }
 `;
 

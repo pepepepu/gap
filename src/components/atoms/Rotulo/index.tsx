@@ -14,6 +14,7 @@ const Label = styled.span`
 
   ${onMobile} {
     font-size: 0.75rem;
+    line-height: 14px;
     font-weight: 500;
     color: ${({ theme }) => theme.colors.muted};
   }

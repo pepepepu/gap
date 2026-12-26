@@ -1,16 +1,16 @@
-import { memo } from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
 import { VEIL_OPTIONS } from "../../../constants/opcoesRetrospectiva";
 import type { useImagemDeFundo } from "../../../hooks/useImagemDeFundo";
 import { useRetrospectivaStore } from "../../../store/useRetrospectivaStore";
 import { onMobile } from "../../../styles/mobile";
-import { Button, Icone, MiniaturaDeFoto, Text } from "../../atoms";
-import { FaixaRolavel, SelectionGroup } from "../../molecules";
+import { Button, Icone, MiniaturaDeFoto } from "../../atoms";
+import { FaixaRolavel, Grupo, SelectionGroup } from "../../molecules";
 
 interface ControleImagemDeFundoProps {
   loader: Pick<
     ReturnType<typeof useImagemDeFundo>,
-    "isLoading" | "openFilePicker" | "choosePhoto" | "removeBackground"
+    "openFilePicker" | "choosePhoto" | "removeBackground"
   >;
 }
 
@@ -21,6 +21,22 @@ const Row = styled.div`
 
   ${onMobile} {
     flex-wrap: nowrap;
+  }
+`;
+
+const Settings = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  ${onMobile} {
+    flex-direction: row;
+    gap: 12px;
+
+    & > :last-child {
+      flex: 1;
+      min-width: 0;
+    }
   }
 `;
 
@@ -47,46 +63,33 @@ const PhotoButton = styled.button<{ $isActive: boolean }>`
   -webkit-tap-highlight-color: transparent;
 `;
 
-export const ControleImagemDeFundo = memo<ControleImagemDeFundoProps>(
-  ({ loader }) => {
-    const { isLoading, openFilePicker, choosePhoto, removeBackground } = loader;
-    const photos = useRetrospectivaStore((state) => state.photos);
-    const background = useRetrospectivaStore((state) => state.background);
-    const veil = useRetrospectivaStore((state) => state.veil);
-    const updateSettings = useRetrospectivaStore(
-      (state) => state.updateSettings,
-    );
-    const uploadLabel = background
-      ? "Trocar imagem de fundo"
-      : "Enviar imagem de fundo";
+export const ControleImagemDeFundo: React.FC<ControleImagemDeFundoProps> = ({
+  loader,
+}) => {
+  const { openFilePicker, choosePhoto, removeBackground } = loader;
+  const photos = useRetrospectivaStore((state) => state.photos);
+  const background = useRetrospectivaStore((state) => state.background);
+  const veil = useRetrospectivaStore((state) => state.veil);
+  const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
+  const [replaced, setReplaced] = useState<typeof background>(null);
+  const hasPhotos = photos.length > 0;
+  const isChoosing = background === null || replaced === background;
 
+  if (isChoosing) {
     return (
-      <>
+      <Grupo label="Imagem de fundo">
         <Row>
           <Button
-            variant={background ? "secondary" : "primary"}
-            disabled={isLoading}
-            aria-label={uploadLabel}
-            title={uploadLabel}
-            isSquare={photos.length > 0}
-            style={photos.length > 0 ? undefined : { flex: 1 }}
+            variant="primary"
+            aria-label="Enviar imagem de fundo"
+            isSquare={hasPhotos}
+            style={hasPhotos ? undefined : { flex: 1 }}
             onClick={openFilePicker}
           >
             <Icone name="enviar" size="1.1rem" />
-            {photos.length === 0 &&
-              (isLoading ? "Lendo" : background ? "Trocar" : "Enviar imagem")}
+            {!hasPhotos && "Enviar imagem"}
           </Button>
-          {background && (
-            <Button
-              isSquare
-              aria-label="Remover imagem de fundo"
-              title="Remover imagem de fundo"
-              onClick={removeBackground}
-            >
-              <Icone name="remover" size="1.1rem" />
-            </Button>
-          )}
-          {photos.length > 0 && (
+          {hasPhotos && (
             <Photos role="group" aria-label="Fotos para o fundo">
               {photos.map((photo, index) => {
                 const isActive = background?.photoId === photo.id;
@@ -97,7 +100,10 @@ export const ControleImagemDeFundo = memo<ControleImagemDeFundoProps>(
                     $isActive={isActive}
                     aria-pressed={isActive}
                     aria-label={`Usar a foto ${index + 1} como fundo`}
-                    onClick={() => choosePhoto(photo)}
+                    onClick={() => {
+                      choosePhoto(photo);
+                      setReplaced(null);
+                    }}
                   >
                     <MiniaturaDeFoto source={photo.source} size={88} />
                   </PhotoButton>
@@ -106,23 +112,43 @@ export const ControleImagemDeFundo = memo<ControleImagemDeFundoProps>(
             </Photos>
           )}
         </Row>
-        {background ? (
-          <SelectionGroup
-            label="Véu sobre a imagem"
-            mobileLabel="Véu"
-            value={veil}
-            onChange={(value) => updateSettings({ veil: value })}
-            options={VEIL_OPTIONS}
-            isDense
-          />
-        ) : (
-          <Text size="0.75rem" color="muted" style={{ lineHeight: 1.5 }}>
-            {photos.length > 0
-              ? "Envie uma imagem ou escolha uma das fotos."
-              : "A imagem fica fixa atrás de toda a retrospectiva."}
-          </Text>
-        )}
-      </>
+      </Grupo>
     );
-  },
-);
+  }
+
+  return (
+    <Settings>
+      <Grupo label="Imagem de fundo" mobileLabel="Imagem">
+        <Row>
+          <Button
+            isSquare
+            aria-label="Trocar imagem de fundo"
+            title="Trocar imagem de fundo"
+            onClick={() =>
+              hasPhotos ? setReplaced(background) : openFilePicker()
+            }
+          >
+            <Icone name="enviar" size="1.1rem" />
+          </Button>
+          <Button
+            isSquare
+            aria-label="Remover imagem de fundo"
+            title="Remover imagem de fundo"
+            onClick={removeBackground}
+          >
+            <Icone name="remover" size="1.1rem" />
+          </Button>
+        </Row>
+      </Grupo>
+      <SelectionGroup
+        label="Véu sobre a imagem"
+        mobileLabel="Véu"
+        value={veil}
+        onChange={(value) => updateSettings({ veil: value })}
+        options={VEIL_OPTIONS}
+        isStacked
+        hideIconsOnMobile
+      />
+    </Settings>
+  );
+};

@@ -17,16 +17,9 @@ import {
   PiImageFill,
   PiMoonFill,
   PiSunFill,
-  PiBoundingBoxFill,
   PiStarFill,
   PiBracketsCurlyBold,
-  PiSubtitlesSlashFill,
-  PiSubtitlesFill,
   PiSlidersHorizontalBold,
-  PiHourglassHighFill,
-  PiHourglassMediumFill,
-  PiHourglassLowFill,
-  PiSkipForwardFill,
   PiArrowRightBold,
   PiHourglassFill,
   PiGaugeFill,
@@ -113,17 +106,9 @@ export type IconName =
   | "imagemDeFundo"
   | "escuro"
   | "claro"
-  | "guia"
   | "capaFinal"
   | "simbolo"
-  | "duracao"
-  | "ocultar"
-  | "mostrar"
   | "ajustar"
-  | "pausaLonga"
-  | "pausaPadrao"
-  | "pausaCurta"
-  | "semPausa"
   | "sequencia"
   | "lento"
   | "medio"
@@ -199,17 +184,9 @@ export const ICONS: Record<IconName, ReactNode> = {
   medio: <PiGaugeFill size={24} />,
   lento: <PiHourglassFill size={24} />,
   sequencia: <PiArrowRightBold size={24} />,
-  semPausa: <PiSkipForwardFill size={24} />,
-  pausaCurta: <PiHourglassLowFill size={24} />,
-  pausaPadrao: <PiHourglassMediumFill size={24} />,
-  pausaLonga: <PiHourglassHighFill size={24} />,
   ajustar: <PiSlidersHorizontalBold size={24} />,
-  mostrar: <PiSubtitlesFill size={24} />,
-  ocultar: <PiSubtitlesSlashFill size={24} />,
-  duracao: <PiTimerFill size={24} />,
   simbolo: <PiBracketsCurlyBold size={24} />,
   capaFinal: <PiStarFill size={24} />,
-  guia: <PiBoundingBoxFill size={24} />,
   claro: <PiSunFill size={24} />,
   escuro: <PiMoonFill size={24} />,
   imagemDeFundo: <PiImageFill size={24} />,

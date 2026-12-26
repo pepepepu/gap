@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import styled from "styled-components";
 import { useExportacaoDeVideo } from "../../../hooks/useExportacaoDeVideo";
 import { formatSeconds } from "../../../utils/tempo";
-import { Button, Icone, Text } from "../../atoms";
+import { Button, Carregando, Icone, Text } from "../../atoms";
 
 interface ExportacaoDeVideoProps {
   onClose: () => void;
@@ -36,10 +36,17 @@ const Title = styled.h2`
   font-weight: 700;
 `;
 
+const Heading = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+`;
+
 const Media = styled.div`
   display: flex;
   justify-content: center;
-  height: min(44dvh, 420px);
+  height: min(42dvh, 420px);
   background-color: ${({ theme }) => theme.colors.stage};
 
   canvas,
@@ -118,9 +125,12 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
         onClose();
       }}
     >
-      <Title id="titulo-exportacao" aria-live="polite">
-        {video ? "Vídeo pronto" : "Gravando vídeo"}
-      </Title>
+      <Heading>
+        <Title id="titulo-exportacao" aria-live="polite">
+          {video ? "Vídeo pronto" : "Gravando vídeo"}
+        </Title>
+        {!video && <Carregando label="Gravando vídeo" />}
+      </Heading>
       <Media>
         {video ? (
           <video

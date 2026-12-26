@@ -6,7 +6,6 @@ import {
   MAX_PHOTOS,
   type RetrospectivePhoto,
 } from "../../../constants/retrospectiva";
-import type { useImportacaoDeFotos } from "../../../hooks/useImportacaoDeFotos";
 import {
   selectCoverId,
   useRetrospectivaStore,
@@ -19,10 +18,7 @@ import { FaixaDeCores } from "../../molecules";
 const THUMB_SIZE = 176;
 
 interface GerenciadorDeFotosProps {
-  importer: Pick<
-    ReturnType<typeof useImportacaoDeFotos>,
-    "progress" | "openFilePicker" | "cancelImport"
-  >;
+  openFilePicker: () => void;
 }
 
 interface MiniaturaProps {
@@ -42,7 +38,7 @@ interface OpcoesDaFotoProps {
 const Container = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 `;
 
 const Toolbar = styled.div`
@@ -204,34 +200,27 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
         value={photo.color}
         colors={colors}
         onChange={(color) => setPhotoColor(photo.id, color)}
+      />
+      <Button
+        fullWidth
+        disabled={photo.color === photo.originalColor}
+        onClick={() => setPhotoColor(photo.id, photo.originalColor)}
       >
-        <Button
-          disabled={photo.color === photo.originalColor}
-          onClick={() => setPhotoColor(photo.id, photo.originalColor)}
-        >
-          <Icone name="refazer" size="1.1rem" />
-          Restaurar
-        </Button>
-      </FaixaDeCores>
+        Restaurar cor original
+      </Button>
     </Container>
   );
 };
 
 export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
-  importer,
+  openFilePicker,
 }) => {
-  const { progress, openFilePicker, cancelImport } = importer;
   const photos = useRetrospectivaStore((state) => state.photos);
   const coverId = useRetrospectivaStore(selectCoverId);
   const clearPhotos = useRetrospectivaStore((state) => state.clearPhotos);
   const [openPhotoId, setOpenPhotoId] = useState<number | null>(null);
   const openIndex = photos.findIndex(({ id }) => id === openPhotoId);
   const isFull = photos.length >= MAX_PHOTOS;
-
-  const handleClear = () => {
-    cancelImport();
-    clearPhotos();
-  };
 
   if (openIndex >= 0) {
     return (
@@ -250,20 +239,13 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
         <Button
           variant="primary"
           style={{ flex: 1 }}
-          disabled={progress !== null || isFull}
+          disabled={isFull}
           onClick={openFilePicker}
         >
           <Icone name="mais" size="1.1rem" />
-          {progress
-            ? `Lendo ${progress.current} de ${progress.total}`
-            : "Adicionar fotos"}
+          Adicionar fotos
         </Button>
-        {photos.length > 0 && (
-          <Button onClick={handleClear}>
-            <Icone name="remover" size="1.1rem" />
-            Limpar
-          </Button>
-        )}
+        {photos.length > 0 && <Button onClick={clearPhotos}>Limpar</Button>}
       </Toolbar>
       <Text size="0.75rem" color="muted" style={{ lineHeight: 1.4 }}>
         {photos.length > 0

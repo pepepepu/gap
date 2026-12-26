@@ -1,6 +1,6 @@
 import React, { useId } from "react";
-import styled from "styled-components";
-import { onMobile } from "../../../styles/mobile";
+import styled, { css } from "styled-components";
+import { onMobile, SHORT_SCREEN } from "../../../styles/mobile";
 import { Box, Input, Rotulo, Text } from "../../atoms";
 
 interface LabelInputProps extends React.InputHTMLAttributes<
@@ -8,28 +8,47 @@ interface LabelInputProps extends React.InputHTMLAttributes<
 > {
   label: string;
   lines?: number;
+  isLabelVisible?: boolean;
 }
 
-const Header = styled.div`
+const hiddenLabel = css`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+`;
+
+const visibleLabel = css`
+  margin-bottom: 6px;
+  line-height: 14px;
+
+  & > :last-child:not(:first-child) {
+    display: none;
+  }
+
+  ${SHORT_SCREEN} {
+    margin-bottom: 4px;
+  }
+`;
+
+const Header = styled.div<{ $isVisible: boolean }>`
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
 
   ${onMobile} {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    ${({ $isVisible }) => ($isVisible ? visibleLabel : hiddenLabel)}
   }
 `;
 
 const LabelInput: React.FC<LabelInputProps> = ({
   label,
   lines = 1,
+  isLabelVisible = false,
   maxLength,
   ...props
 }) => {
@@ -38,7 +57,7 @@ const LabelInput: React.FC<LabelInputProps> = ({
 
   return (
     <Box flexDirection="column" display="flex">
-      <Header>
+      <Header $isVisible={isLabelVisible}>
         <label htmlFor={id}>
           <Rotulo label={label} />
         </label>

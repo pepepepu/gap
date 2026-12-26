@@ -11,3 +11,4 @@ export * from "./GerenciadorDeFotos";
 export * from "./ImagemExportada";
 export * from "./IndicadorDeZoom";
 export * from "./PalcoRetrospectiva";
+export * from "./Processamento";
