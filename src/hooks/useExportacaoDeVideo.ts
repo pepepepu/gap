@@ -18,6 +18,7 @@ import {
 import { downloadFile } from "../utils/exportacao";
 import { recordCanvas } from "../utils/gravacao";
 import { releaseCanvas } from "../utils/imagem";
+import { useTelaAcesa } from "./useTelaAcesa";
 
 const PROGRESS_INTERVAL = 100;
 const FAST_CUT_DURATION = 170;
@@ -46,6 +47,7 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
   const [video, setVideo] = useState<RecordedVideo | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const closeRef = useRef(onClose);
+  useTelaAcesa(video === null);
 
   useEffect(() => {
     closeRef.current = onClose;

@@ -22,6 +22,7 @@ import { RETROSPECTIVE_MODE } from "../../constants/modos";
 import { useImagemDeFundo } from "../../hooks/useImagemDeFundo";
 import { useImportacaoDeFotos } from "../../hooks/useImportacaoDeFotos";
 import { useMobile } from "../../hooks/useMobile";
+import { useTelaAcesa } from "../../hooks/useTelaAcesa";
 import { releasePageGrain } from "../../render/retrospectiva/graoDaPagina";
 import { useLacunaStore } from "../../store/useLacunaStore";
 import { useRetrospectivaStore } from "../../store/useRetrospectivaStore";
@@ -103,6 +104,7 @@ export const Retrospectiva: React.FC = () => {
   const processing = useRetrospectivaStore((state) => state.processing);
   const isBusy = processing !== null;
   const isExporting = processing === "video";
+  useTelaAcesa(processing === "importacao");
   const closeExport = useCallback(
     () => useRetrospectivaStore.getState().finishProcessing("video"),
     [],
