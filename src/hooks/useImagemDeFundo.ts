@@ -3,6 +3,7 @@ import type { RetrospectivePhoto } from "../constants/retrospectiva";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
 import { theme } from "../styles/theme";
+import { isHeic } from "../utils/heic";
 import { createPhotoSource, releaseCanvas } from "../utils/imagem";
 import { getAverageColor } from "../utils/paleta";
 
@@ -46,7 +47,11 @@ export const useImagemDeFundo = () => {
       }
     } catch {
       if (isCurrent()) {
-        setNotice("Não foi possível abrir a imagem de fundo.");
+        setNotice(
+          isHeic(file)
+            ? "A imagem está em HEIC, que este navegador não abre. Envie em JPG ou use o Safari."
+            : "Não foi possível abrir a imagem de fundo.",
+        );
       }
     } finally {
       if (isCurrent()) finishProcessing("fundo");

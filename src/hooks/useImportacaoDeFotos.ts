@@ -3,6 +3,7 @@ import { MAX_PHOTOS } from "../constants/retrospectiva";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
 import { theme } from "../styles/theme";
+import { isHeic } from "../utils/heic";
 import { extractMainColor } from "../utils/paleta";
 import { createPhotoSource, releaseCanvas } from "../utils/imagem";
 
@@ -15,7 +16,7 @@ interface ImportProgress {
   total: number;
 }
 
-const getMessage = (excess: number, failures: number) => {
+const getMessage = (excess: number, failures: number, heicFailures: number) => {
   const messages: string[] = [];
   if (excess > 0) {
     messages.push(
@@ -29,6 +30,13 @@ const getMessage = (excess: number, failures: number) => {
       failures === 1
         ? "1 arquivo não pôde ser aberto."
         : `${failures} arquivos não puderam ser abertos.`,
+    );
+  }
+  if (heicFailures > 0) {
+    messages.push(
+      heicFailures === 1
+        ? "1 foto está em HEIC, que este navegador não abre. Envie em JPG ou use o Safari."
+        : `${heicFailures} fotos estão em HEIC, que este navegador não abre. Envie em JPG ou use o Safari.`,
     );
   }
   return messages.join(" ") || null;
@@ -62,6 +70,7 @@ export const useImportacaoDeFotos = () => {
     const currentImport = ++importId.current;
     const isCurrent = () => currentImport === importId.current;
     let failures = 0;
+    let heicFailures = 0;
 
     setNotice(null);
     try {
@@ -84,10 +93,13 @@ export const useImportacaoDeFotos = () => {
           });
         } catch {
           if (!isCurrent()) return;
-          failures += 1;
+          if (isHeic(file)) heicFailures += 1;
+          else failures += 1;
         }
       }
-      setNotice(getMessage(files.length - accepted.length, failures));
+      setNotice(
+        getMessage(files.length - accepted.length, failures, heicFailures),
+      );
     } finally {
       if (isCurrent()) {
         setProgress(null);
