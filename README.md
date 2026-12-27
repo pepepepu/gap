@@ -35,7 +35,7 @@ A capa abre três modos, cada um com seu delimitador e sua cor.
  
 ### `ga[■]p` Galeria
  
-Envie uma foto e monte a página no editor completo.
+Envie uma foto e monte a página no editor completo. Antes disso, uma composição geométrica desenhada por código mostra a ideia. Ela é só um exemplo e não pode ser exportada.
  
 * **Texto com Lacunas:** Escreva até 100 caracteres e escolha o que marca cada espaço: parênteses, colchetes, chaves, asteriscos ou nada.
 * **Recortes na Própria Foto:** Quadrado, círculo, triângulo ou estrela. A peça muda no texto conforme o recorte anda pela imagem.
@@ -46,6 +46,7 @@ Envie uma foto e monte a página no editor completo.
 * **Estilos Prontos:** *Zine*, *Capa*, *Minimal* e *CMYK* mudam o visual sem tocar na foto, no texto ou no enquadramento.
 * **Formatos:** 1:1, 9:16 e 16:9, na vertical ou na horizontal, com o texto ou a imagem primeiro.
 * **Exportação:** PNG em alta resolução, gerado pelo mesmo desenho da prévia.
+* **Rascunho:** Foto e ajustes ficam guardados no próprio aparelho e voltam ao reabrir a Galeria. **Apagar rascunho** remove tudo e volta ao início.
  
 ### `ga{■}p` Live
  
@@ -56,7 +57,7 @@ A câmera preenche a lacuna em tempo real, em dois passos.
  
 ### `ga*■*p` Retrospectiva 2026
  
-Até 60 fotos em cortes secos, em uma página 9:16 de 1080 × 1920.
+Até 60 fotos em cortes secos, em uma página 9:16 de 1080 × 1920. A partir de 01/01/2027, pela data do aparelho, o modo passa a se chamar **Dump** na interface, na ficha técnica e no nome do vídeo.
  
 * **Vão Único:** As fotos se revezam entre dois textos, em proporção compacta, 1:1 ou 3:4.
 * **Múltiplos Vãos:** Grades de 6, 9 ou 12 vãos, com entrada em *Cascata* ou *Pulso*. O texto ocupa até duas linhas, sempre justificadas na largura da grade.
@@ -64,7 +65,7 @@ Até 60 fotos em cortes secos, em uma página 9:16 de 1080 × 1920.
 * **Cores Dinâmicas:** Fundo e símbolos podem ser fixos, seguir a cor de cada foto ou alternar em ordem sorteada. A cor de cada foto pode ser trocada à mão.
 * **Imagem de Fundo:** Envie uma imagem ou use uma das fotos, com véu claro, escuro ou nenhum. O texto mantém contraste mínimo de 4,5:1.
 * **Grão:** A mesma textura da Galeria, de 0 a 100%, na prévia e no vídeo.
-* **Ficha Técnica:** Assina a página com `gap[] · 2026` ou com o nome que você escolher.
+* **Ficha Técnica:** Assina a página com `gap[] · 2026` ou com o nome que você escolher. No Dump, o ano dá lugar a `Dump`.
 * **Ritmo:** Vídeos de 10, 15 ou 20 segundos, com três velocidades, três ordens e quatro pausas na capa final. No vão único, todas as fotos aparecem ao menos uma vez.
 * **Vídeo:** Gravação local e sem som, em MP4 (H.264) quando o navegador oferece suporte e em WebM nos demais.
  
@@ -94,9 +95,18 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 1. **A foto não sai do aparelho:** Câmera, leitura, recorte, efeitos e gravação do vídeo acontecem no navegador. Não há servidor recebendo imagens, nem conta para criar.
 2. **Fontes junto com o app:** As quatro famílias são servidas pelo próprio site, sem chamadas a serviços externos.
 3. **Memória sob controle:** Fotos grandes são reduzidas antes do uso e a exportação respeita limites seguros de canvas para o iOS.
-4. **Limpeza automática:** A câmera desliga ao sair do Live, as fotos da Retrospectiva são descartadas ao voltar para a capa e os endereços temporários são liberados depois do uso.
-5. **Erros sem surpresa:** Se a imagem não puder ser aberta ou o navegador não gravar vídeo, o app avisa e mantém o que já estava na tela.
-6. **Edição protegida:** Enquanto fotos, fundo ou vídeo são processados, os controles ficam travados e só o cancelamento continua disponível.
+4. **Rascunho sob seu controle:** Só a Galeria guarda trabalho, em IndexedDB, neste navegador e neste aparelho. Se faltar espaço, o app avisa e continua funcionando.
+5. **Limpeza automática:** A câmera desliga ao sair do Live, as fotos da Retrospectiva são descartadas ao voltar para a capa e os endereços temporários são liberados depois do uso.
+6. **Erros sem surpresa:** Se a imagem não puder ser aberta ou o navegador não gravar vídeo, o app avisa e mantém o que já estava na tela.
+7. **Edição protegida:** Enquanto fotos, fundo ou vídeo são processados, os controles ficam travados e só o cancelamento continua disponível.
+8. **Saída confirmada:** Com trabalho em andamento na Galeria ou na Retrospectiva, voltar pede confirmação, e o foco começa em *Continuar*.
+ 
+### Decisões técnicas
+ 
+* **Por que Canvas 2D:** A página é feita de texto medido, recortes, máscaras e efeitos sobre pixels. O Canvas 2D resolve tudo isso em uma superfície só, sem biblioteca de renderização, e entrega o resultado direto como PNG ou como quadros de vídeo.
+* **Por que um único desenho:** A prévia e a exportação chamam a mesma função (`drawComposition` na Galeria e no Live, `drawRetrospective` na Retrospectiva). Muda só a escala ou o instante. Não há uma segunda versão do layout para manter igual à primeira.
+* **Por que tudo é local:** Leitura, recorte, efeitos e gravação já cabem no navegador. Sem servidor para receber fotos, elas não precisam sair do aparelho.
+* **Por que os modos são isolados:** Live, Galeria e Retrospectiva não compartilham fotos nem ajustes. O que muda em um não aparece nos outros.
  
 ---
  
@@ -108,7 +118,9 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Estado:** Zustand 5
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
-* **Qualidade:** ESLint 10 + typescript-eslint 8
+* **Rascunho:** IndexedDB, nativo do navegador
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 107 testes de geometria, ajuste de texto, duração e ordem do vídeo, virada de data, exemplo e rascunho
+* **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  
 ---
