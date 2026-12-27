@@ -6,6 +6,7 @@ import { MODES } from "../../constants/modos";
 import { openMode } from "../../hooks/useNavegacao";
 import { useLacunaStore } from "../../store/useLacunaStore";
 import { coverNote, coverScreen, coverTitle } from "../../styles/capa";
+import { isInstagram } from "../../utils/navegador";
 
 const Container = styled.main`
   ${coverScreen}
@@ -89,6 +90,17 @@ const Detail = styled.span`
   font-weight: 400;
 `;
 
+const BrowserNote = styled.p`
+  max-width: 420px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid ${({ theme }) => theme.colors.ink};
+  background-color: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.ink};
+  font-size: 0.8rem;
+  line-height: 1.4;
+`;
+
 const Footer = styled.footer`
   ${coverNote}
   text-wrap: balance;
@@ -127,7 +139,15 @@ export const TelaInicial: React.FC = () => {
         ))}
       </Options>
 
-      <Footer>2026 todos os direitos reservados, desenvolvido por PP :p</Footer>
+      <Footer>
+        {isInstagram() && (
+          <BrowserNote>
+            Você está no navegador do Instagram, que pode não salvar arquivos.
+            Para garantir, toque nos três pontos e abra no navegador do celular.
+          </BrowserNote>
+        )}
+        2026 todos os direitos reservados, desenvolvido por PP :p
+      </Footer>
     </Container>
   );
 };

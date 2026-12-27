@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import styled from "styled-components";
 import { useExportacaoDeVideo } from "../../../hooks/useExportacaoDeVideo";
+import { isInstagram } from "../../../utils/navegador";
 import { formatSeconds } from "../../../utils/tempo";
 import { Button, Carregando, Icone, Text } from "../../atoms";
 
@@ -182,6 +183,12 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
             </span>
           </Status>
         </>
+      )}
+      {video && isInstagram() && (
+        <Text size="0.75rem" style={{ lineHeight: 1.4 }}>
+          Se o vídeo não salvar, abra o gap[] no Safari ou no Chrome e grave de
+          novo.
+        </Text>
       )}
       {hasFastCuts && (
         <Text size="0.75rem" color="muted" style={{ lineHeight: 1.4 }}>
