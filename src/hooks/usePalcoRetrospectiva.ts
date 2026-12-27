@@ -23,8 +23,18 @@ const prefersReducedMotion = () =>
 
 export const usePalcoRetrospectiva = (isSuspended: boolean) => {
   const scene = useRetrospectivaStore(useShallow(selectScene));
-  const { font, leftText, rightText, photos, coverId, model, choreography } =
-    scene;
+  const {
+    font,
+    leftText,
+    rightText,
+    photos,
+    coverId,
+    model,
+    choreography,
+    duration,
+    pace,
+    coverPause,
+  } = scene;
   const { readyFont, version } = useFontes(
     font,
     `${leftText}${rightText}${getCaption(scene)}`,
@@ -36,7 +46,7 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
   const elapsedRef = useRef(0);
   const frameRef = useRef(-1);
   const hasPhotos = photos.length > 0;
-  const layoutKey = `${model}-${choreography}`;
+  const layoutKey = [model, choreography, duration, pace, coverPause].join();
   const previousRef = useRef({ hasPhotos, coverId, layoutKey });
 
   const draw = useCallback((isForced: boolean) => {

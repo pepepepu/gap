@@ -1,35 +1,42 @@
 import type { Choreography } from "../../constants/retrospectiva";
 
-const CASCADE_OFFSET = 2;
+const CASCADE_OVERLAP = 2;
 
 interface GridMoment {
   sequence: number[];
   cells: number;
-  images: number;
   step: number;
+  steps: number;
 }
 
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value));
+interface Burst {
+  start: number;
+  end: number;
+  firstImage: number;
+}
 
-const getBurstSteps = (cells: number, images: number) =>
-  clamp(Math.ceil(images / cells) + 2, 4, 12);
+export const getMinCascadeSteps = (cells: number, images: number) =>
+  Math.max(
+    cells * 2 + 1,
+    Math.ceil((images * (cells + 1)) / (cells * CASCADE_OVERLAP)) + 2,
+  );
 
-const getPulseChanges = (cells: number, images: number) =>
-  clamp(Math.ceil(images / cells) + 3, 4, 13);
+export const getMinPulseSteps = (cells: number, images: number) =>
+  Math.max(4, Math.ceil(images / cells) + 1) * 2 + 1;
 
-export const getCascadeSteps = (cells: number, images: number) =>
-  (cells - 1) * CASCADE_OFFSET + getBurstSteps(cells, images) + 1;
+const getDivisor = (first: number, second: number): number =>
+  second === 0 ? first : getDivisor(second, first % second);
 
-export const getPulseSteps = (cells: number, images: number) =>
-  getPulseChanges(cells, images) * 2 + 1;
-
-const getStride = (cells: number, total: number) =>
-  cells % total === 0 ? cells + 1 : cells;
+const getStride = (cells: number, total: number) => {
+  if (total > cells) return cells;
+  let stride = Math.floor(total / 2) + 1;
+  while (getDivisor(stride, total) > 1) stride += 1;
+  return stride;
+};
 
 const getFinalImage = ({ sequence, cells }: GridMoment, cell: number) => {
   const cover = sequence[sequence.length - 1];
-  const others = sequence.slice(0, -1);
+  const others = [...new Set(sequence)].filter((image) => image !== cover);
   if (cell === cells - 1 || others.length === 0) return cover;
 
   const position =
@@ -39,32 +46,55 @@ const getFinalImage = ({ sequence, cells }: GridMoment, cell: number) => {
   return others[position];
 };
 
-const getCascadeImage = (moment: GridMoment, cell: number) => {
-  const { sequence, cells, images, step } = moment;
-  const burstStep = step - cell * CASCADE_OFFSET;
-  if (burstStep < 0) return null;
+const getBursts = ({ cells, steps, sequence }: GridMoment): Burst[] => {
+  const spacing = (steps - 1) / (cells - 1 + CASCADE_OVERLAP);
+  const total = sequence.length;
+  const bursts: Burst[] = [];
 
-  const burstSteps = getBurstSteps(cells, images);
-  if (burstStep >= burstSteps) return getFinalImage(moment, cell);
-  return sequence[(cell * (burstSteps - 1) + burstStep) % sequence.length];
+  for (let cell = 0; cell < cells; cell += 1) {
+    const start = Math.round(cell * spacing);
+    const end = Math.round((cell + CASCADE_OVERLAP) * spacing);
+    const previous = bursts.at(-1);
+    let firstImage = previous
+      ? previous.firstImage + previous.end - previous.start
+      : 0;
+    const isInSync =
+      previous !== undefined &&
+      total > 1 &&
+      (firstImage - previous.firstImage - start + previous.start) % total === 0;
+    if (isInSync) firstImage += 1;
+    bursts.push({ start, end, firstImage });
+  }
+  return bursts;
 };
 
-const getPulseImage = (moment: GridMoment, cell: number) => {
-  const { sequence, cells, images, step } = moment;
-  const change = Math.floor((step + (cell % 2)) / 2);
-  if (change >= getPulseChanges(cells, images)) {
-    return getFinalImage(moment, cell);
-  }
+const getCascadeImages = (moment: GridMoment) => {
+  const { sequence, step } = moment;
+  return getBursts(moment).map(({ start, end, firstImage }, cell) => {
+    if (step < start) return null;
+    if (step >= end) return getFinalImage(moment, cell);
+    return sequence[(firstImage + step - start) % sequence.length];
+  });
+};
+
+const getPulseImages = (moment: GridMoment) => {
+  const { sequence, cells, step, steps } = moment;
   const total = sequence.length;
-  return sequence[(cell + change * getStride(cells, total)) % total];
+  const changes = (steps - 1) / 2;
+  const stride = getStride(cells, total);
+
+  return Array.from({ length: cells }, (_, cell) => {
+    const change = Math.floor((step + (cell % 2)) / 2);
+    return change >= changes
+      ? getFinalImage(moment, cell)
+      : sequence[(cell + change * stride) % total];
+  });
 };
 
 export const getGridImages = (
   choreography: Choreography,
   moment: GridMoment,
-): (number | null)[] => {
-  const getImage = choreography === "cascata" ? getCascadeImage : getPulseImage;
-  return Array.from({ length: moment.cells }, (_, cell) =>
-    getImage(moment, cell),
-  );
-};
+): (number | null)[] =>
+  choreography === "cascata"
+    ? getCascadeImages(moment)
+    : getPulseImages(moment);

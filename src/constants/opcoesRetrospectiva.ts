@@ -15,6 +15,7 @@ import {
   type PaperMode,
   type PhotoOrder,
   type Veil,
+  type VideoDuration,
 } from "./retrospectiva";
 
 export const SYMBOL_OPTIONS: SelectionOption<GapSymbol>[] = [
@@ -68,6 +69,12 @@ export const VEIL_OPTIONS: SelectionOption<Veil>[] = [
 export const CAPTION_OPTIONS: SelectionOption<"visivel" | "oculta">[] = [
   { label: "Mostrar", value: "visivel" },
   { label: "Ocultar", value: "oculta" },
+];
+
+export const DURATION_OPTIONS: SelectionOption<VideoDuration>[] = [
+  { label: "10s", name: "10 segundos", value: "10" },
+  { label: "15s", name: "15 segundos", value: "15" },
+  { label: "20s", name: "20 segundos", value: "20" },
 ];
 
 export const PACE_OPTIONS: SelectionOption<Pace>[] = [

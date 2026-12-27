@@ -11,6 +11,7 @@ export type ColorMode = "fixo" | "foto" | "aleatorio";
 export type PaperMode = ColorMode | "imagem";
 export type Veil = "claro" | "escuro" | "nenhum";
 export type PhotoOrder = "sequencia" | "aleatoria" | "vaievolta";
+export type VideoDuration = "10" | "15" | "20";
 export type CoverPause = "nenhuma" | "curta" | "padrao" | "longa";
 
 export interface RetrospectivePhoto {
@@ -41,6 +42,7 @@ export interface RetrospectiveSettings {
   symbolMode: ColorMode;
   symbolColor: string | null;
   font: FontId;
+  duration: VideoDuration;
   pace: Pace;
   order: PhotoOrder;
   coverPause: CoverPause;
@@ -61,11 +63,6 @@ export const RETROSPECTIVE_YEAR = RETROSPECTIVE_MODE.detail ?? "";
 export const VIDEO_SIZE = { width: 1080, height: 1920 };
 export const STORY_MARGINS = { top: 250, bottom: 340, side: 60 };
 
-export const PACE_DURATION: Record<Pace, number> = {
-  rapido: 85,
-  medio: 120,
-  lento: 180,
-};
 export const PAUSE_DURATION: Record<CoverPause, number> = {
   nenhuma: 0,
   curta: 800,

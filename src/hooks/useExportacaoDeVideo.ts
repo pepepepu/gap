@@ -5,8 +5,11 @@ import {
   VIDEO_SIZE,
 } from "../constants/retrospectiva";
 import { loadFonts } from "../render/fontes";
-import { drawRetrospective, getVideoPlan } from "../render/retrospectiva";
-import { getStep } from "../render/retrospectiva/tempo";
+import {
+  drawRetrospective,
+  obterDuracaoCicloMs,
+} from "../render/retrospectiva";
+import { getStep, getTimeline } from "../render/retrospectiva/tempo";
 import { useLacunaStore } from "../store/useLacunaStore";
 import {
   selectScene,
@@ -17,6 +20,7 @@ import { recordCanvas } from "../utils/gravacao";
 import { releaseCanvas } from "../utils/imagem";
 
 const PROGRESS_INTERVAL = 100;
+const FAST_CUT_DURATION = 170;
 
 interface RecordedVideo {
   file: File;
@@ -37,7 +41,7 @@ const canShareFile = (file: File) =>
 
 export const useExportacaoDeVideo = (onClose: () => void) => {
   const [scene] = useState(() => selectScene(useRetrospectivaStore.getState()));
-  const [plan] = useState(() => getVideoPlan(scene));
+  const duration = obterDuracaoCicloMs(scene);
   const [elapsed, setElapsed] = useState(0);
   const [video, setVideo] = useState<RecordedVideo | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -83,7 +87,7 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
 
       const recording = await recordCanvas({
         canvas,
-        duration: plan.duration,
+        duration,
         signal,
         drawFrame: (time) => {
           const step = getStep(scene, time);
@@ -95,7 +99,8 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
           drawRetrospective(context, scene, time);
         },
         onProgress: (time) => {
-          if (time - lastProgress < PROGRESS_INTERVAL) return;
+          const isDone = time >= duration;
+          if (!isDone && time - lastProgress < PROGRESS_INTERVAL) return;
           lastProgress = time;
           setElapsed(time);
         },
@@ -117,7 +122,7 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
       document.removeEventListener("visibilitychange", handleVisibility);
       releaseCanvas(canvas);
     };
-  }, [scene, plan]);
+  }, [scene, duration]);
 
   useEffect(
     () => () => {
@@ -143,11 +148,11 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
 
   return {
     canvasRef,
-    plan,
+    duration,
     elapsed,
     video,
     canShare: video !== null && canShareFile(video.file),
-    hasFastCuts: scene.pace === "rapido",
+    hasFastCuts: getTimeline(scene).stepDuration < FAST_CUT_DURATION,
     download,
     share,
   };

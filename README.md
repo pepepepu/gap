@@ -65,8 +65,8 @@ Até 60 fotos em cortes secos, em uma página 9:16 de 1080 × 1920.
 * **Imagem de Fundo:** Envie uma imagem ou use uma das fotos, com véu claro, escuro ou nenhum. O texto mantém contraste mínimo de 4,5:1.
 * **Grão:** A mesma textura da Galeria, de 0 a 100%, na prévia e no vídeo.
 * **Ficha Técnica:** Assina a página com `gap[] · 2026` ou com o nome que você escolher.
-* **Ritmo:** Três velocidades, três ordens e quatro pausas na capa final, com a duração do ciclo à vista.
-* **Vídeo:** Gravação local e sem som, em MP4 (H.264) quando o navegador oferece suporte e em WebM nos demais. Ciclos curtos se repetem até completar pelo menos 3 segundos.
+* **Ritmo:** Vídeos de 10, 15 ou 20 segundos, com três velocidades, três ordens e quatro pausas na capa final. No vão único, todas as fotos aparecem ao menos uma vez.
+* **Vídeo:** Gravação local e sem som, em MP4 (H.264) quando o navegador oferece suporte e em WebM nos demais.
  
 ### Feito para o celular
  

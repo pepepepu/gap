@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import styled from "styled-components";
 import { useExportacaoDeVideo } from "../../../hooks/useExportacaoDeVideo";
 import { formatSeconds } from "../../../utils/tempo";
@@ -99,7 +99,7 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const {
     canvasRef,
-    plan,
+    duration,
     elapsed,
     video,
     canShare,
@@ -107,9 +107,22 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
     download,
     share,
   } = useExportacaoDeVideo(onClose);
-  const progress = Math.min(1, elapsed / plan.duration);
+  const progress = Math.min(1, elapsed / duration);
   const percentage = Math.round(progress * 100);
   const isStill = prefersReducedMotion();
+
+  const videoUrl = video?.url;
+  const attachVideo = useCallback(
+    (player: HTMLVideoElement) => {
+      if (videoUrl) player.src = videoUrl;
+      return () => {
+        player.pause();
+        player.removeAttribute("src");
+        player.load();
+      };
+    },
+    [videoUrl],
+  );
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -134,7 +147,7 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
       <Media>
         {video ? (
           <video
-            src={video.url}
+            ref={attachVideo}
             aria-label="Vídeo da retrospectiva"
             muted
             loop
@@ -148,7 +161,7 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
       </Media>
       {video ? (
         <Status>
-          <span>{formatSeconds(plan.duration)}</span>
+          <span>{formatSeconds(duration)}</span>
           <span>{video.file.name}</span>
         </Status>
       ) : (
@@ -165,8 +178,7 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
           <Status>
             <span>{percentage}%</span>
             <span>
-              {formatSeconds(elapsed)} de {formatSeconds(plan.duration)}
-              {plan.loops > 1 && ` · ${plan.loops} ciclos`}
+              {formatSeconds(elapsed)} de {formatSeconds(duration)}
             </span>
           </Status>
         </>

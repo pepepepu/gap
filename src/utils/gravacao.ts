@@ -104,6 +104,7 @@ export const recordCanvas = ({
           onProgress(Math.min(duration, elapsed));
         }
         if (elapsed >= duration) {
+          onProgress(duration);
           recorder.stop();
           return;
         }

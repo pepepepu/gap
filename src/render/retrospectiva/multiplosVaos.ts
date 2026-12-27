@@ -10,7 +10,6 @@ import {
   getSymbolWidth,
 } from "./delimitadores";
 import { getContentArea, type ModelRenderer } from "./modelo";
-import { getImageCount } from "./tempo";
 import { drawJustifiedText } from "./textoJustificado";
 
 const TEXT_BAND = 226;
@@ -86,14 +85,14 @@ const drawText = (
 
 export const drawGrid: ModelRenderer = (
   context,
-  { scene, sequence, step, textColor, plate, paintImage, getColor },
+  { scene, sequence, step, steps, textColor, plate, paintImage, getColor },
 ) => {
   const { cells, text, textArea } = getLayout(scene);
   const images = getGridImages(scene.choreography, {
     sequence,
     cells: cells.length,
-    images: getImageCount(scene),
     step,
+    steps,
   });
 
   if (text) drawText(context, text, scene, textArea, textColor, plate);

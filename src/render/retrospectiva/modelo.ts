@@ -10,6 +10,7 @@ export interface ModelFrame {
   scene: RetrospectiveScene;
   sequence: number[];
   step: number;
+  steps: number;
   textColor: string;
   plate: string | null;
   paintImage: ImagePainter;

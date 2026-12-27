@@ -124,8 +124,7 @@ const OptionButton = styled.button<{
   ${onMobile} {
     &&& {
       ${({ $isStacked }) =>
-        $isStacked &&
-        "flex: 1 1 0; min-width: max(44px, max-content); padding: 0 6px;"}
+        $isStacked && "flex: 1 1 0; min-width: min-content; padding: 0 4px;"}
     }
   }
 `;

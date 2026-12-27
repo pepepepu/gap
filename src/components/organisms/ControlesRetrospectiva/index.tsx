@@ -6,6 +6,7 @@ import {
   CAPTION_OPTIONS,
   CHOREOGRAPHY_OPTIONS,
   COLOR_MODE_OPTIONS,
+  DURATION_OPTIONS,
   GRID_OPTIONS,
   MODEL_OPTIONS,
   ORDER_OPTIONS,
@@ -21,6 +22,7 @@ import {
   DEFAULT_CAPTION_NAME,
   MAX_CAPTION_NAME,
   MAX_SIDE_TEXT,
+  type PhotoOrder,
 } from "../../../constants/retrospectiva";
 import { GRAIN_RANGE } from "../../../constants/composicao";
 import { useMobile } from "../../../hooks/useMobile";
@@ -59,6 +61,12 @@ const TARGET_OPTIONS: SelectionOption<StyleTarget>[] = [
   { label: "Grão", value: "grao", icon: "efeitos" },
 ];
 
+const SHUFFLED_ORDER_OPTIONS = ORDER_OPTIONS.map((option) =>
+  option.value === "aleatoria"
+    ? { ...option, name: "Aleatório, toque de novo para sortear outra ordem" }
+    : option,
+);
+
 const Fields = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -91,13 +99,23 @@ const Duration = styled.span`
   font-variant-numeric: tabular-nums;
 `;
 
-const ShuffleButton = styled(Button)`
-  ${onMobile} {
-    width: 44px;
-    padding: 0;
+const RhythmRow = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 
-    & > span:last-child {
-      display: none;
+  ${onMobile} {
+    flex-direction: row;
+    gap: 8px;
+
+    & > :first-child {
+      flex: 1;
+      min-width: 0;
+    }
+
+    & > :last-child {
+      flex: 0 0 auto;
+      width: max(132px, 40%);
     }
   }
 `;
@@ -401,47 +419,61 @@ export const ControleEstiloRetrospectiva: React.FC<
 };
 
 export const ControleRitmo: React.FC = () => {
+  const isMobile = useMobile();
   const scene = useRetrospectivaStore(useShallow(selectScene));
   const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
   const shuffleSeed = useRetrospectivaStore((state) => state.shuffleSeed);
-  const { pace, order, coverPause } = scene;
+  const { duration, pace, order, coverPause } = scene;
+
+  const changeOrder = (value: PhotoOrder) => {
+    if (value === "aleatoria" && order === "aleatoria") shuffleSeed();
+    else updateSettings({ order: value });
+  };
 
   return (
     <>
       <SelectionGroup
-        label="Velocidade"
-        value={pace}
-        onChange={(value) => updateSettings({ pace: value })}
-        options={PACE_OPTIONS}
+        label="Duração"
+        value={duration}
+        onChange={(value) => updateSettings({ duration: value })}
+        options={DURATION_OPTIONS}
         aside={
-          <Duration aria-label="Duração do ciclo">
+          <Duration aria-label="Duração do vídeo">
             {formatSeconds(obterDuracaoCicloMs(scene))} · {getImageCount(scene)}{" "}
             frames
           </Duration>
         }
         isStacked
-        hideIconsOnMobile
       />
-      <SelectionGroup
-        label="Ordem"
-        value={order}
-        onChange={(value) => updateSettings({ order: value })}
-        options={ORDER_OPTIONS}
-        action={
-          order === "aleatoria" && (
-            <ShuffleButton
-              aria-label="Sortear outra ordem"
-              title="Sortear outra ordem"
-              onClick={shuffleSeed}
-            >
-              <Icone name="embaralhar" size="1.1rem" />
-              <span>Sortear</span>
-            </ShuffleButton>
-          )
-        }
-        isStacked
-        hideIconsOnMobile
-      />
+      <RhythmRow>
+        <SelectionGroup
+          label="Velocidade"
+          value={pace}
+          onChange={(value) => updateSettings({ pace: value })}
+          options={PACE_OPTIONS}
+          isStacked
+          hideIconsOnMobile
+        />
+        <SelectionGroup
+          label="Ordem"
+          value={order}
+          onChange={changeOrder}
+          options={
+            order === "aleatoria" ? SHUFFLED_ORDER_OPTIONS : ORDER_OPTIONS
+          }
+          action={
+            !isMobile &&
+            order === "aleatoria" && (
+              <Button onClick={shuffleSeed}>
+                <Icone name="embaralhar" size="1.1rem" />
+                Sortear
+              </Button>
+            )
+          }
+          isStacked
+          hideLabelsOnMobile
+        />
+      </RhythmRow>
       <SelectionGroup
         label="Pausa na capa"
         mobileLabel="Pausa"

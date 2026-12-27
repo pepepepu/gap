@@ -14,7 +14,7 @@ import { drawGrid } from "./multiplosVaos";
 import { getSequence, getStep, getTimeline } from "./tempo";
 import { drawSingleGap } from "./vaoUnico";
 
-export { getVideoPlan, obterDuracaoCicloMs } from "./tempo";
+export { obterDuracaoCicloMs } from "./tempo";
 
 const RENDERERS: Record<Model, ModelRenderer> = {
   single: drawSingleGap,
@@ -60,7 +60,8 @@ export const drawRetrospective = (
 ) => {
   const step = getStep(scene, timeMs);
   const sequence = getSequence(scene);
-  const page = getPaperColor(scene, sequence, { ...getTimeline(scene), step });
+  const timeline = getTimeline(scene);
+  const page = getPaperColor(scene, sequence, { ...timeline, step });
   const { paper, textColor, symbolText, plate } = getSurface(scene, page);
 
   context.save();
@@ -75,6 +76,7 @@ export const drawRetrospective = (
     scene,
     sequence,
     step,
+    steps: timeline.steps,
     textColor,
     plate,
     paintImage: createImagePainter(context, scene),
