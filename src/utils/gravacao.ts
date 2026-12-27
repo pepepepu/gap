@@ -7,6 +7,7 @@ const H264_TYPES = [
   "video/mp4;codecs=avc1.42E01E",
   "video/mp4;codecs=avc1",
 ];
+const BASELINE_TYPES = H264_TYPES.slice(2);
 const WEBM_TYPES = [
   "video/webm;codecs=vp9",
   "video/webm;codecs=vp8",
@@ -25,26 +26,29 @@ export const canRecordCanvas = () =>
   typeof MediaRecorder !== "undefined" &&
   typeof HTMLCanvasElement.prototype.captureStream === "function";
 
-const getVideoType = () =>
-  [...H264_TYPES, ...WEBM_TYPES, "video/mp4"].find((type) =>
-    MediaRecorder.isTypeSupported(type),
-  );
+const findSupportedType = (types: string[]) =>
+  types.find((type) => MediaRecorder.isTypeSupported(type));
 
-const createRecorder = (stream: MediaStream) => {
-  const mimeType = getVideoType();
-  return new MediaRecorder(stream, {
+const getVideoTypes = () => {
+  const types = new Set(
+    [H264_TYPES, BASELINE_TYPES, WEBM_TYPES, ["video/mp4"]].map(
+      findSupportedType,
+    ),
+  );
+  types.delete(undefined);
+  return types.size > 0 ? [...types] : [undefined];
+};
+
+const createRecorder = (stream: MediaStream, mimeType?: string) =>
+  new MediaRecorder(stream, {
     ...(mimeType && { mimeType }),
     videoBitsPerSecond: BIT_RATE,
   });
-};
 
-export const recordCanvas = ({
-  canvas,
-  duration,
-  signal,
-  drawFrame,
-  onProgress,
-}: RecordingOptions): Promise<Blob> =>
+const recordWithType = (
+  { canvas, duration, signal, drawFrame, onProgress }: RecordingOptions,
+  mimeType?: string,
+): Promise<Blob> =>
   new Promise((resolve, reject) => {
     signal.throwIfAborted();
     drawFrame(0);
@@ -52,7 +56,7 @@ export const recordCanvas = ({
     const stream = canvas.captureStream(FRAME_RATE);
     let recorder: MediaRecorder;
     try {
-      recorder = createRecorder(stream);
+      recorder = createRecorder(stream, mimeType);
     } catch (error) {
       stream.getTracks().forEach((track) => track.stop());
       reject(error);
@@ -120,3 +124,18 @@ export const recordCanvas = ({
       settle(() => reject(error));
     }
   });
+
+export const recordCanvas = async (
+  options: RecordingOptions,
+): Promise<Blob> => {
+  let failure: unknown;
+  for (const type of getVideoTypes()) {
+    try {
+      return await recordWithType(options, type);
+    } catch (error) {
+      options.signal.throwIfAborted();
+      failure = error;
+    }
+  }
+  throw failure;
+};
