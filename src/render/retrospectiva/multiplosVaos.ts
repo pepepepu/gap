@@ -21,6 +21,7 @@ const SYMBOL_SPACE = 10;
 const MAX_SYMBOL_SHARE = 0.15;
 const THICKNESS = 10;
 const TALL_SYMBOL = 1.12;
+const EMPTY_GAP_OPACITY = 0.1;
 
 const GRIDS: Record<
   GridSize,
@@ -96,6 +97,21 @@ export const drawGrid: ModelRenderer = (
   });
 
   if (text) drawText(context, text, scene, textArea, textColor, plate);
+
+  if (scene.symbol === "nenhum") {
+    cells.forEach((cell, index) => {
+      const image = images[index];
+      if (image !== null) {
+        paintImage(image, cell);
+        return;
+      }
+      context.globalAlpha = EMPTY_GAP_OPACITY;
+      context.fillStyle = getColor(null, index);
+      context.fillRect(cell.x, cell.y, cell.width, cell.height);
+      context.globalAlpha = 1;
+    });
+    return;
+  }
 
   cells.forEach((cell, index) => {
     const image = images[index];

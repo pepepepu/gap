@@ -1,5 +1,5 @@
 import {
-  RETROSPECTIVE_YEAR,
+  getCaption,
   VIDEO_SIZE,
   type Model,
   type RetrospectiveScene,
@@ -7,8 +7,9 @@ import {
 import { theme } from "../../styles/theme";
 import { getPaperColor, getSymbolColor } from "./cores";
 import { drawBackground, getSurface } from "./fundo";
+import { drawPageGrain } from "./graoDaPagina";
 import { createImagePainter } from "./imagens";
-import { CAPTION_BASELINE, type ModelRenderer } from "./modelo";
+import { CAPTION_BASELINE, getContentArea, type ModelRenderer } from "./modelo";
 import { drawGrid } from "./multiplosVaos";
 import { getSequence, getStep, getTimeline } from "./tempo";
 import { drawSingleGap } from "./vaoUnico";
@@ -23,12 +24,6 @@ const RENDERERS: Record<Model, ModelRenderer> = {
 const CAPTION_SIZE = 30;
 const CAPTION_PADDING = 14;
 
-const getCaption = ({ photos }: RetrospectiveScene) => {
-  if (photos.length === 0) return `gap[] · ${RETROSPECTIVE_YEAR}`;
-  const unit = photos.length === 1 ? "FRAME" : "FRAMES";
-  return `${photos.length} ${unit} · ${RETROSPECTIVE_YEAR}`;
-};
-
 const drawCaption = (
   context: CanvasRenderingContext2D,
   scene: RetrospectiveScene,
@@ -37,13 +32,22 @@ const drawCaption = (
 ) => {
   const caption = getCaption(scene);
   const centerX = VIDEO_SIZE.width / 2;
-  context.font = `400 ${CAPTION_SIZE}px ${theme.fonts.body}`;
   context.textAlign = "center";
+  context.font = `400 ${CAPTION_SIZE}px ${theme.fonts.body}`;
+  const available = getContentArea(scene).width - CAPTION_PADDING * 2;
+  const naturalWidth = context.measureText(caption).width;
+  const width = Math.min(available, naturalWidth);
+  context.font = `400 ${(CAPTION_SIZE * width) / naturalWidth}px ${theme.fonts.body}`;
 
   if (plate) {
-    const width = context.measureText(caption).width + CAPTION_PADDING * 2;
+    const plateWidth = width + CAPTION_PADDING * 2;
     context.fillStyle = plate;
-    context.fillRect(centerX - width / 2, CAPTION_BASELINE - 32, width, 46);
+    context.fillRect(
+      centerX - plateWidth / 2,
+      CAPTION_BASELINE - 32,
+      plateWidth,
+      46,
+    );
   }
   context.fillStyle = textColor;
   context.fillText(caption, centerX, CAPTION_BASELINE);
@@ -79,5 +83,6 @@ export const drawRetrospective = (
   });
 
   if (scene.hasCaption) drawCaption(context, scene, textColor, plate);
+  drawPageGrain(context, scene.grain, step);
   context.restore();
 };

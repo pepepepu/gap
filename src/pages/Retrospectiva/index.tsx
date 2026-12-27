@@ -22,6 +22,7 @@ import { RETROSPECTIVE_MODE } from "../../constants/modos";
 import { useImagemDeFundo } from "../../hooks/useImagemDeFundo";
 import { useImportacaoDeFotos } from "../../hooks/useImportacaoDeFotos";
 import { useMobile } from "../../hooks/useMobile";
+import { releasePageGrain } from "../../render/retrospectiva/graoDaPagina";
 import { useLacunaStore } from "../../store/useLacunaStore";
 import { useRetrospectivaStore } from "../../store/useRetrospectivaStore";
 import { canRecordCanvas } from "../../utils/gravacao";
@@ -107,7 +108,13 @@ export const Retrospectiva: React.FC = () => {
     [],
   );
 
-  useEffect(() => () => useRetrospectivaStore.getState().reset(), []);
+  useEffect(
+    () => () => {
+      useRetrospectivaStore.getState().reset();
+      releasePageGrain();
+    },
+    [],
+  );
 
   const handleExport = () => {
     const { setNotice } = useLacunaStore.getState();

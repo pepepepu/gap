@@ -6,7 +6,10 @@ import {
   useState,
 } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { RetrospectiveScene } from "../constants/retrospectiva";
+import {
+  getCaption,
+  type RetrospectiveScene,
+} from "../constants/retrospectiva";
 import { drawRetrospective } from "../render/retrospectiva";
 import { getFinalTime, getStep } from "../render/retrospectiva/tempo";
 import {
@@ -22,7 +25,10 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
   const scene = useRetrospectivaStore(useShallow(selectScene));
   const { font, leftText, rightText, photos, coverId, model, choreography } =
     scene;
-  const { readyFont, version } = useFontes(font, `${leftText}${rightText}`);
+  const { readyFont, version } = useFontes(
+    font,
+    `${leftText}${rightText}${getCaption(scene)}`,
+  );
   const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotion());
 
   const canvasRef = useRef<HTMLCanvasElement>(null);

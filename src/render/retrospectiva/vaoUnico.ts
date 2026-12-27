@@ -69,7 +69,8 @@ const getLayout = (
 
   const { width: maxWidth, ratio } = RATIOS[gapRatio];
   const symbolUnits = getSymbolWidth(symbol) * ratio;
-  const advanceUnits = symbolUnits * getSymbolAdvance(symbol) + SYMBOL_SPACE;
+  const symbolSpace = symbol === "nenhum" ? 0 : SYMBOL_SPACE;
+  const advanceUnits = symbolUnits * getSymbolAdvance(symbol) + symbolSpace;
   const groupUnits = 1 + advanceUnits * 2;
   const available = page.width - margin * 2 - textSpace;
   const gapWidth = clamp(

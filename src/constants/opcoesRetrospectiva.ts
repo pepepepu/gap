@@ -22,8 +22,8 @@ export const SYMBOL_OPTIONS: SelectionOption<GapSymbol>[] = [
   { label: "Chaves", value: "{}", symbolText: "{ }" },
   { label: "Asteriscos", value: "**", symbolText: "* *" },
   { label: "Parênteses", value: "()", symbolText: "( )" },
-  { label: "Ângulos", value: "<>", symbolText: "< >" },
   { label: "Barras", value: "//", symbolText: "/ /" },
+  { label: "Nenhum", value: "nenhum", icon: "nenhum" },
 ];
 
 export const MODEL_OPTIONS: SelectionOption<Model>[] = [
@@ -63,6 +63,11 @@ export const VEIL_OPTIONS: SelectionOption<Veil>[] = [
   { label: "Claro", value: "claro", icon: "claro" },
   { label: "Escuro", value: "escuro", icon: "escuro" },
   { label: "Nenhum", value: "nenhum", icon: "nenhum" },
+];
+
+export const CAPTION_OPTIONS: SelectionOption<"visivel" | "oculta">[] = [
+  { label: "Mostrar", value: "visivel" },
+  { label: "Ocultar", value: "oculta" },
 ];
 
 export const PACE_OPTIONS: SelectionOption<Pace>[] = [

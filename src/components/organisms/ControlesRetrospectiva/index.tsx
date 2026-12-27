@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { useShallow } from "zustand/react/shallow";
 import { FONT_OPTIONS, type SelectionOption } from "../../../constants/opcoes";
 import {
+  CAPTION_OPTIONS,
   CHOREOGRAPHY_OPTIONS,
   COLOR_MODE_OPTIONS,
   GRID_OPTIONS,
@@ -16,7 +17,13 @@ import {
   SYMBOL_COLORS,
   SYMBOL_OPTIONS,
 } from "../../../constants/opcoesRetrospectiva";
-import { MAX_SIDE_TEXT } from "../../../constants/retrospectiva";
+import {
+  DEFAULT_CAPTION_NAME,
+  MAX_CAPTION_NAME,
+  MAX_SIDE_TEXT,
+} from "../../../constants/retrospectiva";
+import { GRAIN_RANGE } from "../../../constants/composicao";
+import { useMobile } from "../../../hooks/useMobile";
 import { getTextColor } from "../../../render/retrospectiva/cores";
 import {
   getImageCount,
@@ -34,6 +41,7 @@ import {
   Grupo,
   LabelInput,
   SelectionGroup,
+  Slider,
 } from "../../molecules";
 import { ControleImagemDeFundo } from "../ControleImagemDeFundo";
 
@@ -43,11 +51,12 @@ interface ControleEstiloRetrospectivaProps {
   >["loader"];
 }
 
-type ColorTarget = "papel" | "simbolo";
+type StyleTarget = "papel" | "simbolo" | "grao";
 
-const TARGET_OPTIONS: SelectionOption<ColorTarget>[] = [
+const TARGET_OPTIONS: SelectionOption<StyleTarget>[] = [
   { label: "Fundo", value: "papel", icon: "corFixa" },
   { label: "Símbolos", value: "simbolo", icon: "simbolo" },
+  { label: "Grão", value: "grao", icon: "efeitos" },
 ];
 
 const Fields = styled.div`
@@ -70,12 +79,6 @@ const FontRow = styled.div`
       flex: 1;
       min-width: 0;
     }
-  }
-`;
-
-const WideText = styled.span`
-  ${onMobile} {
-    display: none;
   }
 `;
 
@@ -167,13 +170,61 @@ export const ControleModelo: React.FC = () => {
   );
 };
 
+const ControleFicha: React.FC = () => {
+  const hasCaption = useRetrospectivaStore((state) => state.hasCaption);
+  const captionName = useRetrospectivaStore((state) => state.captionName);
+  const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
+
+  return (
+    <>
+      <SelectionGroup
+        label="Ficha técnica"
+        value={hasCaption ? "visivel" : "oculta"}
+        onChange={(value) =>
+          updateSettings({ hasCaption: value === "visivel" })
+        }
+        options={CAPTION_OPTIONS}
+        isStacked
+      />
+      <LabelInput
+        label="Nome na ficha"
+        placeholder={DEFAULT_CAPTION_NAME}
+        value={captionName}
+        maxLength={MAX_CAPTION_NAME}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        disabled={!hasCaption}
+        isLabelVisible
+        onChange={(event) =>
+          updateSettings({ captionName: event.target.value })
+        }
+      />
+    </>
+  );
+};
+
 export const ControleTextoRetrospectiva: React.FC = () => {
   const leftText = useRetrospectivaStore((state) => state.leftText);
   const rightText = useRetrospectivaStore((state) => state.rightText);
   const symbol = useRetrospectivaStore((state) => state.symbol);
   const font = useRetrospectivaStore((state) => state.font);
-  const hasCaption = useRetrospectivaStore((state) => state.hasCaption);
   const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
+
+  const isMobile = useMobile();
+  const [isCaptionOpen, setIsCaptionOpen] = useState(false);
+
+  if (isMobile && isCaptionOpen) {
+    return (
+      <>
+        <Button fullWidth onClick={() => setIsCaptionOpen(false)}>
+          <Icone name="voltar" size="1rem" />
+          Voltar ao texto
+        </Button>
+        <ControleFicha />
+      </>
+    );
+  }
 
   return (
     <>
@@ -216,17 +267,16 @@ export const ControleTextoRetrospectiva: React.FC = () => {
           isStacked
           optionMinWidth={56}
         />
-        <Button
-          variant={hasCaption ? "primary" : "secondary"}
-          aria-pressed={hasCaption}
-          aria-label="Ficha técnica"
-          onClick={() => updateSettings({ hasCaption: !hasCaption })}
-        >
-          <span>
-            Ficha<WideText> técnica</WideText>
-          </span>
-        </Button>
+        {isMobile && (
+          <Button
+            aria-label="Editar ficha técnica"
+            onClick={() => setIsCaptionOpen(true)}
+          >
+            Ficha
+          </Button>
+        )}
       </FontRow>
+      {!isMobile && <ControleFicha />}
     </>
   );
 };
@@ -234,91 +284,117 @@ export const ControleTextoRetrospectiva: React.FC = () => {
 export const ControleEstiloRetrospectiva: React.FC<
   ControleEstiloRetrospectivaProps
 > = ({ backgroundLoader }) => {
-  const [target, setTarget] = useState<ColorTarget>("papel");
+  const [target, setTarget] = useState<StyleTarget>("papel");
   const paperMode = useRetrospectivaStore((state) => state.paperMode);
   const paperColor = useRetrospectivaStore((state) => state.paperColor);
   const symbolMode = useRetrospectivaStore((state) => state.symbolMode);
   const symbolColor = useRetrospectivaStore((state) => state.symbolColor);
   const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
   const shuffleSeed = useRetrospectivaStore((state) => state.shuffleSeed);
+  const symbol = useRetrospectivaStore((state) => state.symbol);
+  const grain = useRetrospectivaStore((state) => state.grain);
   const isPaper = target === "papel";
   const mode = isPaper ? paperMode : symbolMode;
+  const hasColors = isPaper || (target === "simbolo" && symbol !== "nenhum");
 
   return (
     <>
       <SelectionGroup
-        label="Aplicar cor em"
+        label="Ajustar"
         value={target}
         onChange={setTarget}
         options={TARGET_OPTIONS}
         isStacked
+        hideIconsOnMobile
       />
-      {isPaper ? (
-        <SelectionGroup
-          key="papel"
-          label="Modo do fundo"
-          mobileLabel="Modo"
-          value={paperMode}
-          onChange={(value) => updateSettings({ paperMode: value })}
-          options={PAPER_MODE_OPTIONS}
+      {target === "grao" && (
+        <Slider
+          label="Intensidade do grão"
+          value={grain}
+          displayValue={`${grain}%`}
+          min={GRAIN_RANGE.min}
+          max={GRAIN_RANGE.max}
+          onChange={(value) => updateSettings({ grain: value })}
           isStacked
-          hideIconsOnMobile
-          optionMinWidth={120}
-        />
-      ) : (
-        <SelectionGroup
-          key="simbolo"
-          label="Modo dos símbolos"
-          mobileLabel="Modo"
-          value={symbolMode}
-          onChange={(value) => updateSettings({ symbolMode: value })}
-          options={COLOR_MODE_OPTIONS}
-          isStacked
-          hideIconsOnMobile
         />
       )}
-      {mode === "imagem" && <ControleImagemDeFundo loader={backgroundLoader} />}
-      {mode === "fixo" && isPaper && (
-        <FaixaDeCores
-          label="Cor do fundo"
-          value={paperColor}
-          colors={PAPER_COLORS}
-          onChange={(value) => updateSettings({ paperColor: value })}
-        />
-      )}
-      {mode === "fixo" && !isPaper && (
-        <FaixaDeCores
-          label="Cor dos símbolos"
-          value={symbolColor ?? getTextColor(paperColor)}
-          selected={symbolColor}
-          colors={SYMBOL_COLORS}
-          onChange={(value) => updateSettings({ symbolColor: value })}
-          leading={
-            <TextSwatch
-              type="button"
-              $isActive={symbolColor === null}
-              aria-pressed={symbolColor === null}
-              aria-label="Mesma cor do texto"
-              title="Mesma cor do texto"
-              onClick={() => updateSettings({ symbolColor: null })}
-            >
-              <Icone name="texto" size="1.25rem" />
-            </TextSwatch>
-          }
-        />
-      )}
-      {mode === "foto" && (
+      {target === "simbolo" && symbol === "nenhum" && (
         <Text size="0.75rem" color="muted" style={{ lineHeight: 1.5 }}>
-          A cor sai de cada foto. Para trocar, toque no quadrado colorido da
-          miniatura em Fotos.
+          Sem símbolo na página. Escolha um em Texto para ajustar a cor.
         </Text>
       )}
-      {mode === "aleatorio" && (
-        <Grupo label="Cores do gap[]">
-          <Button fullWidth onClick={shuffleSeed}>
-            Sortear outra ordem
-          </Button>
-        </Grupo>
+      {hasColors && (
+        <>
+          {isPaper ? (
+            <SelectionGroup
+              key="papel"
+              label="Modo do fundo"
+              mobileLabel="Modo"
+              value={paperMode}
+              onChange={(value) => updateSettings({ paperMode: value })}
+              options={PAPER_MODE_OPTIONS}
+              isStacked
+              hideIconsOnMobile
+              optionMinWidth={120}
+            />
+          ) : (
+            <SelectionGroup
+              key="simbolo"
+              label="Modo dos símbolos"
+              mobileLabel="Modo"
+              value={symbolMode}
+              onChange={(value) => updateSettings({ symbolMode: value })}
+              options={COLOR_MODE_OPTIONS}
+              isStacked
+              hideIconsOnMobile
+            />
+          )}
+          {mode === "imagem" && (
+            <ControleImagemDeFundo loader={backgroundLoader} />
+          )}
+          {mode === "fixo" && isPaper && (
+            <FaixaDeCores
+              label="Cor do fundo"
+              value={paperColor}
+              colors={PAPER_COLORS}
+              onChange={(value) => updateSettings({ paperColor: value })}
+            />
+          )}
+          {mode === "fixo" && !isPaper && (
+            <FaixaDeCores
+              label="Cor dos símbolos"
+              value={symbolColor ?? getTextColor(paperColor)}
+              selected={symbolColor}
+              colors={SYMBOL_COLORS}
+              onChange={(value) => updateSettings({ symbolColor: value })}
+              leading={
+                <TextSwatch
+                  type="button"
+                  $isActive={symbolColor === null}
+                  aria-pressed={symbolColor === null}
+                  aria-label="Mesma cor do texto"
+                  title="Mesma cor do texto"
+                  onClick={() => updateSettings({ symbolColor: null })}
+                >
+                  <Icone name="texto" size="1.25rem" />
+                </TextSwatch>
+              }
+            />
+          )}
+          {mode === "foto" && (
+            <Text size="0.75rem" color="muted" style={{ lineHeight: 1.5 }}>
+              A cor sai de cada foto. Para trocar, toque no quadrado colorido da
+              miniatura em Fotos.
+            </Text>
+          )}
+          {mode === "aleatorio" && (
+            <Grupo label="Cores do gap[]">
+              <Button fullWidth onClick={shuffleSeed}>
+                Sortear outra ordem
+              </Button>
+            </Grupo>
+          )}
+        </>
       )}
     </>
   );

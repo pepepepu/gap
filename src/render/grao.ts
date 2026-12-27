@@ -1,4 +1,5 @@
 import { createRandom } from "../utils/aleatorio";
+import { releaseCanvas } from "../utils/imagem";
 
 const TILE_SIZE = 512;
 const TILE_SCALE = 0.6;
@@ -6,7 +7,7 @@ const MAX_OPACITY = 0.45;
 const SEED = 1977;
 
 let tile: HTMLCanvasElement | null = null;
-const patterns = new WeakMap<CanvasRenderingContext2D, CanvasPattern>();
+let patterns = new WeakMap<CanvasRenderingContext2D, CanvasPattern>();
 
 const createTile = () => {
   const canvas = document.createElement("canvas");
@@ -54,4 +55,10 @@ export const drawGrain = (
   context.fillStyle = pattern;
   context.fillRect(0, 0, width / TILE_SCALE, height / TILE_SCALE);
   context.restore();
+};
+
+export const releaseGrain = () => {
+  if (tile) releaseCanvas(tile);
+  tile = null;
+  patterns = new WeakMap();
 };

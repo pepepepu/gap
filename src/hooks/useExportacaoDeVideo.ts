@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { RETROSPECTIVE_YEAR, VIDEO_SIZE } from "../constants/retrospectiva";
+import {
+  getCaption,
+  RETROSPECTIVE_YEAR,
+  VIDEO_SIZE,
+} from "../constants/retrospectiva";
 import { loadFonts } from "../render/fontes";
 import { drawRetrospective, getVideoPlan } from "../render/retrospectiva";
 import { getStep } from "../render/retrospectiva/tempo";
@@ -66,7 +70,10 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
     };
 
     const record = async () => {
-      await loadFonts(scene.font, `${scene.leftText}${scene.rightText}`);
+      await loadFonts(
+        scene.font,
+        `${scene.leftText}${scene.rightText}${getCaption(scene)}`,
+      );
       signal.throwIfAborted();
 
       canvas.width = VIDEO_SIZE.width;

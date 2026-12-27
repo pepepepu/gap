@@ -91,6 +91,7 @@ export const getSymbolColor = (
   image: number | null,
   position: number,
 ) => {
+  if (scene.symbol === "nenhum") return text;
   if (scene.symbolMode === "foto") {
     return image === null
       ? text

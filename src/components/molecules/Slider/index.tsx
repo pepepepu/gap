@@ -1,9 +1,9 @@
 import React, { useId } from "react";
 import styled, { css } from "styled-components";
-import { LABEL_COLUMN, onMobile } from "../../../styles/mobile";
+import { LABEL_COLUMN, onMobile, stackedGroup } from "../../../styles/mobile";
 import { Button, Icone, Rotulo } from "../../atoms";
 
-const Container = styled.div`
+const Container = styled.div<{ $isStacked: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -14,15 +14,17 @@ const Container = styled.div`
     align-items: center;
     gap: 0;
   }
+
+  ${({ $isStacked }) => $isStacked && stackedGroup}
 `;
 
-const Header = styled.div`
+const Header = styled.div<{ $isStacked: boolean }>`
   display: flex;
   justify-content: space-between;
   align-items: center;
 
   ${onMobile} {
-    display: contents;
+    display: ${({ $isStacked }) => ($isStacked ? "flex" : "contents")};
   }
 `;
 
@@ -39,13 +41,13 @@ const Value = styled.span`
   }
 `;
 
-const Controls = styled.div`
+const Controls = styled.div<{ $isStacked: boolean }>`
   display: flex;
   align-items: center;
   gap: 0.75rem;
 
   ${onMobile} {
-    display: contents;
+    display: ${({ $isStacked }) => ($isStacked ? "flex" : "contents")};
   }
 `;
 
@@ -110,6 +112,7 @@ interface SliderProps {
   label: string;
   mobileLabel?: string;
   displayValue?: string;
+  isStacked?: boolean;
   value: number;
   min: number;
   max: number;
@@ -125,20 +128,21 @@ const Slider: React.FC<SliderProps> = ({
   min,
   max,
   step = 1,
+  isStacked = false,
   onChange,
 }) => {
   const id = useId();
   const progress = max > min ? ((value - min) / (max - min)) * 100 : 0;
 
   return (
-    <Container>
-      <Header>
+    <Container $isStacked={isStacked}>
+      <Header $isStacked={isStacked}>
         <label htmlFor={id}>
           <Rotulo label={label} mobileLabel={mobileLabel} />
         </label>
         <Value>{displayValue}</Value>
       </Header>
-      <Controls>
+      <Controls $isStacked={isStacked}>
         <Button
           isSquare
           isQuietOnMobile

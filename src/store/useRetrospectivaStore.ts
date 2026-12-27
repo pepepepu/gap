@@ -86,6 +86,8 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
   coverPause: "padrao",
   seed: 26,
   hasCaption: true,
+  captionName: "",
+  grain: 0,
   updateSettings: (settings) => {
     if (get().processing === null) set(settings);
   },
@@ -174,6 +176,8 @@ export const selectScene = (state: RetrospectivaState): RetrospectiveScene => ({
   coverPause: state.coverPause,
   seed: state.seed,
   hasCaption: state.hasCaption,
+  captionName: state.captionName,
+  grain: state.grain,
 });
 
 export const selectCoverId = ({ photos, coverId }: RetrospectivaState) =>

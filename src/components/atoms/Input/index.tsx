@@ -24,6 +24,13 @@ const Input = styled.input<InputProps>`
     opacity: 1;
   }
 
+  &:disabled {
+    border-color: ${({ theme }) => theme.colors.border};
+    background-color: ${({ theme }) => theme.colors.stage};
+    color: ${({ theme }) => theme.colors.muted};
+    cursor: not-allowed;
+  }
+
   ${onMobile} {
     padding: 10px 12px;
     resize: none;

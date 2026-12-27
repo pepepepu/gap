@@ -18,7 +18,7 @@ interface SymbolShape {
 
 const MAX_THICKNESS_SHARE = 0.18;
 
-const SHAPES: Record<GapSymbol, SymbolShape> = {
+const SHAPES: Record<Exclude<GapSymbol, "nenhum">, SymbolShape> = {
   "[]": {
     width: 0.12,
     height: 1.12,
@@ -54,17 +54,6 @@ const SHAPES: Record<GapSymbol, SymbolShape> = {
       ["Q", -1, 0.5, 1, 1],
     ],
   },
-  "<>": {
-    width: 0.19,
-    height: 0.57,
-    nest: 0,
-    aspect: 3,
-    path: [
-      ["M", 1, 0],
-      ["L", 0, 0.5],
-      ["L", 1, 1],
-    ],
-  },
   "//": {
     width: 0.24,
     height: 1.12,
@@ -91,9 +80,11 @@ const SHAPES: Record<GapSymbol, SymbolShape> = {
   },
 };
 
-export const getSymbolWidth = (symbol: GapSymbol) => SHAPES[symbol].width;
+export const getSymbolWidth = (symbol: GapSymbol) =>
+  symbol === "nenhum" ? 0 : SHAPES[symbol].width;
 
-export const getSymbolAdvance = (symbol: GapSymbol) => 1 - SHAPES[symbol].nest;
+export const getSymbolAdvance = (symbol: GapSymbol) =>
+  symbol === "nenhum" ? 0 : 1 - SHAPES[symbol].nest;
 
 export const drawDelimiter = (
   context: CanvasRenderingContext2D,
@@ -103,6 +94,8 @@ export const drawDelimiter = (
   color: string,
   maxThickness: number,
 ) => {
+  if (symbol === "nenhum") return;
+
   const shape = SHAPES[symbol];
   const thickness = Math.min(maxThickness, width * MAX_THICKNESS_SHARE);
   const isMirrored = side === "right" && !shape.isRepeated;
