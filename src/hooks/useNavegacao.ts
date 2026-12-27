@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { ModeId, Screen } from "../constants/modos";
 import { useLacunaStore } from "../store/useLacunaStore";
+import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
 
 interface HistoryEntry {
   screen?: Screen;
@@ -20,10 +21,25 @@ const showScreen = (screen: Screen) => {
   setScreen(screen);
 };
 
-export const goHome = () => {
+const hasPhotosToLose = () =>
+  useLacunaStore.getState().screen === "retrospectiva" &&
+  useRetrospectivaStore.getState().photos.length > 0;
+
+export const cancelExit = () =>
+  useLacunaStore.getState().setIsConfirmingExit(false);
+
+export const confirmExit = () => {
   const canGoBack = getHistoryScreen(window.history.state) !== "inicio";
   showScreen("inicio");
   if (canGoBack) window.history.back();
+};
+
+export const goHome = () => {
+  if (hasPhotosToLose()) {
+    useLacunaStore.getState().setIsConfirmingExit(true);
+  } else {
+    confirmExit();
+  }
 };
 
 export const useNavegacao = () => {
@@ -32,8 +48,17 @@ export const useNavegacao = () => {
   useEffect(() => {
     window.history.replaceState(null, "");
 
-    const handlePopState = ({ state }: PopStateEvent) =>
-      showScreen(getHistoryScreen(state));
+    const handlePopState = ({ state }: PopStateEvent) => {
+      const nextScreen = getHistoryScreen(state);
+      if (nextScreen === "inicio" && hasPhotosToLose()) {
+        useLacunaStore.getState().setIsConfirmingExit(true);
+        window.history.forward();
+        return;
+      }
+      if (nextScreen !== useLacunaStore.getState().screen) {
+        showScreen(nextScreen);
+      }
+    };
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);

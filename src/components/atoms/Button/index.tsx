@@ -5,6 +5,7 @@ import { onMobile } from "../../../styles/mobile";
 type ButtonVariant = "primary" | "secondary" | "ghost";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: React.Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
   fullWidth?: boolean;
   isSquare?: boolean;

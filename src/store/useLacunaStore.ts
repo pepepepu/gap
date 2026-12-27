@@ -50,6 +50,7 @@ interface LacunaState extends Composition {
   isExporting: boolean;
   exportedArt: string | null;
   notice: string | null;
+  isConfirmingExit: boolean;
   appliedTextSize: number | null;
   setScreen: (screen: Screen) => void;
   setText: (text: string) => void;
@@ -79,6 +80,7 @@ interface LacunaState extends Composition {
   setIsExporting: (status: boolean) => void;
   setExportedArt: (exportedArt: string | null) => void;
   setNotice: (notice: string | null) => void;
+  setIsConfirmingExit: (isConfirmingExit: boolean) => void;
   randomizePositions: () => void;
   setPhotoView: (photoView: PhotoView) => void;
   setCutoutPosition: (index: number, position: Position) => void;
@@ -120,6 +122,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   isExporting: false,
   exportedArt: null,
   notice: null,
+  isConfirmingExit: false,
   appliedTextSize: null,
   cutoutPositions: createRandomPositions(),
   photoView: DEFAULT_PHOTO_VIEW,
@@ -136,6 +139,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
         screen,
         lastMode: screen === "inicio" ? state.lastMode : screen,
         notice: null,
+        isConfirmingExit: false,
         exportedArt: null,
         ...LIVE_OFF,
         ...(isLive && { liveMode: "opening" }),
@@ -192,6 +196,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setIsExporting: (status) => set({ isExporting: status }),
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),
+  setIsConfirmingExit: (isConfirmingExit) => set({ isConfirmingExit }),
   setPhotoView: (photoView) => set({ photoView }),
   randomizePositions: () => set({ cutoutPositions: createRandomPositions() }),
   setCutoutPosition: (index, position) =>

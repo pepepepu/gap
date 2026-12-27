@@ -1,5 +1,5 @@
 import React from "react";
-import { Aviso, ImagemExportada } from "../components";
+import { Aviso, ConfirmacaoDeSaida, ImagemExportada } from "../components";
 import { Captura } from "./Captura";
 import { DesktopView } from "./DesktopView";
 import { MobileView } from "./MobileView";
@@ -22,6 +22,7 @@ export const Home: React.FC = () => {
       <>
         <Retrospectiva />
         <Aviso />
+        <ConfirmacaoDeSaida />
       </>
     );
   }
