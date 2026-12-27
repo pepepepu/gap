@@ -47,7 +47,7 @@ const RetakeButton = styled(Button)`
 export const MobileView: React.FC = () => {
   const isLive = useLacunaStore((state) => state.screen === "live");
   const startLive = useLacunaStore((state) => state.startLive);
-  const { isExporting, handleExport } = useExportacao();
+  const { isExporting, canExport, handleExport } = useExportacao();
 
   return (
     <Container>
@@ -69,10 +69,12 @@ export const MobileView: React.FC = () => {
           <Button
             variant="primary"
             isSquare
-            aria-label="Exportar"
-            title="Exportar"
+            aria-label={
+              canExport ? "Exportar" : "Exportar: envie uma foto primeiro"
+            }
+            title={canExport ? "Exportar" : "Envie uma foto para exportar"}
             onClick={handleExport}
-            disabled={isExporting}
+            disabled={isExporting || !canExport}
             aria-busy={isExporting}
           >
             {isExporting ? <Carregando /> : <Icone name="exportar" />}

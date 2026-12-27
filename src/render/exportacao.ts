@@ -19,7 +19,7 @@ const toPngBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
 
 export const renderArt = async (
   composition: Composition,
-  photo: Blob | HTMLCanvasElement | null,
+  photo: Blob | HTMLCanvasElement,
 ): Promise<Blob> => {
   const { font, format, orientation, order, text } = composition;
   const geometry = getGeometry(format, orientation, order);

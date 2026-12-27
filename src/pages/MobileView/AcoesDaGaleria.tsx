@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
-import { Button, Icone } from "../../components";
+import { Button, Confirmacao, Icone } from "../../components";
 import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
 
 const FileName = styled.span`
@@ -33,8 +33,9 @@ export const AcoesDaGaleria: React.FC = () => {
     fileInputRef,
     openFilePicker,
     handleImageUpload,
-    handleRemoveImage,
+    handleDiscard,
   } = useUploadDeImagem();
+  const [isDiscarding, setIsDiscarding] = useState(false);
 
   return (
     <>
@@ -60,9 +61,9 @@ export const AcoesDaGaleria: React.FC = () => {
           <Button
             isSquare
             isQuietOnMobile
-            aria-label="Remover imagem"
-            title="Remover imagem"
-            onClick={handleRemoveImage}
+            aria-label="Apagar rascunho"
+            title="Apagar rascunho"
+            onClick={() => setIsDiscarding(true)}
           >
             <Icone name="remover" />
           </Button>
@@ -72,6 +73,19 @@ export const AcoesDaGaleria: React.FC = () => {
           <Icone name="enviar" />
           Enviar
         </UploadButton>
+      )}
+      {isDiscarding && (
+        <Confirmacao
+          title="Apagar rascunho?"
+          description="A foto, o texto e os ajustes serão apagados deste aparelho."
+          confirmLabel="Apagar"
+          cancelLabel="Continuar"
+          onConfirm={() => {
+            setIsDiscarding(false);
+            void handleDiscard();
+          }}
+          onCancel={() => setIsDiscarding(false)}
+        />
       )}
     </>
   );

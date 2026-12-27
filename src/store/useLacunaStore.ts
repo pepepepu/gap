@@ -16,21 +16,28 @@ import {
 } from "../constants/composicao";
 import type { ModeId, Screen } from "../constants/modos";
 import type { ImageSource } from "../render/desenho";
+import { createExamplePositions } from "../render/exemplo";
 import {
   PRESETS,
   type PresetId,
   type PresetSettings,
 } from "../constants/estilos";
-import { theme } from "../styles/theme";
 import type { CameraFacing } from "../utils/camera";
-import { createRandomPositions, getMaxCutouts } from "../utils/composicao";
+import {
+  createComposition,
+  createRandomPositions,
+  getMaxCutouts,
+  pickComposition,
+} from "../utils/composicao";
 
-interface LoadedImage {
+export interface LoadedImage {
   previewSource: ImageSource;
   imageFile: Blob;
   imageName: string;
   photoColors: string[];
 }
+
+export type DraftStatus = "checking" | "empty" | "pending" | "saved" | "failed";
 
 export type LiveMode = "off" | "opening" | "live" | "captured";
 
@@ -46,7 +53,8 @@ interface LacunaState extends Composition {
   liveColors: string[];
   cameraFacing: CameraFacing;
   canSwitchCamera: boolean;
-  savedPhotoView: PhotoView;
+  inactiveComposition: Composition;
+  draftStatus: DraftStatus;
   isExporting: boolean;
   exportedArt: string | null;
   notice: string | null;
@@ -72,7 +80,10 @@ interface LacunaState extends Composition {
   setBgColor: (bgColor: string) => void;
   setTextColor: (textColor: string) => void;
   invertColors: () => void;
-  setImage: (image: LoadedImage | null) => void;
+  setImage: (image: LoadedImage) => void;
+  restoreDraft: (image: LoadedImage, composition: Composition) => void;
+  discardGallery: () => void;
+  setDraftStatus: (draftStatus: DraftStatus) => void;
   startLive: () => void;
   stopLive: () => void;
   capturePhoto: (liveColors: string[]) => void;
@@ -86,6 +97,13 @@ interface LacunaState extends Composition {
   setCutoutPosition: (index: number, position: Position) => void;
 }
 
+const NO_IMAGE = {
+  previewSource: null,
+  imageFile: null,
+  imageName: null,
+  photoColors: [],
+};
+
 const LIVE_OFF = {
   liveMode: "off" as LiveMode,
   liveSource: null,
@@ -96,45 +114,23 @@ const LIVE_OFF = {
 export const useLacunaStore = create<LacunaState>((set) => ({
   screen: "inicio",
   lastMode: null,
-  text: "",
-  format: "1x1",
-  orientation: "vertical",
-  order: "text-first",
-  separator: "()",
-  shape: "quadrado",
-  quantity: 4,
-  size: 40,
-  textSize: 32,
-  font: "mono",
-  align: "center",
-  finish: "limpo",
-  grain: 0,
-  print: "nenhum",
-  bgColor: theme.colors.surface,
-  textColor: theme.colors.ink,
-  previewSource: null,
-  imageFile: null,
-  imageName: null,
-  photoColors: [],
+  ...createComposition(createExamplePositions()),
+  ...NO_IMAGE,
   ...LIVE_OFF,
   cameraFacing: "user",
-  savedPhotoView: DEFAULT_PHOTO_VIEW,
+  inactiveComposition: createComposition(),
+  draftStatus: "checking",
   isExporting: false,
   exportedArt: null,
   notice: null,
   isConfirmingExit: false,
   appliedTextSize: null,
-  cutoutPositions: createRandomPositions(),
-  photoView: DEFAULT_PHOTO_VIEW,
   setScreen: (screen) =>
     set((state) => {
       if (screen === state.screen) return {};
 
-      const isLeavingLive = state.screen === "live";
-      const galleryView = isLeavingLive
-        ? state.savedPhotoView
-        : state.photoView;
       const isLive = screen === "live";
+      const isSwitching = isLive || state.screen === "live";
       return {
         screen,
         lastMode: screen === "inicio" ? state.lastMode : screen,
@@ -143,8 +139,11 @@ export const useLacunaStore = create<LacunaState>((set) => ({
         exportedArt: null,
         ...LIVE_OFF,
         ...(isLive && { liveMode: "opening" }),
-        savedPhotoView: galleryView,
-        photoView: isLive ? DEFAULT_PHOTO_VIEW : galleryView,
+        ...(isSwitching && {
+          ...state.inactiveComposition,
+          inactiveComposition: pickComposition(state),
+        }),
+        ...(isLive && { photoView: DEFAULT_PHOTO_VIEW }),
       };
     }),
   setText: (text) => set({ text }),
@@ -169,17 +168,36 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   invertColors: () =>
     set((state) => ({ bgColor: state.textColor, textColor: state.bgColor })),
   setImage: (image) =>
-    set((state) => ({
-      ...(image ?? {
-        previewSource: null,
-        imageFile: null,
-        imageName: null,
-        photoColors: [],
-      }),
-      ...(state.screen === "live"
-        ? { savedPhotoView: DEFAULT_PHOTO_VIEW }
-        : { photoView: DEFAULT_PHOTO_VIEW }),
-    })),
+    set((state) => {
+      const changes = {
+        photoView: DEFAULT_PHOTO_VIEW,
+        ...(!state.imageFile && { cutoutPositions: createRandomPositions() }),
+      };
+      return {
+        ...image,
+        draftStatus: "pending",
+        ...(state.screen === "live"
+          ? {
+              inactiveComposition: { ...state.inactiveComposition, ...changes },
+            }
+          : changes),
+      };
+    }),
+  restoreDraft: (image, composition) =>
+    set((state) =>
+      state.screen === "galeria" && !state.imageFile
+        ? { ...image, ...composition, draftStatus: "saved" }
+        : {},
+    ),
+  discardGallery: () =>
+    set({
+      ...createComposition(createExamplePositions()),
+      ...NO_IMAGE,
+      draftStatus: "empty",
+      notice: null,
+    }),
+  setDraftStatus: (draftStatus) =>
+    set((state) => (state.draftStatus === draftStatus ? {} : { draftStatus })),
   startLive: () => set({ ...LIVE_OFF, liveMode: "opening", notice: null }),
   stopLive: () => set(LIVE_OFF),
   capturePhoto: (liveColors) =>
@@ -209,6 +227,21 @@ export const useLacunaStore = create<LacunaState>((set) => ({
 
 export const selectSource = (state: LacunaState): ImageSource | null =>
   state.screen === "live" ? state.liveSource : state.previewSource;
+
+export const selectCanExport = (state: LacunaState) =>
+  state.screen === "live"
+    ? state.liveSource !== null
+    : state.screen === "galeria" && state.imageFile !== null;
+
+export const selectShowsExample = (state: LacunaState) =>
+  state.screen === "galeria" &&
+  state.imageFile === null &&
+  state.draftStatus !== "checking";
+
+export const selectIsWaitingDraft = (state: LacunaState) =>
+  state.screen === "galeria" &&
+  state.imageFile === null &&
+  state.draftStatus === "checking";
 
 export const selectMaxCutouts = (state: LacunaState) =>
   getMaxCutouts(state.text);

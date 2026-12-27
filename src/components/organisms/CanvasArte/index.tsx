@@ -2,6 +2,7 @@ import React from "react";
 import styled from "styled-components";
 import { PLACEHOLDER_TEXT } from "../../../constants/composicao";
 import { useCanvasDaArte } from "../../../hooks/useCanvasDaArte";
+import { EtiquetaDeExemplo } from "../EtiquetaDeExemplo";
 import { IndicadorDeZoom } from "../IndicadorDeZoom";
 
 interface CanvasArteProps {
@@ -32,8 +33,16 @@ const Canvas = styled.canvas<{ $isInteractive: boolean }>`
 `;
 
 export const CanvasArte: React.FC<CanvasArteProps> = ({ margin }) => {
-  const { containerRef, canvasRef, text, isEnabled, cursor, handlers } =
-    useCanvasDaArte();
+  const {
+    containerRef,
+    canvasRef,
+    text,
+    showsExample,
+    isEnabled,
+    cursor,
+    handlers,
+  } = useCanvasDaArte();
+  const label = showsExample ? "Composição de exemplo" : "Prévia da arte";
 
   return (
     <Stage ref={containerRef} $margin={margin}>
@@ -46,8 +55,9 @@ export const CanvasArte: React.FC<CanvasArteProps> = ({ margin }) => {
           style={{ cursor }}
           {...handlers}
           role="img"
-          aria-label={`Prévia da arte: ${text.trim() || PLACEHOLDER_TEXT}`}
+          aria-label={`${label}: ${text.trim() || PLACEHOLDER_TEXT}`}
         />
+        <EtiquetaDeExemplo />
         <IndicadorDeZoom />
       </Frame>
     </Stage>

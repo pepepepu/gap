@@ -21,9 +21,13 @@ const showScreen = (screen: Screen) => {
   setScreen(screen);
 };
 
-const hasPhotosToLose = () =>
-  useLacunaStore.getState().screen === "retrospectiva" &&
-  useRetrospectivaStore.getState().photos.length > 0;
+const hasWorkInProgress = () => {
+  const { screen, imageFile, text } = useLacunaStore.getState();
+  if (screen === "retrospectiva") {
+    return useRetrospectivaStore.getState().photos.length > 0;
+  }
+  return screen === "galeria" && (imageFile !== null || text.trim() !== "");
+};
 
 export const cancelExit = () =>
   useLacunaStore.getState().setIsConfirmingExit(false);
@@ -35,7 +39,7 @@ export const confirmExit = () => {
 };
 
 export const goHome = () => {
-  if (hasPhotosToLose()) {
+  if (hasWorkInProgress()) {
     useLacunaStore.getState().setIsConfirmingExit(true);
   } else {
     confirmExit();
@@ -50,7 +54,7 @@ export const useNavegacao = () => {
 
     const handlePopState = ({ state }: PopStateEvent) => {
       const nextScreen = getHistoryScreen(state);
-      if (nextScreen === "inicio" && hasPhotosToLose()) {
+      if (nextScreen === "inicio" && hasWorkInProgress()) {
         useLacunaStore.getState().setIsConfirmingExit(true);
         window.history.forward();
         return;

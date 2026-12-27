@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import gsap from "gsap";
 import { useShallow } from "zustand/react/shallow";
 import type { Composition } from "../constants/composicao";
@@ -9,10 +15,13 @@ import {
   releasePhotoLayer,
   type PhotoLayer,
 } from "../render/impressao";
+import { createExample } from "../render/exemplo";
 import { subscribeToFrames } from "../render/quadro";
 import { getGeometry, mixGeometry, type Geometry } from "../render/geometria";
 import {
   selectComposition,
+  selectIsWaitingDraft,
+  selectShowsExample,
   selectSource,
   useLacunaStore,
 } from "../store/useLacunaStore";
@@ -93,10 +102,20 @@ const drawScene = (
 
 export const useCanvasDaArte = () => {
   const composition = useLacunaStore(useShallow(selectComposition));
-  const source = useLacunaStore(selectSource);
+  const photo = useLacunaStore(selectSource);
+  const showsExample = useLacunaStore(selectShowsExample);
+  const isWaitingDraft = useLacunaStore(selectIsWaitingDraft);
   const isLive = useLacunaStore((state) => state.liveMode === "live");
   const { text, font, format, orientation, order } = composition;
   const { readyFont, version } = useFontes(font, text);
+  const example = useMemo(
+    () =>
+      showsExample
+        ? createExample(getGeometry(format, orientation, order).image)
+        : null,
+    [showsExample, format, orientation, order],
+  );
+  const source = photo ?? example;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -125,7 +144,7 @@ export const useCanvasDaArte = () => {
       composition: { ...composition, font: readyFont ?? font },
       source,
       activeCutout,
-      isReady: readyFont !== null,
+      isReady: readyFont !== null && !isWaitingDraft,
       isLive,
     };
     draw();
@@ -137,6 +156,7 @@ export const useCanvasDaArte = () => {
     readyFont,
     version,
     isLive,
+    isWaitingDraft,
     draw,
   ]);
 
@@ -180,5 +200,13 @@ export const useCanvasDaArte = () => {
     return () => observer.disconnect();
   }, [draw]);
 
-  return { containerRef, canvasRef, text, isEnabled, cursor, handlers };
+  return {
+    containerRef,
+    canvasRef,
+    text,
+    showsExample,
+    isEnabled,
+    cursor,
+    handlers,
+  };
 };

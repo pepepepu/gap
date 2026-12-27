@@ -34,7 +34,7 @@ import { AcoesDaGaleria } from "./AcoesDaGaleria";
 export const ControlAreaDesktop: React.FC = () => {
   const isLive = useLacunaStore((state) => state.screen === "live");
   const startLive = useLacunaStore((state) => state.startLive);
-  const { isExporting, handleExport } = useExportacao();
+  const { isExporting, canExport, handleExport } = useExportacao();
   const randomizePositions = useLacunaStore(
     (state) => state.randomizePositions,
   );
@@ -104,8 +104,9 @@ export const ControlAreaDesktop: React.FC = () => {
         <Button
           variant="primary"
           fullWidth
+          title={canExport ? undefined : "Envie uma foto para exportar"}
           onClick={handleExport}
-          disabled={isExporting}
+          disabled={isExporting || !canExport}
           aria-busy={isExporting}
         >
           {isExporting ? <Carregando /> : <Icone name="exportar" />}

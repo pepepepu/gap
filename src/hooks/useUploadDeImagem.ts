@@ -2,11 +2,13 @@ import { useRef, type ChangeEvent } from "react";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { copyFile, createPreviewSource } from "../utils/imagem";
 import { extractColors } from "../utils/paleta";
+import { deleteDraft } from "../utils/rascunho";
 
 export const useUploadDeImagem = () => {
   const hasImage = useLacunaStore((state) => state.previewSource !== null);
   const imageName = useLacunaStore((state) => state.imageName);
   const setImage = useLacunaStore((state) => state.setImage);
+  const discardGallery = useLacunaStore((state) => state.discardGallery);
   const setNotice = useLacunaStore((state) => state.setNotice);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -44,9 +46,14 @@ export const useUploadDeImagem = () => {
     }
   };
 
-  const handleRemoveImage = () => {
+  const handleDiscard = async () => {
     lastUploadId.current += 1;
-    setImage(null);
+    discardGallery();
+    try {
+      await deleteDraft();
+    } catch {
+      setNotice("Não foi possível apagar o rascunho deste aparelho.");
+    }
   };
 
   return {
@@ -55,6 +62,6 @@ export const useUploadDeImagem = () => {
     fileInputRef,
     openFilePicker,
     handleImageUpload,
-    handleRemoveImage,
+    handleDiscard,
   };
 };

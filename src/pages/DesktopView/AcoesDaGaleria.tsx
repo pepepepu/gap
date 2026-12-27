@@ -1,5 +1,5 @@
-import React from "react";
-import { Box, Button, Icone, Text } from "../../components";
+import React, { useState } from "react";
+import { Box, Button, Confirmacao, Icone, Text } from "../../components";
 import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
 
 export const AcoesDaGaleria: React.FC = () => {
@@ -9,8 +9,9 @@ export const AcoesDaGaleria: React.FC = () => {
     fileInputRef,
     openFilePicker,
     handleImageUpload,
-    handleRemoveImage,
+    handleDiscard,
   } = useUploadDeImagem();
+  const [isDiscarding, setIsDiscarding] = useState(false);
 
   return (
     <>
@@ -23,12 +24,8 @@ export const AcoesDaGaleria: React.FC = () => {
         onChange={handleImageUpload}
       />
       {hasImage ? (
-        <Box display="flex" gap="8px" alignItems="center">
-          <Button
-            onClick={openFilePicker}
-            title="Trocar imagem"
-            style={{ flex: 1 }}
-          >
+        <Box display="flex" flexDirection="column" gap="8px">
+          <Button fullWidth onClick={openFilePicker} title="Trocar imagem">
             <Icone name="imagem" />
             <Text
               as="span"
@@ -42,12 +39,9 @@ export const AcoesDaGaleria: React.FC = () => {
               {imageName || "Imagem selecionada"}
             </Text>
           </Button>
-          <Button
-            isSquare
-            aria-label="Remover imagem"
-            onClick={handleRemoveImage}
-          >
+          <Button fullWidth onClick={() => setIsDiscarding(true)}>
             <Icone name="remover" />
+            Apagar rascunho
           </Button>
         </Box>
       ) : (
@@ -55,6 +49,19 @@ export const AcoesDaGaleria: React.FC = () => {
           <Icone name="enviar" />
           Enviar imagem
         </Button>
+      )}
+      {isDiscarding && (
+        <Confirmacao
+          title="Apagar rascunho?"
+          description="A foto, o texto e os ajustes serão apagados deste aparelho."
+          confirmLabel="Apagar"
+          cancelLabel="Continuar"
+          onConfirm={() => {
+            setIsDiscarding(false);
+            void handleDiscard();
+          }}
+          onCancel={() => setIsDiscarding(false)}
+        />
       )}
     </>
   );
