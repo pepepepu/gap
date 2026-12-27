@@ -1,6 +1,7 @@
 const MAX_PREVIEW_SIZE = 2000;
 const MAX_EXPORT_SIZE = 4096;
 const MAX_CANVAS_AREA = 16000000;
+const MAX_BITMAP_AREA = 25000000;
 
 const loadImage = (url: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
@@ -71,12 +72,19 @@ const createBitmapSource = async (file: Blob, maxSize: number) => {
 };
 
 export const createPhotoSource = async (file: Blob, maxSize: number) => {
-  if (typeof createImageBitmap !== "function") {
-    return createSource(file, maxSize);
-  }
+  const url = URL.createObjectURL(file);
   try {
-    return await createBitmapSource(file, maxSize);
-  } catch {
-    return createSource(file, maxSize);
+    const image = await loadImage(url);
+    const isLarge = image.width * image.height > MAX_BITMAP_AREA;
+    if (isLarge || typeof createImageBitmap !== "function") {
+      return resizeImage(image, maxSize);
+    }
+    try {
+      return await createBitmapSource(file, maxSize);
+    } catch {
+      return resizeImage(image, maxSize);
+    }
+  } finally {
+    URL.revokeObjectURL(url);
   }
 };
