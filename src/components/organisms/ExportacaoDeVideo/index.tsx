@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import styled from "styled-components";
 import { useExportacaoDeVideo } from "../../../hooks/useExportacaoDeVideo";
+import { useTemporada } from "../../../hooks/useTemporada";
 import { isInstagram } from "../../../utils/navegador";
 import { formatSeconds } from "../../../utils/tempo";
 import { Button, Carregando, Icone, Text } from "../../atoms";
@@ -97,6 +98,7 @@ const prefersReducedMotion = () =>
 export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
   onClose,
 }) => {
+  const season = useTemporada();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const {
     canvasRef,
@@ -149,7 +151,7 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
         {video ? (
           <video
             ref={attachVideo}
-            aria-label="Vídeo da retrospectiva"
+            aria-label={season.videoLabel}
             muted
             loop
             playsInline

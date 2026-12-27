@@ -2,6 +2,7 @@ import React from "react";
 import styled from "styled-components";
 import { VIDEO_SIZE } from "../../../constants/retrospectiva";
 import { usePalcoRetrospectiva } from "../../../hooks/usePalcoRetrospectiva";
+import { useTemporada } from "../../../hooks/useTemporada";
 import { useRetrospectivaStore } from "../../../store/useRetrospectivaStore";
 import { onMobile } from "../../../styles/mobile";
 import { Button, Icone } from "../../atoms";
@@ -45,6 +46,7 @@ interface PalcoRetrospectivaProps {
 export const PalcoRetrospectiva: React.FC<PalcoRetrospectivaProps> = ({
   isSuspended,
 }) => {
+  const season = useTemporada();
   const { canvasRef, isPlaying, togglePlayback } =
     usePalcoRetrospectiva(isSuspended);
   const leftText = useRetrospectivaStore((state) => state.leftText);
@@ -59,7 +61,7 @@ export const PalcoRetrospectiva: React.FC<PalcoRetrospectivaProps> = ({
           width={VIDEO_SIZE.width}
           height={VIDEO_SIZE.height}
           role="img"
-          aria-label={`Prévia da retrospectiva: ${leftText} ${rightText}`}
+          aria-label={`${season.previewLabel}: ${leftText} ${rightText}`}
         />
       </Stage>
       <PlaybackButton

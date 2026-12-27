@@ -18,11 +18,12 @@ import {
   RodapeDoPainel,
   type Aba,
 } from "../../components";
-import { RETROSPECTIVE_MODE } from "../../constants/modos";
+import { getRetrospectiveMode } from "../../constants/modos";
 import { useImagemDeFundo } from "../../hooks/useImagemDeFundo";
 import { useImportacaoDeFotos } from "../../hooks/useImportacaoDeFotos";
 import { useMobile } from "../../hooks/useMobile";
 import { useTelaAcesa } from "../../hooks/useTelaAcesa";
+import { useTemporada } from "../../hooks/useTemporada";
 import { releasePageGrain } from "../../render/retrospectiva/graoDaPagina";
 import { useLacunaStore } from "../../store/useLacunaStore";
 import { useRetrospectivaStore } from "../../store/useRetrospectivaStore";
@@ -92,6 +93,8 @@ const Controls = styled.fieldset`
 `;
 
 export const Retrospectiva: React.FC = () => {
+  const season = useTemporada();
+  const mode = getRetrospectiveMode(season);
   const isMobile = useMobile();
   const { inputRef, handleFiles, progress, openFilePicker, cancelImport } =
     useImportacaoDeFotos();
@@ -190,11 +193,7 @@ export const Retrospectiva: React.FC = () => {
 
       {isMobile ? (
         <Header>
-          <BotaoInicio
-            mode={RETROSPECTIVE_MODE}
-            logoWidth="76px"
-            disabled={isExporting}
-          />
+          <BotaoInicio mode={mode} logoWidth="76px" disabled={isExporting} />
           <Button
             variant="primary"
             isSquare
@@ -209,11 +208,7 @@ export const Retrospectiva: React.FC = () => {
       ) : (
         <PanelContainer>
           <PanelHeader>
-            <BotaoInicio
-              mode={RETROSPECTIVE_MODE}
-              logoWidth="84px"
-              disabled={isExporting}
-            />
+            <BotaoInicio mode={mode} logoWidth="84px" disabled={isExporting} />
             <BarraCMY />
           </PanelHeader>
           <Controls disabled={isBusy} aria-busy={isBusy}>
@@ -259,7 +254,7 @@ export const Retrospectiva: React.FC = () => {
       {isMobile && (
         <Tools>
           <Controls disabled={isBusy} aria-busy={isBusy}>
-            <Abas label="Ferramentas da retrospectiva" tabs={tabs} isDense />
+            <Abas label={season.toolsLabel} tabs={tabs} isDense />
           </Controls>
         </Tools>
       )}

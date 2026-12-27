@@ -6,6 +6,7 @@ import {
   type RetrospectiveScene,
   type RetrospectiveSettings,
 } from "../constants/retrospectiva";
+import { getSeason, type Season } from "../constants/temporada";
 import { theme } from "../styles/theme";
 import { releaseCanvas } from "../utils/imagem";
 
@@ -29,6 +30,24 @@ interface RetrospectivaState extends RetrospectiveScene {
 }
 
 let lastPhotoId = 0;
+let textSeason = getSeason();
+
+const getSeasonTexts = ({ leftText, rightText }: Season) => ({
+  leftText,
+  rightText,
+});
+
+const renewSeasonTexts = (
+  state: Pick<RetrospectiveSettings, "leftText" | "rightText">,
+) => {
+  const season = getSeason();
+  const isUntouched =
+    state.leftText === textSeason.leftText &&
+    state.rightText === textSeason.rightText;
+  if (season === textSeason || !isUntouched) return {};
+  textSeason = season;
+  return getSeasonTexts(season);
+};
 
 const releasePhotos = (photos: RetrospectivePhoto[]) =>
   photos.forEach(({ source }) => releaseCanvas(source));
@@ -61,7 +80,13 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
   },
   reset: () => {
     const { photos, background } = get();
-    set({ photos: [], coverId: null, background: null, processing: null });
+    set((state) => ({
+      photos: [],
+      coverId: null,
+      background: null,
+      processing: null,
+      ...renewSeasonTexts(state),
+    }));
     releasePhotos(photos);
     releaseBackground(background);
   },
@@ -72,8 +97,7 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
   photos: [],
   coverId: null,
   background: null,
-  leftText: "20",
-  rightText: "26",
+  ...getSeasonTexts(textSeason),
   symbol: "{}",
   paperMode: "fixo",
   paperColor: theme.colors.background,

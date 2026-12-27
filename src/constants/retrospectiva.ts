@@ -1,5 +1,5 @@
 import type { FontId } from "./composicao";
-import { RETROSPECTIVE_MODE } from "./modos";
+import { getSeason } from "./temporada";
 
 export type Model = "single" | "grid";
 export type GapSymbol = "[]" | "{}" | "**" | "()" | "//" | "nenhum";
@@ -58,8 +58,6 @@ export interface RetrospectiveScene extends RetrospectiveSettings {
   background: BackgroundImage | null;
 }
 
-export const RETROSPECTIVE_YEAR = RETROSPECTIVE_MODE.detail ?? "";
-
 export const VIDEO_SIZE = { width: 1080, height: 1920 };
 export const STORY_MARGINS = { top: 250, bottom: 340, side: 60 };
 
@@ -100,7 +98,8 @@ export const PLACEHOLDER_BLOCKS: [string, string][] = [
   ["#1A5CFF", "#D8D8D0"],
 ];
 
-export const getCaption = ({
-  captionName,
-}: Pick<RetrospectiveSettings, "captionName">) =>
-  `${captionName.trim() || DEFAULT_CAPTION_NAME}[] · ${RETROSPECTIVE_YEAR}`;
+export const getCaption = (
+  { captionName }: Pick<RetrospectiveSettings, "captionName">,
+  date?: Date,
+) =>
+  `${captionName.trim() || DEFAULT_CAPTION_NAME}[] · ${getSeason(date).captionSuffix}`;

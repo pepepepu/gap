@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  getCaption,
-  RETROSPECTIVE_YEAR,
-  VIDEO_SIZE,
-} from "../constants/retrospectiva";
+import { getCaption, VIDEO_SIZE } from "../constants/retrospectiva";
+import { getSeason } from "../constants/temporada";
 import { loadFonts } from "../render/fontes";
 import {
   drawRetrospective,
@@ -31,7 +28,7 @@ interface RecordedVideo {
 const createFile = (video: Blob) =>
   new File(
     [video],
-    `gap-retrospectiva-${RETROSPECTIVE_YEAR}.${video.type === "video/mp4" ? "mp4" : "webm"}`,
+    `${getSeason().fileName}.${video.type === "video/mp4" ? "mp4" : "webm"}`,
     { type: video.type },
   );
 

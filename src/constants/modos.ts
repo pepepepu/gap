@@ -1,3 +1,5 @@
+import { RETROSPECTIVE_SEASON, type Season } from "./temporada";
+
 export type ModeId = "live" | "galeria" | "retrospectiva";
 export type Screen = "inicio" | ModeId;
 
@@ -25,10 +27,20 @@ export const GALLERY_MODE: Mode = {
 
 export const RETROSPECTIVE_MODE: Mode = {
   id: "retrospectiva",
-  name: "Retrospectiva",
+  name: RETROSPECTIVE_SEASON.name,
   delimiters: ["*", "*"],
   color: "#1A5CFF",
-  detail: "2026",
+  detail: RETROSPECTIVE_SEASON.detail,
 };
 
-export const MODES = [LIVE_MODE, GALLERY_MODE, RETROSPECTIVE_MODE];
+export const getRetrospectiveMode = ({ name, detail }: Season): Mode => ({
+  ...RETROSPECTIVE_MODE,
+  name,
+  detail,
+});
+
+export const getModes = (season: Season): Mode[] => [
+  LIVE_MODE,
+  GALLERY_MODE,
+  getRetrospectiveMode(season),
+];

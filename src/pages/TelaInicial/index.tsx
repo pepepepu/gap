@@ -2,8 +2,9 @@ import React, { useEffect, useRef } from "react";
 import styled from "styled-components";
 import { version } from "../../../package.json";
 import { Logo, Marcador } from "../../components";
-import { MODES } from "../../constants/modos";
+import { getModes } from "../../constants/modos";
 import { openMode } from "../../hooks/useNavegacao";
+import { useTemporada } from "../../hooks/useTemporada";
 import { useLacunaStore } from "../../store/useLacunaStore";
 import { coverNote, coverScreen, coverTitle } from "../../styles/capa";
 import { isInstagram } from "../../utils/navegador";
@@ -107,6 +108,7 @@ const Footer = styled.footer`
 `;
 
 export const TelaInicial: React.FC = () => {
+  const season = useTemporada();
   const lastMode = useLacunaStore((state) => state.lastMode);
   const lastOptionRef = useRef<HTMLButtonElement>(null);
 
@@ -124,7 +126,7 @@ export const TelaInicial: React.FC = () => {
       </header>
 
       <Options>
-        {MODES.map((mode) => (
+        {getModes(season).map((mode) => (
           <li key={mode.id}>
             <Option
               type="button"
