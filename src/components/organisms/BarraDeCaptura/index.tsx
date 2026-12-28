@@ -1,5 +1,5 @@
 import React from "react";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { CAPTURE_OPTIONS } from "../../../constants/opcoes";
 import { useCaptura } from "../../../hooks/useCaptura";
 import { Button, Carregando, Icone } from "../../atoms";
@@ -8,6 +8,8 @@ import { ControlesBloqueaveis } from "../../molecules";
 type ShutterState = "foto" | "video" | "gravando" | "ocupado";
 
 const SHUTTER_SIZE = 60;
+const CONTROL_SIZE = 38;
+const TRACK_PADDING = 2;
 
 const Bar = styled.div`
   flex-shrink: 0;
@@ -18,13 +20,9 @@ const Bar = styled.div`
   width: 100%;
   max-width: calc(384px + 2rem);
   margin: 0 auto;
-  padding: 12px max(1rem, env(safe-area-inset-right))
+  padding: 18px max(1rem, env(safe-area-inset-right))
     calc(16px + env(safe-area-inset-bottom))
     max(1rem, env(safe-area-inset-left));
-
-  @media (min-width: 1001px) {
-    max-width: 640px;
-  }
 `;
 
 const OpenButton = styled(Button)`
@@ -36,56 +34,68 @@ const OpenButton = styled(Button)`
 const KindSwitch = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
-  max-width: 112px;
-  border: 1px solid ${({ theme }) => theme.colors.ink};
+  width: ${CONTROL_SIZE * 2}px;
+  height: ${CONTROL_SIZE}px;
+  padding: ${TRACK_PADDING}px;
+  background-color: ${({ theme }) => theme.colors.stage};
 `;
 
-const KindButton = styled.button<{ $isActive: boolean }>`
+const lightButton = css`
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  min-width: 0;
-  height: 46px;
   padding: 0;
   border: none;
   border-radius: 0;
-  background-color: ${({ theme, $isActive }) =>
-    $isActive ? theme.colors.ink : theme.colors.surface};
-  color: ${({ theme, $isActive }) =>
-    $isActive ? theme.colors.surface : theme.colors.ink};
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
 
   &:focus-visible {
     z-index: 1;
   }
 `;
 
-const Shutter = styled.button<{ $state: ShutterState }>`
+const KindButton = styled.button<{ $isActive: boolean }>`
+  ${lightButton}
+  background-color: ${({ theme, $isActive }) =>
+    $isActive ? theme.colors.surface : "transparent"};
+  box-shadow: ${({ theme, $isActive }) =>
+    $isActive ? `inset 0 0 0 1px ${theme.colors.border}` : "none"};
+  color: ${({ theme, $isActive }) =>
+    $isActive ? theme.colors.ink : theme.colors.muted};
+
+  &::before {
+    inset: -6px 0 -6px -10px;
+  }
+
+  &:last-child::before {
+    inset: -6px -10px -6px 0;
+  }
+`;
+
+const Shutter = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
   width: ${SHUTTER_SIZE}px;
   height: ${SHUTTER_SIZE}px;
-  padding: 0;
-  border: 3px solid ${({ theme }) => theme.colors.ink};
+  padding: 4px;
+  border: 1.5px solid ${({ theme }) => theme.colors.ink};
   border-radius: 0;
-  background-color: ${({ theme, $state }) =>
-    $state === "gravando"
-      ? theme.colors.ink
-      : $state === "ocupado"
-        ? theme.colors.stage
-        : theme.colors.red};
-  box-shadow: inset 0 0 0 3px
-    ${({ theme, $state }) =>
-      $state === "gravando" ? theme.colors.ink : theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.surface};
   color: ${({ theme }) => theme.colors.ink};
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 
-  &:active:not(:disabled) {
-    border-color: ${({ theme }) => theme.colors.red};
+  &:active:not(:disabled) > span {
+    opacity: 0.75;
   }
 
   &:disabled {
@@ -94,19 +104,30 @@ const Shutter = styled.button<{ $state: ShutterState }>`
 `;
 
 const Core = styled.span<{ $isRecording: boolean }>`
-  width: ${({ $isRecording }) => ($isRecording ? 24 : 16)}px;
-  height: ${({ $isRecording }) => ($isRecording ? 24 : 16)}px;
-  background-color: ${({ theme, $isRecording }) =>
-    $isRecording ? theme.colors.red : theme.colors.ink};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: ${({ $isRecording }) => ($isRecording ? "24px" : "100%")};
+  height: ${({ $isRecording }) => ($isRecording ? "24px" : "100%")};
+  background-color: ${({ theme }) => theme.colors.red};
+`;
+
+const Dot = styled.span`
+  width: 10px;
+  height: 10px;
+  background-color: ${({ theme }) => theme.colors.surface};
 `;
 
 const SwitchCamera = styled(ControlesBloqueaveis)`
   justify-self: end;
 `;
 
-const SwitchButton = styled(Button)`
-  width: 48px;
-  height: 48px;
+const SwitchButton = styled.button`
+  ${lightButton}
+  width: ${CONTROL_SIZE}px;
+  height: ${CONTROL_SIZE}px;
+  background-color: ${({ theme }) => theme.colors.stage};
+  color: ${({ theme }) => theme.colors.ink};
 `;
 
 const SHUTTER_LABELS: Record<Exclude<ShutterState, "ocupado">, string> = {
@@ -168,34 +189,34 @@ export const BarraDeCaptura: React.FC = () => {
               title={name}
               onClick={() => selectKind(value)}
             >
-              <Icone name={icon} size="1.5rem" />
+              <Icone name={icon} size="1.25rem" />
             </KindButton>
           ))}
         </KindSwitch>
       </ControlesBloqueaveis>
       <Shutter
         type="button"
-        $state={state}
         aria-label={label}
         title={label}
         aria-busy={state === "ocupado"}
         disabled={state === "ocupado"}
         onClick={actions[state]}
       >
-        {state === "ocupado" && <Carregando />}
-        {(state === "video" || isRecording) && (
-          <Core $isRecording={isRecording} />
+        {state === "ocupado" ? (
+          <Carregando />
+        ) : (
+          <Core $isRecording={isRecording}>{state === "video" && <Dot />}</Core>
         )}
       </Shutter>
       {canSwitchCamera && (
         <SwitchCamera disabled={!isIdle}>
           <SwitchButton
-            isSquare
+            type="button"
             aria-label="Virar câmera"
             title="Virar câmera"
             onClick={switchCamera}
           >
-            <Icone name="trocarCamera" size="1.5rem" />
+            <Icone name="trocarCamera" size="1.25rem" />
           </SwitchButton>
         </SwitchCamera>
       )}

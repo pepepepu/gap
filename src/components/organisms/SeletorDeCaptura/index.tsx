@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import { FORMAT_OPTIONS } from "../../../constants/opcoes";
 import {
   selectIsRecording,
   useLacunaStore,
@@ -7,7 +8,8 @@ import {
 import { MAX_RECORDING } from "../../../utils/gravacaoDaCamera";
 import { formatTimer } from "../../../utils/tempo";
 import { ControlesBloqueaveis } from "../../molecules";
-import { ControleFormato } from "../Controles";
+
+const STRIP_HEIGHT = 34;
 
 const Container = styled.div`
   position: relative;
@@ -15,21 +17,43 @@ const Container = styled.div`
   width: 100%;
   max-width: calc(384px + 2rem);
   margin: 0 auto;
-  padding: 12px max(1rem, env(safe-area-inset-right)) 0
+  padding: 14px max(1rem, env(safe-area-inset-right)) 0
     max(1rem, env(safe-area-inset-left));
-
-  @media (min-width: 1001px) {
-    max-width: 640px;
-  }
 `;
 
 const Formats = styled.div<{ $isHidden: boolean }>`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background-color: ${({ theme }) => theme.colors.stage};
   visibility: ${({ $isHidden }) => ($isHidden ? "hidden" : "visible")};
+`;
+
+const FormatButton = styled.button<{ $isActive: boolean }>`
+  position: relative;
+  height: ${STRIP_HEIGHT}px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: ${({ theme, $isActive }) =>
+    $isActive ? `inset 0 -2px ${theme.colors.ink}` : "none"};
+  color: ${({ theme, $isActive }) =>
+    $isActive ? theme.colors.ink : theme.colors.muted};
+  font-size: 0.8125rem;
+  font-weight: ${({ $isActive }) => ($isActive ? 700 : 500)};
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+  }
 `;
 
 const Recording = styled.div`
   position: absolute;
-  inset: 12px 1rem 0;
+  inset: 14px 1rem 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -40,20 +64,21 @@ const Timer = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1rem;
+  font-size: 0.8125rem;
+  line-height: 1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 
   &::before {
     content: "";
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
     background-color: ${({ theme }) => theme.colors.red};
   }
 `;
 
 const Progress = styled.div`
-  height: 12px;
+  height: 8px;
   border: 1px solid ${({ theme }) => theme.colors.ink};
   background-color: ${({ theme }) => theme.colors.surface};
 `;
@@ -66,14 +91,26 @@ const Fill = styled.div`
 
 export const SeletorDeCaptura: React.FC = () => {
   const isRecording = useLacunaStore(selectIsRecording);
+  const format = useLacunaStore((state) => state.format);
+  const setFormat = useLacunaStore((state) => state.setFormat);
   const time = useLacunaStore((state) => state.recordingTime);
   const progress = Math.min(1, time / MAX_RECORDING);
 
   return (
     <Container>
       <ControlesBloqueaveis disabled={isRecording}>
-        <Formats $isHidden={isRecording}>
-          <ControleFormato label="Formato" hideTitleOnMobile />
+        <Formats role="group" aria-label="Formato" $isHidden={isRecording}>
+          {FORMAT_OPTIONS.map(({ label, value }) => (
+            <FormatButton
+              key={value}
+              type="button"
+              $isActive={value === format}
+              aria-pressed={value === format}
+              onClick={() => setFormat(value)}
+            >
+              {label}
+            </FormatButton>
+          ))}
         </Formats>
       </ControlesBloqueaveis>
       {isRecording && (
