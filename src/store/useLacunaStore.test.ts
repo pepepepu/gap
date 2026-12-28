@@ -257,3 +257,39 @@ describe("gravação de vídeo no Live", () => {
     expect(getState().liveMode).toBe("opening");
   });
 });
+
+describe("aba aberta na importação", () => {
+  it("abre em Trecho, sem aviso, com a janela inicial", () => {
+    [
+      { duration: 40, length: 15 },
+      { duration: 8, length: 8 },
+    ].forEach(({ duration, length }) => {
+      getState().setActiveTab("cores");
+      getState().setMedia(createVideo(duration));
+      expect(getState()).toMatchObject({
+        activeTab: "trecho",
+        notice: null,
+        clip: { start: 0, length },
+      });
+    });
+  });
+
+  it("não troca de aba com uma foto", () => {
+    getState().setActiveTab("cores");
+    getState().setMedia(createImage());
+    expect(getState().activeTab).toBe("cores");
+  });
+
+  it("sai de Trecho quando a foto substitui o vídeo", () => {
+    getState().setMedia(createVideo());
+    getState().setMedia(createImage());
+    expect(getState().activeTab).toBe("estilo");
+  });
+
+  it("não leva a aba da Galeria para o Live", () => {
+    getState().setMedia(createVideo());
+    getState().setScreen("inicio");
+    getState().setScreen("live");
+    expect(getState().activeTab).toBe("estilo");
+  });
+});

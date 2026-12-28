@@ -20,7 +20,7 @@ interface RetrospectivaState extends RetrospectiveScene {
   updateSettings: (settings: Partial<RetrospectiveSettings>) => void;
   shuffleSeed: () => void;
   addPhoto: (
-    photo: Pick<RetrospectivePhoto, "name" | "source" | "color">,
+    photo: Pick<RetrospectivePhoto, "name" | "source" | "frames" | "color">,
   ) => void;
   setPhotoColor: (id: number, color: string) => void;
   removePhoto: (id: number) => void;
@@ -49,8 +49,12 @@ const renewSeasonTexts = (
   return getSeasonTexts(season);
 };
 
-const releasePhotos = (photos: RetrospectivePhoto[]) =>
-  photos.forEach(({ source }) => releaseCanvas(source));
+const releasePhotos = (
+  photos: Pick<RetrospectivePhoto, "source" | "frames">[],
+) =>
+  photos.forEach(({ source, frames }) =>
+    [source, ...(frames ?? [])].forEach(releaseCanvas),
+  );
 
 const releaseBackground = (background: BackgroundImage | null) => {
   if (background && background.photoId === null) {
@@ -120,10 +124,10 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
     if (get().processing !== null) return;
     set({ seed: Math.floor(Math.random() * 1000000) });
   },
-  addPhoto: ({ name, source, color }) => {
+  addPhoto: ({ name, source, frames, color }) => {
     const { photos, processing } = get();
     if (processing !== "importacao" || photos.length >= MAX_PHOTOS) {
-      releaseCanvas(source);
+      releasePhotos([{ source, frames }]);
       return;
     }
     lastPhotoId += 1;
@@ -131,6 +135,7 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
       id: lastPhotoId,
       name,
       source,
+      frames,
       color,
       originalColor: color,
     };

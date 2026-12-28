@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from "react";
+import React, { useId, useRef } from "react";
 import styled from "styled-components";
 import { useIndicadorDeRolagem } from "../../../hooks/useIndicadorDeRolagem";
 import { SHORT_SCREEN } from "../../../styles/mobile";
@@ -16,6 +16,8 @@ export interface Aba {
 interface AbasProps {
   label: string;
   tabs: Aba[];
+  activeId: string;
+  onSelect: (id: string) => void;
   isDense?: boolean;
   action?: React.ReactNode;
 }
@@ -162,16 +164,17 @@ const PainelRolavel: React.FC<PainelRolavelProps> = ({ isDense, children }) => {
 const Abas: React.FC<AbasProps> = ({
   label,
   tabs,
+  activeId,
+  onSelect,
   isDense = false,
   action,
 }) => {
   const id = useId();
   const tabsRef = useRef(new Map<string, HTMLButtonElement>());
-  const [activeId, setActiveId] = useState(tabs[0].id);
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
 
   const selectTab = (index: number) => {
-    setActiveId(tabs[index].id);
+    onSelect(tabs[index].id);
     tabsRef.current.get(tabs[index].id)?.focus({ preventScroll: true });
   };
 
@@ -218,7 +221,7 @@ const Abas: React.FC<AbasProps> = ({
                 aria-controls={`${id}-panel`}
                 tabIndex={isActive ? 0 : -1}
                 $isActive={isActive}
-                onClick={() => setActiveId(tab.id)}
+                onClick={() => onSelect(tab.id)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
               >
                 <Icone name={tab.icon} />

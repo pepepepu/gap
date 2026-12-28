@@ -22,9 +22,13 @@ export interface SelectionOption<T extends string> {
   icon?: IconName;
 }
 
-export const CAPTURE_OPTIONS: SelectionOption<CaptureKind>[] = [
-  { label: "Foto", value: "foto" },
-  { label: "Vídeo", value: "video" },
+export const CAPTURE_OPTIONS: {
+  label: string;
+  value: CaptureKind;
+  icon: IconName;
+}[] = [
+  { label: "Modo Foto", value: "foto", icon: "capturar" },
+  { label: "Modo Vídeo", value: "video", icon: "filmar" },
 ];
 
 export const FORMAT_OPTIONS: SelectionOption<Format>[] = [

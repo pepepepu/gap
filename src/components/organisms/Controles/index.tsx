@@ -37,7 +37,6 @@ interface ControleRotuladoProps {
 
 interface ControleFormatoProps extends ControleRotuladoProps {
   hideTitleOnMobile?: boolean;
-  optionMinWidth?: number;
 }
 
 export const ControleTexto: React.FC<ControleTextoProps> = ({ lines }) => {
@@ -110,7 +109,6 @@ export const ControleTamanhoTexto: React.FC = () => {
 export const ControleFormato: React.FC<ControleFormatoProps> = ({
   label,
   hideTitleOnMobile,
-  optionMinWidth,
 }) => {
   const format = useLacunaStore((state) => state.format);
   const setFormat = useLacunaStore((state) => state.setFormat);
@@ -122,7 +120,6 @@ export const ControleFormato: React.FC<ControleFormatoProps> = ({
       onChange={setFormat}
       options={FORMAT_OPTIONS}
       hideTitleOnMobile={hideTitleOnMobile}
-      optionMinWidth={optionMinWidth}
     />
   );
 };

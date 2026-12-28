@@ -1,109 +1,97 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { MAX_PHOTOS } from "../constants/retrospectiva";
+import type { RetrospectivePhoto } from "../constants/retrospectiva";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
 import { theme } from "../styles/theme";
+import { createVideoSample } from "../utils/amostra";
+import { isVideoFile } from "../utils/clipe";
 import { isHeic } from "../utils/heic";
 import { extractMainColor } from "../utils/paleta";
 import { createPhotoSource, releaseCanvas } from "../utils/imagem";
-
-const PHOTO_SIZE = 1200;
-const REDUCED_PHOTO_SIZE = 900;
-const FULL_SIZE_PHOTOS = 30;
+import {
+  getImportNotice,
+  getItemSize,
+  selectFiles,
+  type ImportFailures,
+} from "../utils/lote";
 
 interface ImportProgress {
   current: number;
   total: number;
+  isVideo: boolean;
 }
 
-const getMessage = (excess: number, failures: number, heicFailures: number) => {
-  const messages: string[] = [];
-  if (excess > 0) {
-    messages.push(
-      excess === 1
-        ? `O limite é de ${MAX_PHOTOS} fotos: 1 ficou de fora.`
-        : `O limite é de ${MAX_PHOTOS} fotos: ${excess} ficaram de fora.`,
-    );
+const openFile = async (
+  file: File,
+  items: RetrospectivePhoto[],
+  signal: AbortSignal,
+) => {
+  if (isVideoFile(file)) {
+    return createVideoSample(file, getItemSize(items, "video"), signal);
   }
-  if (failures > 0) {
-    messages.push(
-      failures === 1
-        ? "1 arquivo não pôde ser aberto."
-        : `${failures} arquivos não puderam ser abertos.`,
-    );
-  }
-  if (heicFailures > 0) {
-    messages.push(
-      heicFailures === 1
-        ? "1 foto está em HEIC, que este navegador não abre. Envie em JPG ou use o Safari."
-        : `${heicFailures} fotos estão em HEIC, que este navegador não abre. Envie em JPG ou use o Safari.`,
-    );
-  }
-  return messages.join(" ") || null;
+  const source = await createPhotoSource(file, getItemSize(items, "photo"));
+  return { source, frames: null };
+};
+
+const countFailure = (failures: ImportFailures, file: File) => {
+  if (isVideoFile(file)) failures.videos += 1;
+  else if (isHeic(file)) failures.heics += 1;
+  else failures.images += 1;
 };
 
 export const useImportacaoDeFotos = () => {
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const importId = useRef(0);
+  const controllerRef = useRef<AbortController | null>(null);
 
   const cancelImport = () => {
-    importId.current += 1;
+    controllerRef.current?.abort();
     setProgress(null);
     useRetrospectivaStore.getState().finishProcessing("importacao");
   };
 
-  useEffect(
-    () => () => {
-      importId.current += 1;
-    },
-    [],
-  );
+  useEffect(() => () => controllerRef.current?.abort(), []);
 
-  const importPhotos = async (files: File[]) => {
-    const { photos, addPhoto, startProcessing, finishProcessing } =
-      useRetrospectivaStore.getState();
-    if (!startProcessing("importacao")) return;
+  const importFiles = async (files: File[]) => {
+    const { getState } = useRetrospectivaStore;
+    if (!getState().startProcessing("importacao")) return;
 
     const { setNotice } = useLacunaStore.getState();
-    const accepted = files.slice(0, MAX_PHOTOS - photos.length);
-    const currentImport = ++importId.current;
-    const isCurrent = () => currentImport === importId.current;
-    let failures = 0;
-    let heicFailures = 0;
+    const { accepted, ...excess } = selectFiles(files, getState().photos);
+    const failures: ImportFailures = { images: 0, heics: 0, videos: 0 };
+    const controller = new AbortController();
+    const { signal } = controller;
+    controllerRef.current = controller;
 
     setNotice(null);
     try {
       for (const [index, file] of accepted.entries()) {
-        setProgress({ current: index + 1, total: accepted.length });
-        const position = useRetrospectivaStore.getState().photos.length;
-        const maxSize =
-          position < FULL_SIZE_PHOTOS ? PHOTO_SIZE : REDUCED_PHOTO_SIZE;
-
+        setProgress({
+          current: index + 1,
+          total: accepted.length,
+          isVideo: isVideoFile(file),
+        });
         try {
-          const source = await createPhotoSource(file, maxSize);
-          if (!isCurrent()) {
-            releaseCanvas(source);
+          const media = await openFile(file, getState().photos, signal);
+          if (signal.aborted) {
+            [media.source, ...(media.frames ?? [])].forEach(releaseCanvas);
             return;
           }
-          addPhoto({
+          getState().addPhoto({
             name: file.name,
-            source,
-            color: extractMainColor(source) ?? theme.colors.ink,
+            ...media,
+            color: extractMainColor(media.source) ?? theme.colors.ink,
           });
         } catch {
-          if (!isCurrent()) return;
-          if (isHeic(file)) heicFailures += 1;
-          else failures += 1;
+          if (signal.aborted) return;
+          countFailure(failures, file);
         }
       }
-      setNotice(
-        getMessage(files.length - accepted.length, failures, heicFailures),
-      );
+      setNotice(getImportNotice(excess, failures));
     } finally {
-      if (isCurrent()) {
+      if (!signal.aborted) {
         setProgress(null);
-        finishProcessing("importacao");
+        getState().finishProcessing("importacao");
       }
     }
   };
@@ -111,7 +99,7 @@ export const useImportacaoDeFotos = () => {
   const handleFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])];
     event.target.value = "";
-    if (files.length > 0) void importPhotos(files);
+    if (files.length > 0) void importFiles(files);
   };
 
   return {

@@ -7,7 +7,7 @@ import { getSeason } from "../../constants/temporada";
 import { keepCanvasActive, type VideoRecipe } from "../../utils/gravacao";
 import { loadFonts } from "../fontes";
 import { drawRetrospective, obterDuracaoCicloMs } from "./index";
-import { getStep } from "./tempo";
+import { getFrameKey } from "./tempo";
 
 export const createRetrospectiveRecipe = (
   scene: RetrospectiveScene,
@@ -20,16 +20,16 @@ export const createRetrospectiveRecipe = (
       scene.font,
       `${scene.leftText}${scene.rightText}${getCaption(scene)}`,
     );
-    let lastStep = -1;
+    let lastKey = "";
 
     return {
       drawFrame: (time) => {
-        const step = getStep(scene, time);
-        if (step === lastStep) {
+        const key = getFrameKey(scene, time);
+        if (key === lastKey) {
           keepCanvasActive(context);
           return;
         }
-        lastStep = step;
+        lastKey = key;
         drawRetrospective(context, scene, time);
       },
     };

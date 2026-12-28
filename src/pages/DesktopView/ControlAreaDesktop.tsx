@@ -21,7 +21,6 @@ import {
   ControleTamanhoRecorte,
   ControleTamanhoTexto,
   ControleTexto,
-  ControleTrecho,
   ControlesBloqueaveis,
   Icone,
   PanelContainer,
@@ -36,6 +35,7 @@ import {
   useLacunaStore,
 } from "../../store/useLacunaStore";
 import { AcoesDaGaleria } from "./AcoesDaGaleria";
+import { SecaoTrecho } from "./SecaoTrecho";
 
 export const ControlAreaDesktop: React.FC = () => {
   const isLive = useLacunaStore((state) => state.screen === "live");
@@ -74,14 +74,7 @@ export const ControlAreaDesktop: React.FC = () => {
             <AcoesDaGaleria />
           )}
 
-          {hasClip && (
-            <Box display="flex" flexDirection="column" gap="10px">
-              <Text size="0.85rem" weight="600">
-                Trecho
-              </Text>
-              <ControleTrecho />
-            </Box>
-          )}
+          {hasClip && <SecaoTrecho />}
 
           <Box display="flex" flexDirection="column" gap="10px">
             <Text size="0.85rem" weight="600">

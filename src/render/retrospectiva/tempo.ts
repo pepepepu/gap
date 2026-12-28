@@ -5,7 +5,9 @@ import {
   type RetrospectiveScene,
 } from "../../constants/retrospectiva";
 import { shuffle } from "../../utils/aleatorio";
+import { countVideos, getVideoTick, isVideo } from "./amostragem";
 import { getMinCascadeSteps, getMinPulseSteps } from "./coreografia";
+import { createHeldSequence, getRunStart } from "./sequencia";
 
 interface Timeline {
   steps: number;
@@ -17,6 +19,9 @@ type Cadence = Record<Pace, number>;
 const SINGLE_CADENCE: Cadence = { lento: 420, medio: 190, rapido: 110 };
 const CASCADE_CADENCE: Cadence = { lento: 300, medio: 180, rapido: 100 };
 const PULSE_CADENCE: Cadence = { lento: 640, medio: 400, rapido: 240 };
+const MIN_VIDEO_TIME = 1000;
+const MIN_PHOTO_TIME = 100;
+const MAX_VIDEO_STEP = 200;
 const PACE_RATIO: Cadence = { lento: 1, medio: 0.7, rapido: 0.5 };
 
 export const getImageCount = ({ photos }: RetrospectiveScene) =>
@@ -42,11 +47,38 @@ const getStepDuration = (
   return Math.min(cadence[scene.pace], slowest * PACE_RATIO[scene.pace]);
 };
 
+const getSingleStepDuration = (
+  scene: RetrospectiveScene,
+  active: number,
+  images: number,
+) => {
+  const target = getStepDuration(scene, images, SINGLE_CADENCE);
+  const videos = countVideos(scene);
+  if (videos === 0) return target;
+  if (videos === images) return Math.min(target, MAX_VIDEO_STEP);
+  const available = (active - videos * MIN_VIDEO_TIME) / (images - videos);
+  return Math.min(target, Math.max(MIN_PHOTO_TIME, available));
+};
+
+const getVideoHold = (
+  scene: RetrospectiveScene,
+  steps: number,
+  stepDuration: number,
+) => {
+  const videos = countVideos(scene);
+  if (videos === 0) return 1;
+  const available = (steps - getImageCount(scene) + videos) / videos;
+  return Math.max(
+    1,
+    Math.min(Math.ceil(MIN_VIDEO_TIME / stepDuration), Math.floor(available)),
+  );
+};
+
 const getStepCount = (scene: RetrospectiveScene): number => {
   const active = getActiveDuration(scene);
   const images = getImageCount(scene);
   if (scene.model === "single") {
-    const target = getStepDuration(scene, images, SINGLE_CADENCE);
+    const target = getSingleStepDuration(scene, active, images);
     return Math.max(images, Math.round(active / target));
   }
 
@@ -75,29 +107,30 @@ const bounce = (position: number, size: number) => {
   return index < size ? index : (size - 1) * 2 - index;
 };
 
-const createBouncingSequence = (
-  images: number,
-  cover: number,
+const createBouncingItems = (
+  scene: RetrospectiveScene,
   steps: number,
+  getHold: (image: number) => number,
 ) => {
+  const images = getImageCount(scene);
+  const cover = getCoverIndex(scene);
   const last = images - 1;
   const isNearEnd = cover >= last - cover;
   const passage = images + Math.min(cover, last - cover);
-  if (steps >= passage) {
-    const end = isNearEnd ? last * 2 - cover : cover;
-    return Array.from({ length: steps }, (_, step) =>
-      bounce(end + step - (steps - 1), images),
-    );
-  }
+  const end = isNearEnd ? last * 2 - cover : cover;
+  const getBounced = (stepsBack: number) => bounce(end - stepsBack, images);
+  const passageSteps = Array.from({ length: passage }, (_, stepsBack) =>
+    getHold(getBounced(stepsBack)),
+  ).reduce((total, hold) => total + hold, 0);
+  if (steps >= passageSteps) return getBounced;
 
   const others = Array.from({ length: images }, (_, index) => index).filter(
     (index) => index !== cover,
   );
-  return Array.from({ length: steps }, (_, step) =>
-    step === steps - 1
+  return (stepsBack: number) =>
+    stepsBack === 0
       ? cover
-      : others[bounce(others.length - 1 + step - (steps - 2), others.length)],
-  );
+      : others[bounce(others.length - stepsBack, others.length)];
 };
 
 const createOrder = (scene: RetrospectiveScene): number[] => {
@@ -121,21 +154,45 @@ export const getSequence = (scene: RetrospectiveScene): number[] => {
     return [...others, ...others.slice(1, -1).reverse(), ...order.slice(-1)];
   }
 
-  const steps = getStepCount(scene);
+  const { steps, stepDuration } = getTimeline(scene);
+  const videoHold = getVideoHold(scene, steps, stepDuration);
+  const getHold = (image: number) => (isVideo(scene, image) ? videoHold : 1);
   if (scene.order === "vaievolta") {
-    return createBouncingSequence(images, getCoverIndex(scene), steps);
+    const getItem = createBouncingItems(scene, steps, getHold);
+    return createHeldSequence({ steps, getItem, getHold }, images);
   }
   const order = createOrder(scene);
-  return Array.from(
-    { length: steps },
-    (_, step) => order[modulo(step - steps, images)],
-  );
+  const getItem = (stepsBack: number) => order[modulo(-1 - stepsBack, images)];
+  return createHeldSequence({ steps, getItem, getHold }, images);
 };
 
 export const getStep = (scene: RetrospectiveScene, timeMs: number) => {
   const { steps, stepDuration } = getTimeline(scene);
   const time = timeMs % obterDuracaoCicloMs(scene);
   return Math.min(steps - 1, Math.floor(time / stepDuration));
+};
+
+export const getCut = (
+  scene: RetrospectiveScene,
+  sequence: number[],
+  step: number,
+) =>
+  scene.model === "single" &&
+  scene.photos.length > 1 &&
+  isVideo(scene, sequence[step])
+    ? getRunStart(sequence, step)
+    : step;
+
+export const getFrameKey = (scene: RetrospectiveScene, timeMs: number) => {
+  const step = getStep(scene, timeMs);
+  if (countVideos(scene) === 0) return `${step}`;
+
+  const time = timeMs % obterDuracaoCicloMs(scene);
+  if (scene.model === "grid") return `${step}-${getVideoTick(time)}`;
+  const sequence = getSequence(scene);
+  if (!isVideo(scene, sequence[step])) return `${step}`;
+  const start = getRunStart(sequence, step) * getTimeline(scene).stepDuration;
+  return `${step}-${getVideoTick(time - start)}`;
 };
 
 export const getFinalTime = (scene: RetrospectiveScene) => {

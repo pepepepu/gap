@@ -31,7 +31,7 @@ A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`,
  
 ## ⚡ 02. RECORTE & COMPOSIÇÃO // FUNCIONALIDADES
  
-A versão atual é a **2.3.0**. A capa abre três modos, cada um com seu delimitador e sua cor.
+A versão atual é a **2.3.1**. A capa abre três modos, cada um com seu delimitador e sua cor.
  
 ### `ga[■]p` Galeria
  
@@ -45,7 +45,7 @@ Envie uma foto ou um vídeo e monte a página no editor completo. Antes disso, u
 * **Acabamento & Impressão:** Recorte limpo, linha tracejada ou adesivo com borda e sombra, mais grão ajustável, P&B, duotone e meio-tom.
 * **Estilos Prontos:** *Zine*, *Capa*, *Minimal* e *CMYK* mudam o visual sem tocar na foto, no texto ou no enquadramento.
 * **Formatos:** 1:1, 9:16 e 16:9, na vertical ou na horizontal, com o texto ou a imagem primeiro.
-* **Vídeo:** Trechos de 1 a 15 segundos, sem som. O movimento aparece na área principal e dentro dos vãos, com os mesmos recortes, cores e efeitos.
+* **Vídeo:** Trechos de 1 a 15 segundos, sem som. Ao importar, o editor abre direto em **Trecho**, com a janela nos primeiros 15 segundos ou no vídeo inteiro, se ele for menor. O movimento aparece na área principal e dentro dos vãos, com os mesmos recortes, cores e efeitos.
 * **Trilha de Trecho:** Uma tira de miniaturas mostra o vídeo inteiro. Arraste as alças para mudar o início e o fim, ou o meio para deslizar o trecho. A arte acompanha o quadro durante o gesto.
 * **Exportação:** PNG em alta resolução para foto e MP4 ou WebM para vídeo, gerados pelo mesmo desenho da prévia.
 * **Rascunho:** Foto ou vídeo (até 100 MB) e ajustes ficam guardados no próprio aparelho e voltam ao reabrir a Galeria. **Apagar rascunho** remove tudo e volta ao início.
@@ -54,21 +54,22 @@ Envie uma foto ou um vídeo e monte a página no editor completo. Antes disso, u
  
 A câmera preenche a lacuna em tempo real, em dois passos.
  
-1. **Capturar:** Escolha entre Foto e Vídeo, o formato (1:1, 9:16 ou 16:9) e a câmera, com a composição já montada. O vídeo é gravado sem som e para sozinho em 15 segundos.
+1. **Capturar:** O formato (1:1, 9:16 ou 16:9) fica acima de uma barra de câmera: Foto e Vídeo à esquerda, obturador quadrado no centro e troca de câmera à direita, com a composição já montada. O vídeo é gravado sem som e para sozinho em 15 segundos.
 2. **Editar:** A captura abre no mesmo editor da Galeria. No vídeo, a trilha de trecho também está lá. Dá para refazer sem perder o texto, o estilo nem o formato.
  
 ### `ga*■*p` Retrospectiva 2026
  
-Até 60 fotos em cortes secos, em uma página 9:16 de 1080 × 1920. A partir de 01/01/2027, pela data do aparelho, o modo passa a se chamar **Dump** na interface, na ficha técnica e no nome do vídeo.
+Até 60 fotos e vídeos em cortes secos, em uma página 9:16 de 1080 × 1920. A partir de 01/01/2027, pela data do aparelho, o modo passa a se chamar **Dump** na interface, na ficha técnica e no nome do vídeo.
  
-* **Vão Único:** As fotos se revezam entre dois textos, em proporção compacta, 1:1 ou 3:4.
-* **Múltiplos Vãos:** Grades de 6, 9 ou 12 vãos, com entrada em *Cascata* ou *Pulso*. O texto ocupa até duas linhas, sempre justificadas na largura da grade.
+* **Fotos e Vídeos Juntos:** O mesmo lote aceita os dois, com no máximo 8 vídeos. De cada vídeo entram os primeiros 2,5 segundos, sem som, em repetição. A cor sai de um quadro do próprio vídeo.
+* **Vão Único:** As fotos se revezam entre dois textos, em proporção compacta, 1:1 ou 3:4. Cada vídeo fica cerca de 1 segundo em cena quando o tamanho do lote permite.
+* **Múltiplos Vãos:** Grades de 6, 9 ou 12 vãos, com entrada em *Cascata* ou *Pulso*. O texto ocupa até duas linhas, sempre justificadas na largura da grade. Os vídeos rodam em todos os vãos em que aparecem.
 * **Símbolos:** Colchetes, chaves, asteriscos, parênteses, barras ou nenhum, com os vãos limpos.
 * **Cores Dinâmicas:** Fundo e símbolos podem ser fixos, seguir a cor de cada foto ou alternar em ordem sorteada. A cor de cada foto pode ser trocada à mão.
 * **Imagem de Fundo:** Envie uma imagem ou use uma das fotos, com véu claro, escuro ou nenhum. O texto mantém contraste mínimo de 4,5:1.
 * **Grão:** A mesma textura da Galeria, de 0 a 100%, na prévia e no vídeo.
 * **Ficha Técnica:** Assina a página com `gap[] · 2026` ou com o nome que você escolher. No Dump, o ano dá lugar a `Dump`.
-* **Ritmo:** Vídeos de 10, 15 ou 20 segundos, com três velocidades, três ordens e quatro pausas na capa final. No vão único, todas as fotos aparecem ao menos uma vez.
+* **Ritmo:** Vídeos de 10, 15 ou 20 segundos, com três velocidades, três ordens e quatro pausas na capa final. No vão único, todos os itens aparecem ao menos uma vez.
 * **Vídeo:** Gravação local e sem som, em MP4 (H.264) quando o navegador oferece suporte e em WebM nos demais.
  
 ### Feito para o celular
@@ -88,7 +89,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 | **Randomizar** | Botão na barra inferior | Embaralha a posição dos recortes até surgir uma composição que você não teria planejado |
 | **Salvar a arte no iPhone** | Pressionar e segurar a arte exportada | A arte abre em tela cheia e vai para o app Fotos |
 | **Escolher o trecho do vídeo** | Arrastar as alças ou o meio da trilha | O trecho muda entre 1 e 15 segundos; no teclado, as setas ajustam em passos de 0,1 s |
-| **Escolher a capa final** | Tocar em uma foto da Retrospectiva | Ela fecha cada ciclo e recebe a pausa |
+| **Escolher a capa final** | Tocar em uma miniatura da Retrospectiva | Ela fecha cada ciclo e recebe a pausa |
 | **Salvar o vídeo** | Exportar e depois Salvar ou Baixar | No celular abre o menu de compartilhamento; no computador, baixa o arquivo |
  
 ---
@@ -97,9 +98,9 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
  
 1. **A foto não sai do aparelho:** Câmera, leitura, recorte, efeitos e gravação do vídeo acontecem no navegador. Não há servidor recebendo imagens, nem conta para criar.
 2. **Fontes junto com o app:** As quatro famílias são servidas pelo próprio site, sem chamadas a serviços externos.
-3. **Memória sob controle:** Fotos grandes são reduzidas antes do uso e a exportação respeita limites seguros de canvas para o iOS.
+3. **Memória sob controle:** Fotos grandes são reduzidas antes do uso e a exportação respeita limites seguros de canvas para o iOS. Na Retrospectiva, cada vídeo vira uma sequência curta de quadros leves e o arquivo é fechado logo depois da leitura.
 4. **Rascunho sob seu controle:** Só a Galeria guarda trabalho, em IndexedDB, neste navegador e neste aparelho. Se faltar espaço, o app avisa e continua funcionando.
-5. **Limpeza automática:** A câmera desliga ao terminar a gravação e ao sair do Live, as fotos da Retrospectiva são descartadas ao voltar para a capa e os endereços temporários são liberados depois do uso.
+5. **Limpeza automática:** A câmera desliga ao terminar a gravação e ao sair do Live, as fotos e os quadros de vídeo da Retrospectiva são descartados ao voltar para a capa e os endereços temporários são liberados depois do uso.
 6. **Erros sem surpresa:** Se a imagem não puder ser aberta ou o navegador não gravar vídeo, o app avisa e mantém o que já estava na tela.
 7. **Edição protegida:** Enquanto fotos, fundo ou vídeo são processados, os controles ficam travados e só o cancelamento continua disponível.
 8. **Saída confirmada:** Com trabalho em andamento na Galeria ou na Retrospectiva, voltar pede confirmação, e o foco começa em *Continuar*.
@@ -122,7 +123,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 141 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 170 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, vídeos na Retrospectiva, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

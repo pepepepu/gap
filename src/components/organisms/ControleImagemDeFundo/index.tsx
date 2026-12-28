@@ -90,7 +90,7 @@ export const ControleImagemDeFundo: React.FC<ControleImagemDeFundoProps> = ({
             {!hasPhotos && "Enviar imagem"}
           </Button>
           {hasPhotos && (
-            <Photos role="group" aria-label="Fotos para o fundo">
+            <Photos role="group" aria-label="Mídia para o fundo">
               {photos.map((photo, index) => {
                 const isActive = background?.photoId === photo.id;
                 return (
@@ -99,7 +99,7 @@ export const ControleImagemDeFundo: React.FC<ControleImagemDeFundoProps> = ({
                     type="button"
                     $isActive={isActive}
                     aria-pressed={isActive}
-                    aria-label={`Usar a foto ${index + 1} como fundo`}
+                    aria-label={`Usar ${photo.frames ? "um quadro do vídeo" : "a foto"} ${index + 1} como fundo`}
                     onClick={() => {
                       choosePhoto(photo);
                       setReplaced(null);

@@ -18,6 +18,7 @@ export interface RetrospectivePhoto {
   id: number;
   name: string;
   source: HTMLCanvasElement;
+  frames: HTMLCanvasElement[] | null;
   color: string;
   originalColor: string;
 }
@@ -79,6 +80,9 @@ export const BRAND_COLORS = [
 ];
 
 export const MAX_PHOTOS = 60;
+export const MAX_VIDEOS = 8;
+export const SAMPLE_LENGTH = 2.5;
+export const SAMPLE_RATE = 10;
 export const MAX_SIDE_TEXT = 28;
 export const MAX_CAPTION_NAME = 18;
 export const DEFAULT_CAPTION_NAME = "gap";

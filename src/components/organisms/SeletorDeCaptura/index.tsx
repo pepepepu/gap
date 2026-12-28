@@ -1,19 +1,12 @@
 import React from "react";
 import styled from "styled-components";
-import { CAPTURE_OPTIONS } from "../../../constants/opcoes";
-import { onMobile } from "../../../styles/mobile";
 import {
   selectIsRecording,
   useLacunaStore,
-  type CaptureKind,
 } from "../../../store/useLacunaStore";
-import { UNSUPPORTED_VIDEO_NOTICE } from "../../../utils/gravacao";
-import {
-  canRecordStream,
-  MAX_RECORDING,
-} from "../../../utils/gravacaoDaCamera";
+import { MAX_RECORDING } from "../../../utils/gravacaoDaCamera";
 import { formatTimer } from "../../../utils/tempo";
-import { ControlesBloqueaveis, SelectionGroup } from "../../molecules";
+import { ControlesBloqueaveis } from "../../molecules";
 import { ControleFormato } from "../Controles";
 
 const Container = styled.div`
@@ -30,18 +23,8 @@ const Container = styled.div`
   }
 `;
 
-const Options = styled.div<{ $isHidden: boolean }>`
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  align-items: end;
-  gap: 8px;
+const Formats = styled.div<{ $isHidden: boolean }>`
   visibility: ${({ $isHidden }) => ($isHidden ? "hidden" : "visible")};
-
-  ${onMobile} {
-    svg {
-      display: none;
-    }
-  }
 `;
 
 const Recording = styled.div`
@@ -82,38 +65,16 @@ const Fill = styled.div`
 `;
 
 export const SeletorDeCaptura: React.FC = () => {
-  const captureKind = useLacunaStore((state) => state.captureKind);
   const isRecording = useLacunaStore(selectIsRecording);
   const time = useLacunaStore((state) => state.recordingTime);
   const progress = Math.min(1, time / MAX_RECORDING);
 
-  const selectKind = (kind: CaptureKind) => {
-    const { setCaptureKind, setNotice } = useLacunaStore.getState();
-    if (kind === "video" && !canRecordStream()) {
-      setNotice(UNSUPPORTED_VIDEO_NOTICE);
-      return;
-    }
-    setCaptureKind(kind);
-  };
-
   return (
     <Container>
       <ControlesBloqueaveis disabled={isRecording}>
-        <Options $isHidden={isRecording}>
-          <SelectionGroup
-            label="Captura"
-            value={captureKind}
-            onChange={selectKind}
-            options={CAPTURE_OPTIONS}
-            optionMinWidth={44}
-            hideTitleOnMobile
-          />
-          <ControleFormato
-            label="Formato"
-            hideTitleOnMobile
-            optionMinWidth={44}
-          />
-        </Options>
+        <Formats $isHidden={isRecording}>
+          <ControleFormato label="Formato" hideTitleOnMobile />
+        </Formats>
       </ControlesBloqueaveis>
       {isRecording && (
         <Recording>

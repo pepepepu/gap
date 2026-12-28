@@ -3,11 +3,18 @@ import type {
   RetrospectiveScene,
 } from "../constants/retrospectiva";
 
-const createPhotos = (count: number): RetrospectivePhoto[] =>
+export const createFrames = (count: number) =>
+  Array.from({ length: count }, (): HTMLCanvasElement => ({}) as never);
+
+const createPhotos = (
+  count: number,
+  videoIds: number[],
+): RetrospectivePhoto[] =>
   Array.from({ length: count }, (_, index) => ({
     id: index + 1,
     name: `foto-${index + 1}`,
     source: {} as HTMLCanvasElement,
+    frames: videoIds.includes(index + 1) ? createFrames(25) : null,
     color: "#141416",
     originalColor: "#141416",
   }));
@@ -15,12 +22,13 @@ const createPhotos = (count: number): RetrospectivePhoto[] =>
 export const createScene = (
   photoCount: number,
   settings: Partial<RetrospectiveScene> = {},
+  videoIds: number[] = [],
 ): RetrospectiveScene => ({
   model: "single",
   gapRatio: "retrato",
   gridSize: "9",
   choreography: "cascata",
-  photos: createPhotos(photoCount),
+  photos: createPhotos(photoCount, videoIds),
   coverId: null,
   background: null,
   leftText: "20",

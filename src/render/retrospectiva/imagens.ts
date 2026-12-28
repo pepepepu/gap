@@ -4,8 +4,13 @@ import {
 } from "../../constants/retrospectiva";
 import { clipArea } from "../forma";
 import type { Area } from "../geometria";
+import { getVideoFrame } from "./amostragem";
 
-export type ImagePainter = (index: number, area: Area) => void;
+export type ImagePainter = (
+  index: number,
+  area: Area,
+  startMs?: number,
+) => void;
 
 const drawBlock = (
   context: CanvasRenderingContext2D,
@@ -57,10 +62,16 @@ export const createImagePainter =
   (
     context: CanvasRenderingContext2D,
     { photos }: RetrospectiveScene,
+    timeMs: number,
   ): ImagePainter =>
-  (index, area) => {
+  (index, area, startMs = 0) => {
     clipArea(context, area, () => {
-      if (photos.length > 0) drawPhoto(context, photos[index].source, area);
-      else drawBlock(context, index, area);
+      if (photos.length === 0) {
+        drawBlock(context, index, area);
+        return;
+      }
+      const { source, frames } = photos[index];
+      const frame = frames?.[getVideoFrame(timeMs - startMs, frames.length)];
+      drawPhoto(context, frame ?? source, area);
     });
   };

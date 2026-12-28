@@ -9,8 +9,10 @@ import type { ImagePainter } from "./imagens";
 export interface ModelFrame {
   scene: RetrospectiveScene;
   sequence: number[];
+  cut: number;
   step: number;
   steps: number;
+  stepDuration: number;
   textColor: string;
   plate: string | null;
   paintImage: ImagePainter;

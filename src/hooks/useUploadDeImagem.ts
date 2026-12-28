@@ -1,11 +1,9 @@
 import { useRef, type ChangeEvent } from "react";
-import { MAX_CLIP_LENGTH } from "../constants/clipe";
 import { selectIsBusy, useLacunaStore } from "../store/useLacunaStore";
 import { isVideoFile } from "../utils/clipe";
 import { copyFile } from "../utils/imagem";
 import { loadPhoto, loadVideo } from "../utils/midia";
 import { deleteDraft } from "../utils/rascunho";
-import { formatSeconds } from "../utils/tempo";
 import { runMediaLoad } from "./carregamentoDeMidia";
 
 export const useUploadDeImagem = () => {
@@ -31,12 +29,6 @@ export const useUploadDeImagem = () => {
           return;
         }
         setMedia(media);
-        const duration = media.clip?.duration ?? 0;
-        if (duration > MAX_CLIP_LENGTH) {
-          setNotice(
-            `O vídeo tem ${formatSeconds(duration * 1000)}. Usamos os primeiros ${MAX_CLIP_LENGTH}s; mude em Trecho.`,
-          );
-        }
       } catch {
         if (signal.aborted) return;
         setNotice(

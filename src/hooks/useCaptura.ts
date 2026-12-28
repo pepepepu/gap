@@ -1,4 +1,6 @@
-import { useLacunaStore } from "../store/useLacunaStore";
+import { useLacunaStore, type CaptureKind } from "../store/useLacunaStore";
+import { UNSUPPORTED_VIDEO_NOTICE } from "../utils/gravacao";
+import { canRecordStream } from "../utils/gravacaoDaCamera";
 import { extractColors } from "../utils/paleta";
 import { useTelaAcesa } from "./useTelaAcesa";
 
@@ -18,6 +20,15 @@ export const useCaptura = () => {
     if (liveSource) capturePhoto(extractColors(liveSource));
   };
 
+  const selectKind = (kind: CaptureKind) => {
+    const { setCaptureKind, setNotice } = useLacunaStore.getState();
+    if (kind === "video" && !canRecordStream()) {
+      setNotice(UNSUPPORTED_VIDEO_NOTICE);
+      return;
+    }
+    setCaptureKind(kind);
+  };
+
   return {
     liveMode,
     captureKind,
@@ -25,6 +36,7 @@ export const useCaptura = () => {
     startLive,
     switchCamera,
     capture,
+    selectKind,
     startRecording,
     stopRecording,
   };

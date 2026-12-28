@@ -11,7 +11,13 @@ import { drawPageGrain } from "./graoDaPagina";
 import { createImagePainter } from "./imagens";
 import { CAPTION_BASELINE, getContentArea, type ModelRenderer } from "./modelo";
 import { drawGrid } from "./multiplosVaos";
-import { getSequence, getStep, getTimeline } from "./tempo";
+import {
+  getCut,
+  getSequence,
+  getStep,
+  getTimeline,
+  obterDuracaoCicloMs,
+} from "./tempo";
 import { drawSingleGap } from "./vaoUnico";
 
 export { obterDuracaoCicloMs } from "./tempo";
@@ -61,7 +67,8 @@ export const drawRetrospective = (
   const step = getStep(scene, timeMs);
   const sequence = getSequence(scene);
   const timeline = getTimeline(scene);
-  const page = getPaperColor(scene, sequence, { ...timeline, step });
+  const cut = getCut(scene, sequence, step);
+  const page = getPaperColor(scene, sequence, { ...timeline, step: cut });
   const { paper, textColor, symbolText, plate } = getSurface(scene, page);
 
   context.save();
@@ -75,11 +82,16 @@ export const drawRetrospective = (
   RENDERERS[scene.model](context, {
     scene,
     sequence,
+    cut,
     step,
-    steps: timeline.steps,
+    ...timeline,
     textColor,
     plate,
-    paintImage: createImagePainter(context, scene),
+    paintImage: createImagePainter(
+      context,
+      scene,
+      timeMs % obterDuracaoCicloMs(scene),
+    ),
     getColor: (image, position) =>
       getSymbolColor(scene, paper, symbolText, image, position),
   });

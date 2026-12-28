@@ -11,7 +11,7 @@ import {
   type RetrospectiveScene,
 } from "../constants/retrospectiva";
 import { drawRetrospective } from "../render/retrospectiva";
-import { getFinalTime, getStep } from "../render/retrospectiva/tempo";
+import { getFinalTime, getFrameKey } from "../render/retrospectiva/tempo";
 import {
   selectScene,
   useRetrospectivaStore,
@@ -44,7 +44,7 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<RetrospectiveScene | null>(null);
   const elapsedRef = useRef(0);
-  const frameRef = useRef(-1);
+  const frameRef = useRef("");
   const hasPhotos = photos.length > 0;
   const layoutKey = [model, choreography, duration, pace, coverPause].join();
   const previousRef = useRef({ hasPhotos, coverId, layoutKey });
@@ -54,7 +54,7 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
     const currentScene = sceneRef.current;
     if (!context || !currentScene) return;
 
-    const frame = getStep(currentScene, elapsedRef.current);
+    const frame = getFrameKey(currentScene, elapsedRef.current);
     if (!isForced && frame === frameRef.current) return;
     frameRef.current = frame;
     drawRetrospective(context, currentScene, elapsedRef.current);

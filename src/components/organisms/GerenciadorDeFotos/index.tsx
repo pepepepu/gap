@@ -4,6 +4,8 @@ import { createPhotoSwatches } from "../../../constants/cores";
 import { SYMBOL_COLORS } from "../../../constants/opcoesRetrospectiva";
 import {
   MAX_PHOTOS,
+  MAX_VIDEOS,
+  SAMPLE_LENGTH,
   type RetrospectivePhoto,
 } from "../../../constants/retrospectiva";
 import {
@@ -91,6 +93,17 @@ const CoverLabel = styled.span`
   font-weight: 600;
 `;
 
+const VideoLabel = styled.span`
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  padding: 4px;
+  background-color: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.surface};
+`;
+
 const OptionsButton = styled.button<{ $color: string }>`
   position: absolute;
   top: 0;
@@ -120,6 +133,11 @@ const ActionButton = styled(Button)`
   font-size: 0.75rem;
 `;
 
+const getKind = ({ frames }: RetrospectivePhoto) => (frames ? "Vídeo" : "Foto");
+
+const getTarget = (photo: RetrospectivePhoto, position: number) =>
+  `${photo.frames ? "do vídeo" : "da foto"} ${position}`;
+
 const Miniatura = memo<MiniaturaProps>(
   ({ photo, position, isCover, onOpen }) => {
     const setCover = useRetrospectivaStore((state) => state.setCover);
@@ -130,17 +148,22 @@ const Miniatura = memo<MiniaturaProps>(
           type="button"
           $isCover={isCover}
           aria-pressed={isCover}
-          aria-label={`Foto ${position}, usar como capa final`}
+          aria-label={`${getKind(photo)} ${position}, usar como capa final`}
           title={photo.name}
           onClick={() => setCover(photo.id)}
         >
           <MiniaturaDeFoto source={photo.source} size={THUMB_SIZE} />
+          {photo.frames && (
+            <VideoLabel data-selo="video">
+              <Icone name="filme" size="16px" />
+            </VideoLabel>
+          )}
           {isCover && <CoverLabel>Capa</CoverLabel>}
         </CoverButton>
         <OptionsButton
           type="button"
           $color={photo.color}
-          aria-label={`Opções da foto ${position}`}
+          aria-label={`Opções ${getTarget(photo, position)}`}
           title="Cor e opções"
           onClick={() => onOpen(photo.id)}
         >
@@ -176,11 +199,11 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
   };
 
   return (
-    <Container role="group" aria-label={`Opções da foto ${position}`}>
+    <Container role="group" aria-label={`Opções ${getTarget(photo, position)}`}>
       <Toolbar>
         <ActionButton onClick={onClose}>
           <Icone name="voltar" size="1rem" />
-          Foto {position}
+          {getKind(photo)} {position}
         </ActionButton>
         <ActionButton
           variant={isCover ? "primary" : "secondary"}
@@ -196,7 +219,7 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
         </ActionButton>
       </Toolbar>
       <FaixaDeCores
-        label={`Cor da foto ${position}`}
+        label={`Cor ${getTarget(photo, position)}`}
         value={photo.color}
         colors={colors}
         onChange={(color) => setPhotoColor(photo.id, color)}
@@ -243,14 +266,14 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
           onClick={openFilePicker}
         >
           <Icone name="mais" size="1.1rem" />
-          Adicionar fotos
+          Adicionar mídia
         </Button>
         {photos.length > 0 && <Button onClick={clearPhotos}>Limpar</Button>}
       </Toolbar>
       <Text size="0.75rem" color="muted" style={{ lineHeight: 1.4 }}>
         {photos.length > 0
-          ? `${photos.length}/${MAX_PHOTOS} · Toque na foto para usar como capa.`
-          : `Até ${MAX_PHOTOS} fotos. A última vira a capa final.`}
+          ? `${photos.length}/${MAX_PHOTOS} · Toque na miniatura para usar como capa.`
+          : `Até ${MAX_PHOTOS} fotos e vídeos (no máximo ${MAX_VIDEOS} vídeos). De cada vídeo entram os primeiros ${SAMPLE_LENGTH.toLocaleString("pt-BR")}s, sem som. O último item vira a capa final.`}
       </Text>
       {photos.length > 0 && (
         <Grid>

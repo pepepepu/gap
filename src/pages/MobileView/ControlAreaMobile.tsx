@@ -26,8 +26,10 @@ import {
   type Aba,
 } from "../../components";
 import {
+  DEFAULT_TAB,
   selectClip,
   selectIsBusy,
+  TRIM_TAB,
   useLacunaStore,
 } from "../../store/useLacunaStore";
 
@@ -50,7 +52,7 @@ const Divider = styled.div`
 
 const TABS: Aba[] = [
   {
-    id: "estilo",
+    id: DEFAULT_TAB,
     label: "Estilo",
     icon: "estilo",
     content: <ControleEstilo />,
@@ -119,7 +121,7 @@ const TABS: Aba[] = [
 const CLIP_TABS: Aba[] = [
   TABS[0],
   {
-    id: "trecho",
+    id: TRIM_TAB,
     label: "Trecho",
     icon: "ritmo",
     content: <ControleTrecho />,
@@ -129,6 +131,8 @@ const CLIP_TABS: Aba[] = [
 
 export const ControlAreaMobile: React.FC = () => {
   const hasClip = useLacunaStore((state) => selectClip(state) !== null);
+  const activeTab = useLacunaStore((state) => state.activeTab);
+  const setActiveTab = useLacunaStore((state) => state.setActiveTab);
   const isBusy = useLacunaStore(selectIsBusy);
   const randomizePositions = useLacunaStore(
     (state) => state.randomizePositions,
@@ -140,6 +144,8 @@ export const ControlAreaMobile: React.FC = () => {
         <Abas
           label="Ferramentas"
           tabs={hasClip ? CLIP_TABS : TABS}
+          activeId={activeTab}
+          onSelect={setActiveTab}
           action={
             <Button
               isSquare

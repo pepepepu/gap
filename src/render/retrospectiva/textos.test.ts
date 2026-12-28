@@ -40,6 +40,8 @@ describe.each(RATIOS)("vão único em proporção %s", (gapRatio) => {
         sequence: [0, 1, 2],
         step: 0,
         steps: 3,
+        cut: 0,
+        stepDuration: 190,
         textColor: "#141416",
         plate: null,
         paintImage: (_, area) => {

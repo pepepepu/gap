@@ -61,8 +61,12 @@ export interface Filmstrip {
   isComplete: boolean;
 }
 
+export const DEFAULT_TAB = "estilo";
+export const TRIM_TAB = "trecho";
+
 interface LacunaState extends Composition {
   screen: Screen;
+  activeTab: string;
   lastMode: ModeId | null;
   previewSource: ImageSource | null;
   mediaFile: Blob | null;
@@ -88,6 +92,7 @@ interface LacunaState extends Composition {
   isConfirmingExit: boolean;
   appliedTextSize: number | null;
   setScreen: (screen: Screen) => void;
+  setActiveTab: (activeTab: string) => void;
   setText: (text: string) => void;
   setFormat: (format: Format) => void;
   setOrientation: (orientation: Orientation) => void;
@@ -162,11 +167,20 @@ export const selectIsRecording = ({ liveMode }: { liveMode: LiveMode }) =>
   liveMode === "stopping" ||
   liveMode === "preparing";
 
+const getUploadTab = (
+  { activeTab }: { activeTab: string },
+  { clip }: LoadedMedia,
+) => {
+  if (clip) return TRIM_TAB;
+  return activeTab === TRIM_TAB ? DEFAULT_TAB : activeTab;
+};
+
 const getClipKey = ({ screen }: { screen: Screen }) =>
   screen === "live" ? "liveClip" : "clip";
 
 export const useLacunaStore = create<LacunaState>((set) => ({
   screen: "inicio",
+  activeTab: DEFAULT_TAB,
   lastMode: null,
   ...createComposition(createExamplePositions()),
   ...NO_MEDIA,
@@ -191,6 +205,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
       const isSwitching = isLive || state.screen === "live";
       return {
         screen,
+        activeTab: DEFAULT_TAB,
         lastMode: screen === "inicio" ? state.lastMode : screen,
         notice: null,
         isConfirmingExit: false,
@@ -207,6 +222,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
         ...(isLive && { photoView: DEFAULT_PHOTO_VIEW }),
       };
     }),
+  setActiveTab: (activeTab) => set({ activeTab }),
   setText: (text) => set({ text }),
   setFormat: (format) => set({ format }),
   setOrientation: (orientation) => set({ orientation }),
@@ -241,7 +257,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
           ? {
               inactiveComposition: { ...state.inactiveComposition, ...changes },
             }
-          : changes),
+          : { ...changes, activeTab: getUploadTab(state, media) }),
       };
     }),
   restoreDraft: (media, composition) =>
@@ -270,6 +286,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
     ),
   discardGallery: () =>
     set({
+      activeTab: DEFAULT_TAB,
       ...createComposition(createExamplePositions()),
       ...NO_MEDIA,
       draftStatus: "empty",
@@ -277,7 +294,13 @@ export const useLacunaStore = create<LacunaState>((set) => ({
     }),
   setDraftStatus: (draftStatus) =>
     set((state) => (state.draftStatus === draftStatus ? {} : { draftStatus })),
-  startLive: () => set({ ...LIVE_OFF, liveMode: "opening", notice: null }),
+  startLive: () =>
+    set({
+      ...LIVE_OFF,
+      activeTab: DEFAULT_TAB,
+      liveMode: "opening",
+      notice: null,
+    }),
   stopLive: () => set(LIVE_OFF),
   capturePhoto: (liveColors) =>
     set((state) =>

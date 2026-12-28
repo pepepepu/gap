@@ -134,7 +134,17 @@ const drawSideText = (
 
 export const drawSingleGap: ModelRenderer = (
   context,
-  { scene, sequence, step, textColor, plate, paintImage, getColor },
+  {
+    scene,
+    sequence,
+    cut,
+    step,
+    stepDuration,
+    textColor,
+    plate,
+    paintImage,
+    getColor,
+  },
 ) => {
   const layout = getLayout(context, scene, plate ? PLATE_PADDING : 0);
   const { fontSize, gapWidth, gapHeight, symbolWidth, advance, x, centerY } =
@@ -166,7 +176,11 @@ export const drawSingleGap: ModelRenderer = (
     textColor,
     plate,
   );
-  paintImage(image, { x: gapX, y, width: gapWidth, height: gapHeight });
+  paintImage(
+    image,
+    { x: gapX, y, width: gapWidth, height: gapHeight },
+    cut * stepDuration,
+  );
 
   const drawSide = (side: "left" | "right", sideX: number) =>
     drawDelimiter(
@@ -174,7 +188,7 @@ export const drawSingleGap: ModelRenderer = (
       scene.symbol,
       side,
       { x: sideX, y, width: symbolWidth, height: gapHeight },
-      getColor(image, step),
+      getColor(image, cut),
       SYMBOL_THICKNESS * Math.max(gapWidth, 300),
     );
   drawSide("left", symbolX);

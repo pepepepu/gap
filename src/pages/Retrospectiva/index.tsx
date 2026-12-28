@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import styled from "styled-components";
 import {
   Abas,
@@ -86,6 +86,7 @@ export const Retrospectiva: React.FC = () => {
   const season = useTemporada();
   const mode = getRetrospectiveMode(season);
   const isMobile = useMobile();
+  const [activeTab, setActiveTab] = useState("modelo");
   const { inputRef, handleFiles, progress, openFilePicker, cancelImport } =
     useImportacaoDeFotos();
   const {
@@ -130,8 +131,8 @@ export const Retrospectiva: React.FC = () => {
       content: <ControleModelo />,
     },
     {
-      id: "fotos",
-      label: "Fotos",
+      id: "midia",
+      label: "Mídia",
       icon: "fotos",
       content: <GerenciadorDeFotos openFilePicker={openFilePicker} />,
     },
@@ -162,9 +163,9 @@ export const Retrospectiva: React.FC = () => {
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,video/*"
         multiple
-        aria-label="Adicionar fotos"
+        aria-label="Adicionar fotos e vídeos"
         disabled={isBusy}
         style={{ display: "none" }}
         onChange={handleFiles}
@@ -225,10 +226,10 @@ export const Retrospectiva: React.FC = () => {
         <PalcoRetrospectiva isSuspended={isBusy} />
         {processing === "importacao" && (
           <Processamento
-            label="Preparando fotos"
+            label="Preparando mídia"
             detail={
               progress
-                ? `Foto ${progress.current} de ${progress.total}`
+                ? `${progress.isVideo ? "Vídeo" : "Foto"} · ${progress.current} de ${progress.total}`
                 : undefined
             }
             onCancel={cancelImport}
@@ -242,7 +243,13 @@ export const Retrospectiva: React.FC = () => {
       {isMobile && (
         <Tools>
           <ControlesBloqueaveis disabled={isBusy} aria-busy={isBusy}>
-            <Abas label={season.toolsLabel} tabs={tabs} isDense />
+            <Abas
+              label={season.toolsLabel}
+              tabs={tabs}
+              activeId={activeTab}
+              onSelect={setActiveTab}
+              isDense
+            />
           </ControlesBloqueaveis>
         </Tools>
       )}
