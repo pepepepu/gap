@@ -17,9 +17,10 @@ const SAMPLE_COUNT = 3;
 
 export const createClipRecipe = (
   composition: Composition,
-  { video }: ClipPlayer,
+  player: ClipPlayer,
   { start, length }: Trim,
 ): VideoRecipe => {
+  const { video } = player;
   const { font, format, orientation, order, text } = composition;
   const geometry = getGeometry(format, orientation, order);
   const scale = SHORT_SIDE / Math.min(geometry.width, geometry.height);
@@ -37,7 +38,7 @@ export const createClipRecipe = (
       let isMeasured = false;
 
       const drawCurrentFrame = (target: CanvasRenderingContext2D) => {
-        copyVideoFrame(video, frame, MAX_FRAME_SIZE);
+        copyVideoFrame(player, frame, MAX_FRAME_SIZE);
         publishFrame(frame);
         target.setTransform(scale, 0, 0, scale, 0, 0);
         drawComposition(target, composition, geometry, frame, layer);

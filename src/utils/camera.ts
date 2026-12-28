@@ -4,6 +4,7 @@ export type CameraFacing = "user" | "environment";
 
 export interface CameraSession {
   video: HTMLVideoElement;
+  stream: MediaStream;
   deviceId: string | undefined;
   isMirrored: boolean;
   stop: () => void;
@@ -96,6 +97,7 @@ export const openCamera = async ({
 
   return {
     video,
+    stream,
     deviceId: settings.deviceId,
     isMirrored: (settings.facingMode ?? facing) === "user",
     stop,

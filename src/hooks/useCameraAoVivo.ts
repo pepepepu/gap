@@ -8,7 +8,10 @@ import {
   type CameraFacing,
   type CameraSession,
 } from "../utils/camera";
+import { recordStream, type StreamRecording } from "../utils/gravacaoDaCamera";
 import { releaseCanvas } from "../utils/imagem";
+import { loadVideo } from "../utils/midia";
+import { runMediaLoad } from "./carregamentoDeMidia";
 
 const drawVideoFrame = (
   canvas: HTMLCanvasElement,
@@ -26,10 +29,29 @@ const drawVideoFrame = (
   context.drawImage(video, 0, 0, width, height);
 };
 
+const RECORDING_ERROR =
+  "Não foi possível gravar o vídeo. Tente de novo ou use Foto.";
+
+const openRecording = (video: Blob, isMirrored: boolean) =>
+  runMediaLoad(async (signal) => {
+    const { getState } = useLacunaStore;
+    const isWaiting = () => getState().liveMode === "preparing";
+    try {
+      const media = await loadVideo(video, "", signal, { isMirrored });
+      if (signal.aborted || !isWaiting()) media.clip?.player?.dispose();
+      else getState().captureVideo(media);
+    } catch {
+      if (!isWaiting()) return;
+      getState().startLive();
+      if (!signal.aborted) getState().setNotice(RECORDING_ERROR);
+    }
+  });
+
 const createCameraController = () => {
   const { getState, setState } = useLacunaStore;
   let session: CameraSession | null = null;
   let frame: HTMLCanvasElement | null = null;
+  let recording: StreamRecording | null = null;
   let requestedFacing: CameraFacing | null = null;
   let lastFacing: CameraFacing | null = null;
   let lastDeviceId: string | undefined;
@@ -42,17 +64,28 @@ const createCameraController = () => {
     animationId = 0;
   };
 
+  const cancelRecording = () => {
+    const current = recording;
+    recording = null;
+    current?.cancel();
+  };
+
   const close = () => {
     requestId += 1;
+    cancelRecording();
     requestedFacing = null;
     stopLoop();
     session?.stop();
     session = null;
   };
 
-  const discardFrame = () => {
+  const releaseFrame = () => {
     if (frame) releaseCanvas(frame);
     frame = null;
+  };
+
+  const discardFrame = () => {
+    releaseFrame();
     lastFacing = null;
     lastDeviceId = undefined;
   };
@@ -95,7 +128,10 @@ const createCameraController = () => {
         deviceId: lastDeviceId,
         isSwitching,
         onEnded: () => {
-          if (isCurrent()) {
+          if (!isCurrent()) return;
+          if (recording) {
+            recording.stop(true);
+          } else {
             interrupt(
               "A câmera foi interrompida. Toque em Abrir câmera para voltar.",
             );
@@ -130,8 +166,45 @@ const createCameraController = () => {
     }
   };
 
+  const beginRecording = ({ stream, isMirrored }: CameraSession) => {
+    const current = recordStream(stream, getState().setRecordingTime);
+    recording = current;
+    current.result.then(
+      (video) => {
+        if (recording !== current) return;
+        recording = null;
+        setState({ liveMode: "preparing" });
+        void openRecording(video, isMirrored);
+      },
+      () => {
+        if (recording !== current) return;
+        recording = null;
+        setState({ liveMode: "live", notice: RECORDING_ERROR });
+      },
+    );
+  };
+
+  const syncRecording = () => {
+    const { liveMode } = getState();
+    if (liveMode !== "recording" && liveMode !== "stopping") {
+      cancelRecording();
+      return false;
+    }
+    if (!recording) {
+      if (!session) {
+        setState({ liveMode: "live" });
+        return false;
+      }
+      beginRecording(session);
+    }
+    if (document.hidden) recording?.stop(true);
+    else if (liveMode === "stopping") recording?.stop();
+    return recording !== null;
+  };
+
   const sync = () => {
-    const { liveMode, cameraFacing } = getState();
+    if (syncRecording()) return;
+    const { liveMode, liveClip, cameraFacing } = getState();
     const needsCamera =
       (liveMode === "opening" || liveMode === "live") &&
       document.visibilityState === "visible";
@@ -139,6 +212,7 @@ const createCameraController = () => {
     if (!needsCamera) {
       if (session || requestedFacing) close();
       if (liveMode === "off") discardFrame();
+      if (liveClip) releaseFrame();
       return;
     }
     if (requestedFacing !== cameraFacing) {

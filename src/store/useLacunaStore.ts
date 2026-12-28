@@ -24,7 +24,7 @@ import {
   type PresetSettings,
 } from "../constants/estilos";
 import type { CameraFacing } from "../utils/camera";
-import type { VideoClip } from "../utils/clipe";
+import type { ClipPlayer, VideoClip } from "../utils/clipe";
 import {
   createComposition,
   createRandomPositions,
@@ -44,7 +44,22 @@ export type Processing = "midia" | "video" | null;
 
 export type DraftStatus = "checking" | "empty" | "pending" | "saved" | "failed";
 
-export type LiveMode = "off" | "opening" | "live" | "captured";
+export type LiveMode =
+  | "off"
+  | "opening"
+  | "live"
+  | "recording"
+  | "stopping"
+  | "preparing"
+  | "captured";
+
+export type CaptureKind = "foto" | "video";
+
+export interface Filmstrip {
+  player: ClipPlayer;
+  canvas: HTMLCanvasElement;
+  isComplete: boolean;
+}
 
 interface LacunaState extends Composition {
   screen: Screen;
@@ -58,6 +73,10 @@ interface LacunaState extends Composition {
   liveSource: HTMLCanvasElement | null;
   liveColors: string[];
   liveClip: VideoClip | null;
+  recordingTime: number;
+  captureKind: CaptureKind;
+  filmstrip: Filmstrip | null;
+  scrubTime: number | null;
   cameraFacing: CameraFacing;
   canSwitchCamera: boolean;
   inactiveComposition: Composition;
@@ -100,6 +119,13 @@ interface LacunaState extends Composition {
   startLive: () => void;
   stopLive: () => void;
   capturePhoto: (liveColors: string[]) => void;
+  captureVideo: (media: LoadedMedia) => void;
+  startRecording: () => void;
+  stopRecording: () => void;
+  setRecordingTime: (recordingTime: number) => void;
+  setCaptureKind: (captureKind: CaptureKind) => void;
+  setFilmstrip: (filmstrip: Filmstrip | null) => void;
+  setScrubTime: (scrubTime: number | null) => void;
   switchCamera: () => void;
   setProcessing: (processing: Processing) => void;
   setIsExporting: (status: boolean) => void;
@@ -124,11 +150,17 @@ const LIVE_OFF = {
   liveSource: null,
   liveColors: [],
   liveClip: null,
+  recordingTime: 0,
   canSwitchCamera: false,
 };
 
 const suspendClip = ({ clip }: { clip: VideoClip | null }) =>
   clip ? { previewSource: null, clip: { ...clip, player: null } } : {};
+
+export const selectIsRecording = ({ liveMode }: { liveMode: LiveMode }) =>
+  liveMode === "recording" ||
+  liveMode === "stopping" ||
+  liveMode === "preparing";
 
 const getClipKey = ({ screen }: { screen: Screen }) =>
   screen === "live" ? "liveClip" : "clip";
@@ -139,6 +171,9 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   ...createComposition(createExamplePositions()),
   ...NO_MEDIA,
   ...LIVE_OFF,
+  captureKind: "foto",
+  filmstrip: null,
+  scrubTime: null,
   cameraFacing: "user",
   inactiveComposition: createComposition(),
   draftStatus: "checking",
@@ -161,6 +196,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
         isConfirmingExit: false,
         exportedArt: null,
         processing: null,
+        scrubTime: null,
         ...LIVE_OFF,
         ...suspendClip(state),
         ...(isLive && { liveMode: "opening" }),
@@ -245,16 +281,51 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   stopLive: () => set(LIVE_OFF),
   capturePhoto: (liveColors) =>
     set((state) =>
-      state.liveSource
+      state.liveSource && state.liveMode === "live"
         ? { liveMode: "captured", liveColors, notice: null }
         : {},
     ),
+  captureVideo: ({ clip, photoColors }) =>
+    set((state) =>
+      state.liveMode === "preparing"
+        ? {
+            liveMode: "captured",
+            liveClip: clip,
+            liveColors: photoColors,
+            liveSource: null,
+            recordingTime: 0,
+            notice: null,
+          }
+        : {},
+    ),
+  startRecording: () =>
+    set((state) =>
+      state.liveMode === "live" && state.captureKind === "video"
+        ? { liveMode: "recording", recordingTime: 0, notice: null }
+        : {},
+    ),
+  stopRecording: () =>
+    set((state) =>
+      state.liveMode === "recording" ? { liveMode: "stopping" } : {},
+    ),
+  setRecordingTime: (recordingTime) => set({ recordingTime }),
+  setCaptureKind: (captureKind) =>
+    set((state) =>
+      selectIsRecording(state) ? {} : { captureKind, notice: null },
+    ),
+  setFilmstrip: (filmstrip) => set({ filmstrip }),
+  setScrubTime: (scrubTime) => set({ scrubTime }),
   switchCamera: () =>
-    set((state) => ({
-      cameraFacing: state.cameraFacing === "user" ? "environment" : "user",
-      notice: null,
-    })),
-  setProcessing: (processing) => set({ processing }),
+    set((state) =>
+      selectIsRecording(state)
+        ? {}
+        : {
+            cameraFacing:
+              state.cameraFacing === "user" ? "environment" : "user",
+            notice: null,
+          },
+    ),
+  setProcessing: (processing) => set({ processing, scrubTime: null }),
   setIsExporting: (status) => set({ isExporting: status }),
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),

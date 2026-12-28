@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import type { ModeId, Screen } from "../constants/modos";
-import { useLacunaStore } from "../store/useLacunaStore";
+import {
+  selectIsBusy,
+  selectIsRecording,
+  useLacunaStore,
+} from "../store/useLacunaStore";
 import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
 
 interface HistoryEntry {
@@ -29,6 +33,13 @@ const hasWorkInProgress = () => {
   return screen === "galeria" && (mediaFile !== null || text.trim() !== "");
 };
 
+const isExitLocked = () => {
+  const state = useLacunaStore.getState();
+  return (
+    state.screen === "live" && (selectIsRecording(state) || selectIsBusy(state))
+  );
+};
+
 export const cancelExit = () =>
   useLacunaStore.getState().setIsConfirmingExit(false);
 
@@ -54,6 +65,10 @@ export const useNavegacao = () => {
 
     const handlePopState = ({ state }: PopStateEvent) => {
       const nextScreen = getHistoryScreen(state);
+      if (nextScreen === "inicio" && isExitLocked()) {
+        window.history.forward();
+        return;
+      }
       if (nextScreen === "inicio" && hasWorkInProgress()) {
         useLacunaStore.getState().setIsConfirmingExit(true);
         window.history.forward();

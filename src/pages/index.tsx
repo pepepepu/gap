@@ -26,7 +26,7 @@ export const Home: React.FC = () => {
     (state) => state.processing === "video",
   );
   useCameraAoVivo();
-  useSessaoDoClipe(screen === "galeria");
+  useSessaoDoClipe(screen);
   useRascunho(screen === "galeria");
 
   if (screen === "inicio") return <TelaInicial />;

@@ -31,7 +31,7 @@ A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`,
  
 ## ⚡ 02. RECORTE & COMPOSIÇÃO // FUNCIONALIDADES
  
-A capa abre três modos, cada um com seu delimitador e sua cor.
+A versão atual é a **2.3.0**. A capa abre três modos, cada um com seu delimitador e sua cor.
  
 ### `ga[■]p` Galeria
  
@@ -45,7 +45,8 @@ Envie uma foto ou um vídeo e monte a página no editor completo. Antes disso, u
 * **Acabamento & Impressão:** Recorte limpo, linha tracejada ou adesivo com borda e sombra, mais grão ajustável, P&B, duotone e meio-tom.
 * **Estilos Prontos:** *Zine*, *Capa*, *Minimal* e *CMYK* mudam o visual sem tocar na foto, no texto ou no enquadramento.
 * **Formatos:** 1:1, 9:16 e 16:9, na vertical ou na horizontal, com o texto ou a imagem primeiro.
-* **Vídeo:** Trechos de até 15 segundos, sem som, com escolha de início e duração. O movimento aparece na área principal e dentro dos vãos, com os mesmos recortes, cores e efeitos.
+* **Vídeo:** Trechos de 1 a 15 segundos, sem som. O movimento aparece na área principal e dentro dos vãos, com os mesmos recortes, cores e efeitos.
+* **Trilha de Trecho:** Uma tira de miniaturas mostra o vídeo inteiro. Arraste as alças para mudar o início e o fim, ou o meio para deslizar o trecho. A arte acompanha o quadro durante o gesto.
 * **Exportação:** PNG em alta resolução para foto e MP4 ou WebM para vídeo, gerados pelo mesmo desenho da prévia.
 * **Rascunho:** Foto ou vídeo (até 100 MB) e ajustes ficam guardados no próprio aparelho e voltam ao reabrir a Galeria. **Apagar rascunho** remove tudo e volta ao início.
  
@@ -53,8 +54,8 @@ Envie uma foto ou um vídeo e monte a página no editor completo. Antes disso, u
  
 A câmera preenche a lacuna em tempo real, em dois passos.
  
-1. **Capturar:** Escolha entre 1:1, 9:16 e 16:9, troque de câmera e tire a foto com a composição já montada.
-2. **Editar:** A captura abre no mesmo editor da Galeria. Dá para refazer sem perder o texto nem o estilo.
+1. **Capturar:** Escolha entre Foto e Vídeo, o formato (1:1, 9:16 ou 16:9) e a câmera, com a composição já montada. O vídeo é gravado sem som e para sozinho em 15 segundos.
+2. **Editar:** A captura abre no mesmo editor da Galeria. No vídeo, a trilha de trecho também está lá. Dá para refazer sem perder o texto, o estilo nem o formato.
  
 ### `ga*■*p` Retrospectiva 2026
  
@@ -86,6 +87,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 | **Resetar o enquadramento** | Toque duplo | Volta ao enquadramento original |
 | **Randomizar** | Botão na barra inferior | Embaralha a posição dos recortes até surgir uma composição que você não teria planejado |
 | **Salvar a arte no iPhone** | Pressionar e segurar a arte exportada | A arte abre em tela cheia e vai para o app Fotos |
+| **Escolher o trecho do vídeo** | Arrastar as alças ou o meio da trilha | O trecho muda entre 1 e 15 segundos; no teclado, as setas ajustam em passos de 0,1 s |
 | **Escolher a capa final** | Tocar em uma foto da Retrospectiva | Ela fecha cada ciclo e recebe a pausa |
 | **Salvar o vídeo** | Exportar e depois Salvar ou Baixar | No celular abre o menu de compartilhamento; no computador, baixa o arquivo |
  
@@ -97,7 +99,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 2. **Fontes junto com o app:** As quatro famílias são servidas pelo próprio site, sem chamadas a serviços externos.
 3. **Memória sob controle:** Fotos grandes são reduzidas antes do uso e a exportação respeita limites seguros de canvas para o iOS.
 4. **Rascunho sob seu controle:** Só a Galeria guarda trabalho, em IndexedDB, neste navegador e neste aparelho. Se faltar espaço, o app avisa e continua funcionando.
-5. **Limpeza automática:** A câmera desliga ao sair do Live, as fotos da Retrospectiva são descartadas ao voltar para a capa e os endereços temporários são liberados depois do uso.
+5. **Limpeza automática:** A câmera desliga ao terminar a gravação e ao sair do Live, as fotos da Retrospectiva são descartadas ao voltar para a capa e os endereços temporários são liberados depois do uso.
 6. **Erros sem surpresa:** Se a imagem não puder ser aberta ou o navegador não gravar vídeo, o app avisa e mantém o que já estava na tela.
 7. **Edição protegida:** Enquanto fotos, fundo ou vídeo são processados, os controles ficam travados e só o cancelamento continua disponível.
 8. **Saída confirmada:** Com trabalho em andamento na Galeria ou na Retrospectiva, voltar pede confirmação, e o foco começa em *Continuar*.
@@ -120,7 +122,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 117 testes de geometria, ajuste de texto, duração e ordem do vídeo, trecho, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 141 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

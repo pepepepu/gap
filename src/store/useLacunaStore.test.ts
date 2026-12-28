@@ -4,6 +4,7 @@ import { parseComposition } from "../utils/rascunho";
 import {
   selectCanExport,
   selectClip,
+  selectIsRecording,
   selectShowsExample,
   selectSource,
   useLacunaStore,
@@ -21,6 +22,8 @@ const createImage = () => ({
 const createPlayer = () => ({
   video: {} as HTMLVideoElement,
   frame: { width: 10 } as HTMLCanvasElement,
+  file: new Blob(["video"]),
+  isMirrored: false,
   dispose: () => undefined,
 });
 const createVideo = (duration = 40) => {
@@ -165,5 +168,92 @@ describe("vídeo no editor", () => {
 
     getState().setScreen("inicio");
     expect(getState().liveClip).toBeNull();
+  });
+});
+
+describe("gravação de vídeo no Live", () => {
+  const openCamera = () => {
+    getState().setScreen("live");
+    getState().startLive();
+    useLacunaStore.setState({
+      liveMode: "live",
+      liveSource: createImage().previewSource,
+    });
+  };
+
+  it("só grava com a câmera aberta e em Vídeo", () => {
+    getState().setScreen("live");
+    getState().setCaptureKind("video");
+    getState().startRecording();
+    expect(getState().liveMode).toBe("opening");
+
+    openCamera();
+    getState().setCaptureKind("foto");
+    getState().startRecording();
+    expect(getState().liveMode).toBe("live");
+
+    getState().setCaptureKind("video");
+    getState().startRecording();
+    expect(getState().liveMode).toBe("recording");
+  });
+
+  it("trava a escolha, a câmera e a foto enquanto grava", () => {
+    openCamera();
+    getState().setCaptureKind("video");
+    getState().startRecording();
+    const { cameraFacing } = getState();
+
+    getState().setCaptureKind("foto");
+    getState().switchCamera();
+    getState().capturePhoto([]);
+    expect(getState()).toMatchObject({
+      liveMode: "recording",
+      captureKind: "video",
+      cameraFacing,
+    });
+    expect(selectIsRecording(getState())).toBe(true);
+  });
+
+  it("abre o clipe na edição e refaz com o mesmo modo e formato", () => {
+    getState().setMedia(createVideo(20));
+    const { clip: galleryClip, mediaFile } = getState();
+    getState().setScreen("inicio");
+    openCamera();
+    getState().setFormat("16:9");
+    getState().setCaptureKind("video");
+    getState().startRecording();
+    getState().stopRecording();
+    expect(getState().liveMode).toBe("stopping");
+
+    useLacunaStore.setState({ liveMode: "preparing" });
+    getState().captureVideo(createVideo(6));
+    expect(getState()).toMatchObject({
+      liveMode: "captured",
+      liveSource: null,
+      mediaFile,
+    });
+    expect(selectCanExport(getState())).toBe(true);
+
+    getState().startLive();
+    expect(getState()).toMatchObject({
+      liveMode: "opening",
+      liveClip: null,
+      captureKind: "video",
+      format: "16:9",
+    });
+
+    getState().setScreen("inicio");
+    getState().setScreen("galeria");
+    expect(getState().clip).toMatchObject({
+      start: galleryClip?.start,
+      length: galleryClip?.length,
+    });
+  });
+
+  it("ignora um clipe que chega depois da saída", () => {
+    getState().setScreen("live");
+    getState().captureVideo(createVideo(6));
+    expect(getState().liveClip).toBeNull();
+    expect(getState().liveMode).toBe("opening");
   });
 });

@@ -20,6 +20,7 @@ import { subscribeToFrames } from "../render/quadro";
 import { getGeometry, mixGeometry, type Geometry } from "../render/geometria";
 import {
   selectComposition,
+  selectIsRecording,
   selectIsWaitingMedia,
   selectShowsExample,
   selectSource,
@@ -105,7 +106,9 @@ export const useCanvasDaArte = (isPlaying: boolean) => {
   const photo = useLacunaStore(selectSource);
   const showsExample = useLacunaStore(selectShowsExample);
   const isWaitingMedia = useLacunaStore(selectIsWaitingMedia);
-  const isLive = useLacunaStore((state) => state.liveMode === "live");
+  const isLive = useLacunaStore(
+    (state) => state.liveMode === "live" || selectIsRecording(state),
+  );
   const isMoving = isLive || isPlaying;
   const { text, font, format, orientation, order } = composition;
   const { readyFont, version } = useFontes(font, text);

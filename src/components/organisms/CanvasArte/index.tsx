@@ -41,7 +41,7 @@ const Canvas = styled.canvas<{ $isInteractive: boolean }>`
 `;
 
 export const CanvasArte: React.FC<CanvasArteProps> = ({ margin }) => {
-  const { hasClip, isDisabled, isPlaying, togglePlayback } =
+  const { hasClip, isMoving, isDisabled, isPlaying, togglePlayback } =
     useReproducaoDoClipe();
   const {
     containerRef,
@@ -51,7 +51,7 @@ export const CanvasArte: React.FC<CanvasArteProps> = ({ margin }) => {
     isEnabled,
     cursor,
     handlers,
-  } = useCanvasDaArte(isPlaying && !isDisabled);
+  } = useCanvasDaArte(isMoving);
   const label = showsExample ? "Composição de exemplo" : "Prévia da arte";
 
   return (

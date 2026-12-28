@@ -54,7 +54,7 @@ export const canRecordCanvas = () =>
 const findSupportedType = (types: string[]) =>
   types.find((type) => MediaRecorder.isTypeSupported(type));
 
-const getVideoTypes = () => {
+export const getVideoTypes = () => {
   const types = new Set(
     [H264_TYPES, BASELINE_TYPES, WEBM_TYPES, ["video/mp4"]].map(
       findSupportedType,

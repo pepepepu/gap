@@ -1,6 +1,7 @@
 export const MAX_CLIP_LENGTH = 15;
 export const MIN_CLIP_LENGTH = 1;
 export const TRIM_STEP = 0.1;
+export const LARGE_TRIM_STEP = 1;
 
 export interface Trim {
   start: number;

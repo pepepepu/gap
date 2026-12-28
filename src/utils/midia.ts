@@ -18,17 +18,22 @@ export const loadPhoto = async (
   };
 };
 
+interface VideoOptions {
+  trim?: Trim;
+  isMirrored?: boolean;
+}
+
 export const loadVideo = async (
   mediaFile: Blob,
   mediaName: string,
   signal: AbortSignal,
-  trim: Trim = FULL_TRIM,
+  { trim = FULL_TRIM, isMirrored = false }: VideoOptions = {},
 ): Promise<LoadedMedia> => {
-  const { player, duration } = await openPlayer(mediaFile, signal);
+  const { player, duration } = await openPlayer(mediaFile, signal, isMirrored);
   try {
     const { start, length } = clampTrim(duration, trim);
     await seekVideo(player.video, start, signal);
-    copyVideoFrame(player.video, player.frame);
+    copyVideoFrame(player, player.frame);
     return {
       previewSource: player.frame,
       mediaFile,

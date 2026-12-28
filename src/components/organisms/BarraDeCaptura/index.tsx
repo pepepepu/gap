@@ -20,14 +20,30 @@ const MainButton = styled(Button)`
   font-size: 1rem;
 `;
 
+const RecordButton = styled(MainButton)`
+  && {
+    background-color: ${({ theme }) => theme.colors.red};
+    border-color: ${({ theme }) => theme.colors.ink};
+    color: ${({ theme }) => theme.colors.ink};
+  }
+`;
+
 const SwitchButton = styled(Button)`
   width: 56px;
   height: 56px;
 `;
 
 export const BarraDeCaptura: React.FC = () => {
-  const { liveMode, canSwitchCamera, startLive, switchCamera, capture } =
-    useCaptura();
+  const {
+    liveMode,
+    captureKind,
+    canSwitchCamera,
+    startLive,
+    switchCamera,
+    capture,
+    startRecording,
+    stopRecording,
+  } = useCaptura();
 
   return (
     <Bar role="group" aria-label="Captura">
@@ -55,11 +71,30 @@ export const BarraDeCaptura: React.FC = () => {
               <Icone name="trocarCamera" size="1.5rem" />
             </SwitchButton>
           )}
-          <MainButton variant="primary" onClick={capture}>
-            <Icone name="capturar" />
-            Capturar
-          </MainButton>
+          {captureKind === "video" ? (
+            <RecordButton onClick={startRecording}>
+              <Icone name="gravar" />
+              Gravar
+            </RecordButton>
+          ) : (
+            <MainButton variant="primary" onClick={capture}>
+              <Icone name="capturar" />
+              Capturar
+            </MainButton>
+          )}
         </>
+      )}
+      {liveMode === "recording" && (
+        <MainButton variant="primary" onClick={stopRecording}>
+          <Icone name="parar" />
+          Parar
+        </MainButton>
+      )}
+      {(liveMode === "stopping" || liveMode === "preparing") && (
+        <MainButton variant="primary" disabled aria-busy>
+          <Carregando />
+          Finalizando
+        </MainButton>
       )}
     </Bar>
   );

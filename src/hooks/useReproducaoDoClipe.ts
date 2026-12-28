@@ -10,13 +10,14 @@ import { extractColors } from "../utils/paleta";
 
 const FRAME_INTERVAL = 1000 / 30 - 4;
 const START_TOLERANCE = 0.05;
+const TARGET_TOLERANCE = 0.02;
 
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const showFrame = ({ video, frame }: ClipPlayer) => {
-  copyVideoFrame(video, frame);
-  publishFrame(frame);
+const showFrame = (player: ClipPlayer) => {
+  copyVideoFrame(player, player.frame);
+  publishFrame(player.frame);
 };
 
 export const useReproducaoDoClipe = () => {
@@ -25,6 +26,9 @@ export const useReproducaoDoClipe = () => {
   const player = clip?.player ?? null;
   const start = clip?.start ?? 0;
   const end = start + (clip?.length ?? 0);
+  const scrubTime = useLacunaStore((state) => state.scrubTime);
+  const isScrubbing = scrubTime !== null;
+  const target = scrubTime ?? start;
   const [choice, setChoice] = useState<{
     player: ClipPlayer;
     isPlaying: boolean;
@@ -34,30 +38,39 @@ export const useReproducaoDoClipe = () => {
     (choice?.player === player ? choice.isPlaying : !prefersReducedMotion());
 
   const rangeRef = useRef({ start, end });
+  const targetRef = useRef(target);
+  const requestedRef = useRef<number | null>(null);
   const colorsRef = useRef<{ player: ClipPlayer; start: number } | null>(null);
 
   useEffect(() => {
     rangeRef.current = { start, end };
-  }, [start, end]);
+    targetRef.current = target;
+  }, [start, end, target]);
 
   useEffect(() => {
     if (!player || isBusy) return;
     const { video } = player;
-    colorsRef.current ??= { player, start: rangeRef.current.start };
-    if (colorsRef.current.player !== player) {
+    requestedRef.current = null;
+    if (colorsRef.current?.player !== player) {
       colorsRef.current = { player, start: rangeRef.current.start };
     }
 
     const handleSeeked = () => {
-      const target = rangeRef.current.start;
-      const isAtStart = Math.abs(video.currentTime - target) < START_TOLERANCE;
-      if (!isAtStart && video.paused) {
-        moveVideo(video, target);
+      showFrame(player);
+      const currentTarget = targetRef.current;
+      const isAtTarget =
+        Math.abs(video.currentTime - currentTarget) < TARGET_TOLERANCE;
+      const isNewTarget = requestedRef.current !== currentTarget;
+      if (!isAtTarget && isNewTarget && video.paused) {
+        requestedRef.current = currentTarget;
+        moveVideo(video, currentTarget);
         return;
       }
-      showFrame(player);
-      if (isAtStart && colorsRef.current?.start !== target) {
-        colorsRef.current = { player, start: target };
+      const isScrubbing = useLacunaStore.getState().scrubTime !== null;
+      const { start: from } = rangeRef.current;
+      const isAtStart = Math.abs(video.currentTime - from) < START_TOLERANCE;
+      if (isAtStart && !isScrubbing && colorsRef.current?.start !== from) {
+        colorsRef.current = { player, start: from };
         useLacunaStore.getState().setMediaColors(extractColors(player.frame));
       }
     };
@@ -68,13 +81,14 @@ export const useReproducaoDoClipe = () => {
 
   useEffect(() => {
     if (!player || isBusy || player.video.seeking) return;
-    if (Math.abs(player.video.currentTime - start) > START_TOLERANCE) {
-      moveVideo(player.video, start);
+    if (Math.abs(player.video.currentTime - target) > TARGET_TOLERANCE) {
+      requestedRef.current = target;
+      moveVideo(player.video, target);
     }
-  }, [player, isBusy, start]);
+  }, [player, isBusy, target]);
 
   useEffect(() => {
-    if (!player || isBusy || !isPlaying) return;
+    if (!player || isBusy || isScrubbing || !isPlaying) return;
     const { video } = player;
     let animationId = 0;
     let lastDraw = 0;
@@ -124,10 +138,11 @@ export const useReproducaoDoClipe = () => {
       document.removeEventListener("visibilitychange", handleVisibility);
       video.pause();
     };
-  }, [player, isBusy, isPlaying]);
+  }, [player, isBusy, isScrubbing, isPlaying]);
 
   return {
     hasClip: clip !== null,
+    isMoving: isPlaying && !isBusy && !isScrubbing,
     isDisabled: isBusy || player === null,
     isPlaying,
     togglePlayback: () => {

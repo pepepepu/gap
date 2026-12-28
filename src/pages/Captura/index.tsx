@@ -4,9 +4,10 @@ import {
   BarraDeCaptura,
   BotaoInicio,
   CanvasArte,
-  ControleFormato,
+  SeletorDeCaptura,
 } from "../../components";
 import { LIVE_MODE } from "../../constants/modos";
+import { selectIsRecording, useLacunaStore } from "../../store/useLacunaStore";
 
 const Container = styled.div`
   display: flex;
@@ -33,26 +34,19 @@ const Stage = styled.main`
   background-color: ${({ theme }) => theme.colors.stage};
 `;
 
-const FormatRow = styled.div`
-  flex-shrink: 0;
-  width: 100%;
-  max-width: calc(384px + 2rem);
-  margin: 0 auto;
-  padding: 12px max(1rem, env(safe-area-inset-right)) 0
-    max(1rem, env(safe-area-inset-left));
-`;
+export const Captura: React.FC = () => {
+  const isLocked = useLacunaStore(selectIsRecording);
 
-export const Captura: React.FC = () => (
-  <Container>
-    <Header>
-      <BotaoInicio mode={LIVE_MODE} logoWidth="76px" />
-    </Header>
-    <Stage>
-      <CanvasArte margin="16px" />
-    </Stage>
-    <FormatRow>
-      <ControleFormato label="Formato" hideTitleOnMobile />
-    </FormatRow>
-    <BarraDeCaptura />
-  </Container>
-);
+  return (
+    <Container>
+      <Header>
+        <BotaoInicio mode={LIVE_MODE} logoWidth="76px" disabled={isLocked} />
+      </Header>
+      <Stage>
+        <CanvasArte margin="16px" />
+      </Stage>
+      <SeletorDeCaptura />
+      <BarraDeCaptura />
+    </Container>
+  );
+};

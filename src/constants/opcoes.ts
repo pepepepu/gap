@@ -1,3 +1,4 @@
+import type { CaptureKind } from "../store/useLacunaStore";
 import type { IconName } from "../components/atoms/Icone/icones";
 import type {
   Finish,
@@ -20,6 +21,11 @@ export interface SelectionOption<T extends string> {
   fontFamily?: string;
   icon?: IconName;
 }
+
+export const CAPTURE_OPTIONS: SelectionOption<CaptureKind>[] = [
+  { label: "Foto", value: "foto" },
+  { label: "Vídeo", value: "video" },
+];
 
 export const FORMAT_OPTIONS: SelectionOption<Format>[] = [
   { label: "1x1", value: "1x1", icon: "quadrado" },

@@ -35,6 +35,8 @@ import {
   PiLayoutFill,
   PiPauseFill,
   PiPlayFill,
+  PiRecordFill,
+  PiStopFill,
   PiTimerFill,
   PiImagesFill,
   PiMinusBold,
@@ -102,6 +104,8 @@ export type IconName =
   | "voltar"
   | "capturar"
   | "refazer"
+  | "gravar"
+  | "parar"
   | "baixar"
   | "imagemDeFundo"
   | "escuro"
@@ -166,6 +170,8 @@ export const ICONS: Record<IconName, ReactNode> = {
   trocarCamera: <PiCameraRotateFill size={24} />,
   voltar: <PiArrowLeftBold size={24} />,
   capturar: <PiCameraFill size={24} />,
+  gravar: <PiRecordFill size={24} />,
+  parar: <PiStopFill size={24} />,
   fotos: <PiImagesFill size={24} />,
   ritmo: <PiTimerFill size={24} />,
   reproduzir: <PiPlayFill size={24} />,

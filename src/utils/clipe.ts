@@ -9,6 +9,8 @@ const SEEK_TOLERANCE = 0.001;
 export interface ClipPlayer {
   video: HTMLVideoElement;
   frame: HTMLCanvasElement;
+  file: Blob;
+  isMirrored: boolean;
   dispose: () => void;
 }
 
@@ -84,7 +86,7 @@ export const seekVideo = async (
 };
 
 export const copyVideoFrame = (
-  video: HTMLVideoElement,
+  { video, isMirrored }: Pick<ClipPlayer, "video" | "isMirrored">,
   frame: HTMLCanvasElement,
   maxSize = MAX_FRAME_SIZE,
 ) => {
@@ -98,7 +100,10 @@ export const copyVideoFrame = (
     frame.width = width;
     frame.height = height;
   }
-  frame.getContext("2d")?.drawImage(video, 0, 0, width, height);
+  const context = frame.getContext("2d");
+  if (!context) return;
+  context.setTransform(isMirrored ? -1 : 1, 0, 0, 1, isMirrored ? width : 0, 0);
+  context.drawImage(video, 0, 0, width, height);
 };
 
 const readDuration = async (video: HTMLVideoElement, signal: AbortSignal) => {
@@ -114,7 +119,11 @@ const readDuration = async (video: HTMLVideoElement, signal: AbortSignal) => {
   return video.duration;
 };
 
-export const openPlayer = async (file: Blob, signal: AbortSignal) => {
+export const openPlayer = async (
+  file: Blob,
+  signal: AbortSignal,
+  isMirrored = false,
+) => {
   const url = URL.createObjectURL(file);
   const video = createHiddenVideo();
   const frame = document.createElement("canvas");
@@ -141,7 +150,7 @@ export const openPlayer = async (file: Blob, signal: AbortSignal) => {
     if (!video.videoWidth || duration <= 0) {
       throw new Error("Arquivo sem imagem de vídeo");
     }
-    return { player: { video, frame, dispose }, duration };
+    return { player: { video, frame, file, isMirrored, dispose }, duration };
   } catch (error) {
     dispose();
     throw error;

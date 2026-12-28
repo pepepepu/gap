@@ -30,7 +30,7 @@ const loadVideoDraft = (
     if (!trim) return;
     const { getState } = useLacunaStore;
     try {
-      const media = await loadVideo(mediaFile, mediaName, signal, trim);
+      const media = await loadVideo(mediaFile, mediaName, signal, { trim });
       if (isCancelled() || signal.aborted) media.clip?.player?.dispose();
       else getState().restoreDraft(media, composition);
     } catch {

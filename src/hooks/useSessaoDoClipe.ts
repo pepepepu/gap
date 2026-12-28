@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import type { Screen } from "../constants/modos";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { loadVideo } from "../utils/midia";
 import { cancelMediaLoad, runMediaLoad } from "./carregamentoDeMidia";
+import { useMiniaturas } from "./useMiniaturas";
 import { confirmExit } from "./useNavegacao";
 
 const reopenClip = async (signal: AbortSignal) => {
@@ -10,7 +12,9 @@ const reopenClip = async (signal: AbortSignal) => {
   if (!clip || !mediaFile) return;
 
   try {
-    const media = await loadVideo(mediaFile, mediaName ?? "", signal, clip);
+    const media = await loadVideo(mediaFile, mediaName ?? "", signal, {
+      trim: clip,
+    });
     if (signal.aborted || getState().mediaFile !== mediaFile) {
       media.clip?.player?.dispose();
       return;
@@ -26,7 +30,8 @@ const reopenClip = async (signal: AbortSignal) => {
   }
 };
 
-export const useSessaoDoClipe = (isActive: boolean) => {
+export const useSessaoDoClipe = (screen: Screen) => {
+  const isActive = screen === "galeria";
   const isClosed = useLacunaStore(
     ({ clip }) => clip !== null && clip.player === null,
   );
@@ -46,12 +51,11 @@ export const useSessaoDoClipe = (isActive: boolean) => {
     };
   }, []);
 
-  useEffect(() => {
-    if (!isActive) return;
-    return cancelMediaLoad;
-  }, [isActive]);
+  useEffect(() => cancelMediaLoad, [screen]);
 
   useEffect(() => {
     if (isActive && isClosed) void runMediaLoad(reopenClip);
   }, [isActive, isClosed]);
+
+  useMiniaturas();
 };
