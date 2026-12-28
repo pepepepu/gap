@@ -8,14 +8,24 @@ export interface Trim {
   length: number;
 }
 
+export interface TrimLimits {
+  min: number;
+  max: number;
+}
+
+export const CLIP_LIMITS: TrimLimits = {
+  min: MIN_CLIP_LENGTH,
+  max: MAX_CLIP_LENGTH,
+};
+
 export const FULL_TRIM: Trim = { start: 0, length: MAX_CLIP_LENGTH };
 
-export const clampTrim = (duration: number, { start, length }: Trim): Trim => {
-  const clipLength = Math.min(
-    Math.max(length, MIN_CLIP_LENGTH),
-    MAX_CLIP_LENGTH,
-    duration,
-  );
+export const clampTrim = (
+  duration: number,
+  { start, length }: Trim,
+  { min, max }: TrimLimits = CLIP_LIMITS,
+): Trim => {
+  const clipLength = Math.min(Math.max(length, min), max, duration);
   return {
     start: Math.min(Math.max(start, 0), duration - clipLength),
     length: clipLength,

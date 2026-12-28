@@ -6,22 +6,34 @@ import {
   type RetrospectiveScene,
   type RetrospectiveSettings,
 } from "../constants/retrospectiva";
+import type { Trim } from "../constants/clipe";
 import { getSeason, type Season } from "../constants/temporada";
 import { theme } from "../styles/theme";
 import { releaseCanvas } from "../utils/imagem";
 
-export type Processing = "importacao" | "fundo" | "video";
+export type Processing = "importacao" | "fundo" | "trecho" | "video";
+
+type NewPhoto = Omit<RetrospectivePhoto, "id" | "originalColor">;
+
+interface NewSample {
+  source: HTMLCanvasElement;
+  frames: HTMLCanvasElement[];
+  trim: Trim;
+  color: string;
+  averageColor: string | null;
+}
 
 interface RetrospectivaState extends RetrospectiveScene {
   processing: Processing | null;
+  scrub: { frame: HTMLCanvasElement } | null;
+  setScrubFrame: (frame: HTMLCanvasElement | null) => void;
   startProcessing: (processing: Processing) => boolean;
   finishProcessing: (processing: Processing) => void;
   reset: () => void;
   updateSettings: (settings: Partial<RetrospectiveSettings>) => void;
   shuffleSeed: () => void;
-  addPhoto: (
-    photo: Pick<RetrospectivePhoto, "name" | "source" | "frames" | "color">,
-  ) => void;
+  addPhoto: (photo: NewPhoto) => void;
+  replaceSample: (id: number, sample: NewSample) => void;
   setPhotoColor: (id: number, color: string) => void;
   removePhoto: (id: number) => void;
   clearPhotos: () => void;
@@ -74,6 +86,10 @@ const keepBackground = (
 
 export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
   processing: null,
+  scrub: null,
+  setScrubFrame: (frame) => {
+    if (frame || get().scrub) set({ scrub: frame && { frame } });
+  },
   startProcessing: (processing) => {
     if (get().processing !== null) return false;
     set({ processing });
@@ -89,6 +105,7 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
       coverId: null,
       background: null,
       processing: null,
+      scrub: null,
       ...renewSeasonTexts(state),
     }));
     releasePhotos(photos);
@@ -124,22 +141,44 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
     if (get().processing !== null) return;
     set({ seed: Math.floor(Math.random() * 1000000) });
   },
-  addPhoto: ({ name, source, frames, color }) => {
+  addPhoto: (newPhoto) => {
     const { photos, processing } = get();
     if (processing !== "importacao" || photos.length >= MAX_PHOTOS) {
-      releasePhotos([{ source, frames }]);
+      releasePhotos([newPhoto]);
       return;
     }
     lastPhotoId += 1;
     const photo = {
+      ...newPhoto,
       id: lastPhotoId,
-      name,
-      source,
-      frames,
-      color,
-      originalColor: color,
+      originalColor: newPhoto.color,
     };
     set((state) => ({ photos: [...state.photos, photo] }));
+  },
+  replaceSample: (id, { source, frames, trim, color, averageColor }) => {
+    const { photos, processing } = get();
+    const previous = photos.find((photo) => photo.id === id);
+    if (processing !== "trecho" || !previous?.clip) {
+      releasePhotos([{ source, frames }]);
+      return;
+    }
+    const hasOwnColor = previous.color !== previous.originalColor;
+    const updated = {
+      ...previous,
+      source,
+      frames,
+      clip: { ...previous.clip, ...trim },
+      color: hasOwnColor ? previous.color : color,
+      originalColor: color,
+    };
+    set(({ background }) => ({
+      photos: photos.map((photo) => (photo.id === id ? updated : photo)),
+      background:
+        background?.photoId === id
+          ? { ...background, source, color: averageColor ?? background.color }
+          : background,
+    }));
+    releasePhotos([previous]);
   },
   setPhotoColor: (id, color) => {
     if (get().processing !== null) return;

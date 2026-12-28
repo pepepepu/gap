@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  FIRST_SAMPLE,
   PAUSE_DURATION,
   SAMPLE_LENGTH,
+  SAMPLE_LIMITS,
   type PhotoOrder,
   type RetrospectiveScene,
   type VideoDuration,
 } from "../../constants/retrospectiva";
+import { clampTrim } from "../../constants/clipe";
 import { createScene } from "../../testes/cena";
 import { getSampleTimes, getVideoFrame } from "./amostragem";
 import { createImagePainter } from "./imagens";
@@ -65,15 +68,15 @@ const createDrawableScene = () => {
 
 describe("amostragem", () => {
   it("usa só os primeiros 2,5 segundos a 10 quadros por segundo", () => {
-    const times = getSampleTimes(40);
+    const times = getSampleTimes(clampTrim(40, FIRST_SAMPLE, SAMPLE_LIMITS));
     expect(times).toHaveLength(25);
     expect(times[0]).toBeCloseTo(0.05, 6);
     expect(times.at(-1)).toBeLessThan(SAMPLE_LENGTH);
   });
 
   it("aceita vídeos mais curtos que a amostra", () => {
-    expect(getSampleTimes(1)).toHaveLength(10);
-    expect(getSampleTimes(0.04)).toEqual([0.02]);
+    expect(getSampleTimes({ start: 0, length: 1 })).toHaveLength(10);
+    expect(getSampleTimes({ start: 0, length: 0.04 })).toEqual([0.02]);
   });
 
   it("avança e repete os quadros pelo tempo", () => {

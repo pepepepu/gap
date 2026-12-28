@@ -30,7 +30,7 @@ const openFile = async (
     return createVideoSample(file, getItemSize(items, "video"), signal);
   }
   const source = await createPhotoSource(file, getItemSize(items, "photo"));
-  return { source, frames: null };
+  return { source, frames: null, clip: null };
 };
 
 const countFailure = (failures: ImportFailures, file: File) => {

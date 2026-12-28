@@ -15,6 +15,7 @@ interface FaixaDeCoresProps {
   colors: ColorSwatch[];
   onChange: (color: string) => void;
   leading?: React.ReactNode;
+  action?: React.ReactNode;
 }
 
 const Swatches = styled(FaixaRolavel)`
@@ -72,8 +73,9 @@ const FaixaDeCores: React.FC<FaixaDeCoresProps> = ({
   colors,
   onChange,
   leading,
+  action,
 }) => (
-  <Grupo label={label}>
+  <Grupo label={label} action={action}>
     <Layout>
       <Swatches>
         {leading}

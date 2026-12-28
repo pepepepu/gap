@@ -20,6 +20,7 @@ import {
   type Aba,
 } from "../../components";
 import { getRetrospectiveMode } from "../../constants/modos";
+import { cancelResample } from "../../hooks/reamostragem";
 import { useImagemDeFundo } from "../../hooks/useImagemDeFundo";
 import { useImportacaoDeFotos } from "../../hooks/useImportacaoDeFotos";
 import { useMobile } from "../../hooks/useMobile";
@@ -234,6 +235,9 @@ export const Retrospectiva: React.FC = () => {
             }
             onCancel={cancelImport}
           />
+        )}
+        {processing === "trecho" && (
+          <Processamento label="Aplicando trecho" onCancel={cancelResample} />
         )}
         {processing === "fundo" && (
           <Processamento label="Preparando imagem" onCancel={cancelLoad} />

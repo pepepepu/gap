@@ -1,19 +1,19 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useRef } from "react";
 import styled, { css } from "styled-components";
-import { GALLERY_MODE, LIVE_MODE } from "../../../constants/modos";
-import { useTrilhaDeTrecho } from "../../../hooks/useTrilhaDeTrecho";
-import { useLacunaStore } from "../../../store/useLacunaStore";
-import type { ClipPlayer, VideoClip } from "../../../utils/clipe";
+import {
+  useTrilhaDeTrecho,
+  type TrimTrackOptions,
+} from "../../../hooks/useTrilhaDeTrecho";
 import { THUMBNAIL_COUNT } from "../../../utils/miniaturas";
 import { formatClock, formatSeconds } from "../../../utils/tempo";
 import type { TrimTarget } from "../../../utils/trilha";
 
 const HANDLE_WIDTH = 14;
 
-const Container = styled.div`
+const Container = styled.div<{ $isCompact: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: ${({ $isCompact }) => ($isCompact ? 6 : 8)}px;
 `;
 
 const Readout = styled.div`
@@ -26,9 +26,9 @@ const Readout = styled.div`
   white-space: nowrap;
 `;
 
-const Track = styled.div<{ $isDisabled: boolean }>`
+const Track = styled.div<{ $isDisabled: boolean; $isCompact: boolean }>`
   position: relative;
-  height: 56px;
+  height: ${({ $isCompact }) => ($isCompact ? 48 : 56)}px;
   padding: 0 ${HANDLE_WIDTH}px;
   background-color: ${({ theme }) => theme.colors.ink};
   cursor: ${({ $isDisabled }) => ($isDisabled ? "not-allowed" : "grab")};
@@ -108,7 +108,7 @@ const Handle = styled.div<{ $color: string; $side: "left" | "right" }>`
   &::after {
     content: "";
     position: absolute;
-    inset: 18px 6px;
+    inset: 32% 6px;
     background-color: ${({ theme }) => theme.colors.ink};
   }
 
@@ -117,54 +117,11 @@ const Handle = styled.div<{ $color: string; $side: "left" | "right" }>`
   }
 `;
 
-const Playhead = styled.div`
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 100%;
-  pointer-events: none;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 -1px;
-    width: 2px;
-    background-color: ${({ theme }) => theme.colors.surface};
-    outline: 1px solid ${({ theme }) => theme.colors.ink};
-  }
-`;
-
-interface AgulhaProps {
-  player: ClipPlayer;
-  clip: VideoClip;
+interface MiniaturasProps {
+  canvas: HTMLCanvasElement | null;
 }
 
-const Agulha: React.FC<AgulhaProps> = ({ player, clip }) => {
-  const playheadRef = useRef<HTMLDivElement>(null);
-  const { duration, start, length } = clip;
-
-  useEffect(() => {
-    let animationId = 0;
-    const move = () => {
-      animationId = requestAnimationFrame(move);
-      const time = Math.min(
-        start + length,
-        Math.max(start, player.video.currentTime),
-      );
-      if (playheadRef.current) {
-        playheadRef.current.style.transform = `translateX(${(time / duration) * 100}%)`;
-      }
-    };
-    move();
-    return () => cancelAnimationFrame(animationId);
-  }, [player, duration, start, length]);
-
-  return <Playhead ref={playheadRef} data-agulha="" />;
-};
-
-const Miniaturas: React.FC<{ player: ClipPlayer | null }> = ({ player }) => {
-  const canvas = useLacunaStore(({ filmstrip }) =>
-    filmstrip?.player === player ? filmstrip?.canvas : undefined,
-  );
+const Miniaturas: React.FC<MiniaturasProps> = ({ canvas }) => {
   const attach = useCallback(
     (container: HTMLDivElement) => {
       if (canvas) container.replaceChildren(canvas);
@@ -176,47 +133,52 @@ const Miniaturas: React.FC<{ player: ClipPlayer | null }> = ({ player }) => {
   return <Frames ref={attach} aria-hidden="true" />;
 };
 
-interface TrilhaDeTrechoProps {
-  clip: VideoClip;
+interface TrilhaDeTrechoProps extends TrimTrackOptions {
+  color: string;
+  filmstrip: HTMLCanvasElement | null;
+  summary?: string;
+  isCompact?: boolean;
+  children?: React.ReactNode;
 }
 
-export const TrilhaDeTrecho: React.FC<TrilhaDeTrechoProps> = ({ clip }) => {
+export const TrilhaDeTrecho: React.FC<TrilhaDeTrechoProps> = ({
+  color,
+  filmstrip,
+  summary,
+  isCompact = false,
+  children,
+  ...options
+}) => {
   const railRef = useRef<HTMLDivElement>(null);
-  const isLive = useLacunaStore((state) => state.screen === "live");
-  const isScrubbing = useLacunaStore((state) => state.scrubTime !== null);
-  const { isDisabled, trackHandlers, getSliderProps } = useTrilhaDeTrecho(
-    clip,
-    railRef,
-  );
-  const { color } = isLive ? LIVE_MODE : GALLERY_MODE;
-  const { duration, start, length, player } = clip;
+  const { trackHandlers, getSliderProps } = useTrilhaDeTrecho(options, railRef);
+  const { clip, isDisabled } = options;
+  const { duration, start, length } = clip;
   const left = `${(start / duration) * 100}%`;
   const right = `${(1 - (start + length) / duration) * 100}%`;
   const slider = (target: TrimTarget, label: string) =>
     getSliderProps(target, label);
 
   return (
-    <Container>
+    <Container $isCompact={isCompact}>
       <Readout>
         <span>
           {formatClock(start)} – {formatClock(start + length)}
         </span>
-        <span>{formatSeconds(length * 1000)}</span>
+        <span>{summary ?? formatSeconds(length * 1000)}</span>
       </Readout>
       <Track
         $isDisabled={isDisabled}
+        $isCompact={isCompact}
         role="group"
         aria-label="Trecho do vídeo"
         aria-disabled={isDisabled}
         {...trackHandlers}
       >
         <Rail ref={railRef}>
-          <Miniaturas player={player} />
+          <Miniaturas canvas={filmstrip} />
           <ShadeBefore style={{ width: left }} />
           <ShadeAfter style={{ width: right }} />
-          {player && !isDisabled && !isScrubbing && (
-            <Agulha player={player} clip={clip} />
-          )}
+          {children}
           <Selection
             $color={color}
             style={{ left, right }}

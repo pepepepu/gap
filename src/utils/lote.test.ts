@@ -84,6 +84,7 @@ describe("liberação dos quadros", () => {
       name: "video.mp4",
       source: frames[12],
       frames,
+      clip: null,
       color: "#141416",
     });
     return frames;

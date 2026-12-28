@@ -5,9 +5,12 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
-import { LARGE_TRIM_STEP, TRIM_STEP } from "../constants/clipe";
-import { selectIsBusy, useLacunaStore } from "../store/useLacunaStore";
-import type { VideoClip } from "../utils/clipe";
+import {
+  LARGE_TRIM_STEP,
+  TRIM_STEP,
+  type Trim,
+  type TrimLimits,
+} from "../constants/clipe";
 import { formatClock } from "../utils/tempo";
 import {
   findTrimTarget,
@@ -27,37 +30,57 @@ interface Gesture {
 
 type TrackEvent = PointerEvent<HTMLDivElement>;
 
+export interface TrimTrackOptions {
+  clip: Trim & { duration: number };
+  isDisabled: boolean;
+  limits?: TrimLimits;
+  windowReach?: number;
+  onMove: (trim: Trim, time: number) => void;
+  onRelease: () => void;
+}
+
 export const useTrilhaDeTrecho = (
-  clip: VideoClip,
+  {
+    clip,
+    isDisabled,
+    limits,
+    windowReach,
+    onMove,
+    onRelease,
+  }: TrimTrackOptions,
   railRef: RefObject<HTMLDivElement | null>,
 ) => {
-  const isBusy = useLacunaStore(selectIsBusy);
-  const isDisabled = isBusy || clip.player === null;
   const gestureRef = useRef<Gesture | null>(null);
-  const keyTimerRef = useRef<number | undefined>(undefined);
+  const keyTimerRef = useRef<number | null>(null);
   const { duration, start, length } = clip;
 
-  const releaseScrub = () => {
-    window.clearTimeout(keyTimerRef.current);
+  const clearKeyTimer = () => {
+    if (keyTimerRef.current !== null) window.clearTimeout(keyTimerRef.current);
+    keyTimerRef.current = null;
+  };
+
+  const release = () => {
+    clearKeyTimer();
     gestureRef.current = null;
-    useLacunaStore.getState().setScrubTime(null);
+    onRelease();
   };
 
   useEffect(
     () => () => {
-      window.clearTimeout(keyTimerRef.current);
+      if (keyTimerRef.current !== null) {
+        window.clearTimeout(keyTimerRef.current);
+      }
+      keyTimerRef.current = null;
       gestureRef.current = null;
-      useLacunaStore.getState().setScrubTime(null);
     },
     [],
   );
 
   const applyMove = (target: TrimTarget, time: number) => {
-    const { setTrim, setScrubTime } = useLacunaStore.getState();
-    const trim = moveTrim(target, duration, { start, length }, time);
+    const trim = moveTrim(target, duration, { start, length }, time, limits);
     const targetTime = getTargetTime(target, trim);
-    setTrim(trim);
-    setScrubTime(
+    onMove(
+      trim,
       target === "fim"
         ? Math.max(trim.start, targetTime - LAST_FRAME)
         : targetTime,
@@ -77,9 +100,15 @@ export const useTrilhaDeTrecho = (
     if (!position?.width) return;
 
     event.preventDefault();
-    window.clearTimeout(keyTimerRef.current);
+    clearKeyTimer();
     const time = (position.x / position.width) * duration;
-    const target = findTrimTarget(position.x, position.width, duration, clip);
+    const target = findTrimTarget(
+      position.x,
+      position.width,
+      duration,
+      clip,
+      windowReach,
+    );
     const slider = event.currentTarget.querySelector<HTMLElement>(
       `[data-alvo="${target ?? "janela"}"]`,
     );
@@ -106,7 +135,7 @@ export const useTrilhaDeTrecho = (
   };
 
   const handlePointerEnd = (event: TrackEvent) => {
-    if (gestureRef.current?.pointerId === event.pointerId) releaseScrub();
+    if (gestureRef.current?.pointerId === event.pointerId) release();
   };
 
   const handleKeyDown = (event: KeyboardEvent, target: TrimTarget) => {
@@ -129,8 +158,12 @@ export const useTrilhaDeTrecho = (
     event.preventDefault();
     event.stopPropagation();
     applyMove(target, nextTime);
-    window.clearTimeout(keyTimerRef.current);
-    keyTimerRef.current = window.setTimeout(releaseScrub, KEY_SCRUB_DELAY);
+    clearKeyTimer();
+    keyTimerRef.current = window.setTimeout(release, KEY_SCRUB_DELAY);
+  };
+
+  const handleBlur = () => {
+    if (keyTimerRef.current !== null) release();
   };
 
   const getSliderProps = (target: TrimTarget, label: string) => {
@@ -146,11 +179,11 @@ export const useTrilhaDeTrecho = (
       "aria-valuetext": formatClock(time),
       "aria-disabled": isDisabled,
       onKeyDown: (event: KeyboardEvent) => handleKeyDown(event, target),
+      onBlur: handleBlur,
     };
   };
 
   return {
-    isDisabled,
     getSliderProps,
     trackHandlers: {
       onPointerDown: handlePointerDown,

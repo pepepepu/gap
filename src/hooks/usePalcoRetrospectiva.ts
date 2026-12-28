@@ -11,6 +11,7 @@ import {
   type RetrospectiveScene,
 } from "../constants/retrospectiva";
 import { drawRetrospective } from "../render/retrospectiva";
+import { drawScrubFrame } from "../render/retrospectiva/varredura";
 import { getFinalTime, getFrameKey } from "../render/retrospectiva/tempo";
 import {
   selectScene,
@@ -22,6 +23,7 @@ const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const usePalcoRetrospectiva = (isSuspended: boolean) => {
+  const scrub = useRetrospectivaStore((state) => state.scrub);
   const scene = useRetrospectivaStore(useShallow(selectScene));
   const {
     font,
@@ -45,6 +47,7 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
   const sceneRef = useRef<RetrospectiveScene | null>(null);
   const elapsedRef = useRef(0);
   const frameRef = useRef("");
+  const isScrubbing = scrub !== null;
   const hasPhotos = photos.length > 0;
   const layoutKey = [model, choreography, duration, pace, coverPause].join();
   const previousRef = useRef({ hasPhotos, coverId, layoutKey });
@@ -74,9 +77,12 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
 
     if (!readyFont) return;
     sceneRef.current = { ...scene, font: readyFont };
-    draw(true);
+    const context = canvasRef.current?.getContext("2d");
+    if (scrub && context) drawScrubFrame(context, scrub.frame);
+    else draw(true);
   }, [
     scene,
+    scrub,
     hasPhotos,
     coverId,
     layoutKey,
@@ -87,7 +93,7 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
   ]);
 
   useEffect(() => {
-    if (!isPlaying || isSuspended) return;
+    if (!isPlaying || isSuspended || isScrubbing) return;
 
     let lastTime = performance.now();
     let animationId = 0;
@@ -100,7 +106,7 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
     animationId = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(animationId);
-  }, [isPlaying, isSuspended, draw]);
+  }, [isPlaying, isSuspended, isScrubbing, draw]);
 
   return {
     canvasRef,

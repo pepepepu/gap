@@ -1,3 +1,4 @@
+import type { Trim, TrimLimits } from "./clipe";
 import type { FontId } from "./composicao";
 import { getSeason } from "./temporada";
 
@@ -14,11 +15,17 @@ export type PhotoOrder = "sequencia" | "aleatoria" | "vaievolta";
 export type VideoDuration = "10" | "15" | "20";
 export type CoverPause = "nenhuma" | "curta" | "padrao" | "longa";
 
+export interface SampledClip extends Trim {
+  file: Blob;
+  duration: number;
+}
+
 export interface RetrospectivePhoto {
   id: number;
   name: string;
   source: HTMLCanvasElement;
   frames: HTMLCanvasElement[] | null;
+  clip: SampledClip | null;
   color: string;
   originalColor: string;
 }
@@ -83,6 +90,8 @@ export const MAX_PHOTOS = 60;
 export const MAX_VIDEOS = 8;
 export const SAMPLE_LENGTH = 2.5;
 export const SAMPLE_RATE = 10;
+export const SAMPLE_LIMITS: TrimLimits = { min: 0.5, max: SAMPLE_LENGTH };
+export const FIRST_SAMPLE: Trim = { start: 0, length: SAMPLE_LENGTH };
 export const MAX_SIDE_TEXT = 28;
 export const MAX_CAPTION_NAME = 18;
 export const DEFAULT_CAPTION_NAME = "gap";

@@ -6,6 +6,7 @@ import { Rotulo } from "../../atoms";
 interface GrupoProps {
   label: string;
   mobileLabel?: string;
+  action?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -17,9 +18,29 @@ const Container = styled.div`
   ${stackedGroup}
 `;
 
-const Grupo: React.FC<GrupoProps> = ({ label, mobileLabel, children }) => (
+const Header = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 28px;
+`;
+
+const Grupo: React.FC<GrupoProps> = ({
+  label,
+  mobileLabel,
+  action,
+  children,
+}) => (
   <Container role="group" aria-label={label}>
-    <Rotulo label={label} mobileLabel={mobileLabel} />
+    {action ? (
+      <Header>
+        <Rotulo label={label} mobileLabel={mobileLabel} />
+        {action}
+      </Header>
+    ) : (
+      <Rotulo label={label} mobileLabel={mobileLabel} />
+    )}
     {children}
   </Container>
 );

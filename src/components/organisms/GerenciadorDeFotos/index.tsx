@@ -16,6 +16,7 @@ import { getReadableColor } from "../../../utils/cor";
 import { extractColors } from "../../../utils/paleta";
 import { Button, Icone, MiniaturaDeFoto, Text } from "../../atoms";
 import { FaixaDeCores } from "../../molecules";
+import { TrechoDoVideo } from "../TrechoDoVideo";
 
 const THUMB_SIZE = 176;
 
@@ -133,6 +134,31 @@ const ActionButton = styled(Button)`
   font-size: 0.75rem;
 `;
 
+const RestoreButton = styled.button`
+  position: relative;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.ink};
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -10px 0 -6px -12px;
+  }
+
+  &:disabled {
+    visibility: hidden;
+  }
+`;
+
 const getKind = ({ frames }: RetrospectivePhoto) => (frames ? "Vídeo" : "Foto");
 
 const getTarget = (photo: RetrospectivePhoto, position: number) =>
@@ -152,7 +178,10 @@ const Miniatura = memo<MiniaturaProps>(
           title={photo.name}
           onClick={() => setCover(photo.id)}
         >
-          <MiniaturaDeFoto source={photo.source} size={THUMB_SIZE} />
+          <MiniaturaDeFoto
+            source={photo.frames?.[0] ?? photo.source}
+            size={THUMB_SIZE}
+          />
           {photo.frames && (
             <VideoLabel data-selo="video">
               <Icone name="filme" size="16px" />
@@ -164,7 +193,7 @@ const Miniatura = memo<MiniaturaProps>(
           type="button"
           $color={photo.color}
           aria-label={`Opções ${getTarget(photo, position)}`}
-          title="Cor e opções"
+          title={photo.frames ? "Trecho, cor e opções" : "Cor e opções"}
           onClick={() => onOpen(photo.id)}
         >
           <Icone name="ajustar" size="26px" />
@@ -218,19 +247,24 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
           Remover
         </ActionButton>
       </Toolbar>
+      {photo.clip && <TrechoDoVideo photo={photo} />}
       <FaixaDeCores
         label={`Cor ${getTarget(photo, position)}`}
         value={photo.color}
         colors={colors}
         onChange={(color) => setPhotoColor(photo.id, color)}
+        action={
+          <RestoreButton
+            type="button"
+            aria-label="Restaurar cor original"
+            title="Restaurar cor original"
+            disabled={photo.color === photo.originalColor}
+            onClick={() => setPhotoColor(photo.id, photo.originalColor)}
+          >
+            Restaurar
+          </RestoreButton>
+        }
       />
-      <Button
-        fullWidth
-        disabled={photo.color === photo.originalColor}
-        onClick={() => setPhotoColor(photo.id, photo.originalColor)}
-      >
-        Restaurar cor original
-      </Button>
     </Container>
   );
 };
@@ -248,6 +282,7 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
   if (openIndex >= 0) {
     return (
       <OpcoesDaFoto
+        key={openPhotoId}
         photo={photos[openIndex]}
         position={openIndex + 1}
         isCover={openPhotoId === coverId}
@@ -272,8 +307,8 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
       </Toolbar>
       <Text size="0.75rem" color="muted" style={{ lineHeight: 1.4 }}>
         {photos.length > 0
-          ? `${photos.length}/${MAX_PHOTOS} · Toque na miniatura para usar como capa.`
-          : `Até ${MAX_PHOTOS} fotos e vídeos (no máximo ${MAX_VIDEOS} vídeos). De cada vídeo entram os primeiros ${SAMPLE_LENGTH.toLocaleString("pt-BR")}s, sem som. O último item vira a capa final.`}
+          ? `${photos.length}/${MAX_PHOTOS} · Toque na miniatura para usar como capa e no ícone para ${photos.some(({ clip }) => clip) ? "ajustar cor e trecho" : "ajustar a cor"}.`
+          : `Até ${MAX_PHOTOS} fotos e vídeos (no máximo ${MAX_VIDEOS} vídeos). De cada vídeo entram até ${SAMPLE_LENGTH.toLocaleString("pt-BR")}s, sem som, no trecho que você escolher. O último item vira a capa final.`}
       </Text>
       {photos.length > 0 && (
         <Grid>

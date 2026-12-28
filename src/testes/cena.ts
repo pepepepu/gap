@@ -15,6 +15,7 @@ const createPhotos = (
     name: `foto-${index + 1}`,
     source: {} as HTMLCanvasElement,
     frames: videoIds.includes(index + 1) ? createFrames(25) : null,
+    clip: null,
     color: "#141416",
     originalColor: "#141416",
   }));

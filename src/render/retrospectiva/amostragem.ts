@@ -1,5 +1,5 @@
+import type { Trim } from "../../constants/clipe";
 import {
-  SAMPLE_LENGTH,
   SAMPLE_RATE,
   type RetrospectiveScene,
 } from "../../constants/retrospectiva";
@@ -7,12 +7,11 @@ import {
 const FRAME_DURATION = 1000 / SAMPLE_RATE;
 const PRECISION = 0.001;
 
-export const getSampleTimes = (duration: number) => {
-  const length = Math.min(duration, SAMPLE_LENGTH);
+export const getSampleTimes = ({ start, length }: Trim) => {
   const count = Math.max(1, Math.floor(length * SAMPLE_RATE + PRECISION));
   return Array.from(
     { length: count },
-    (_, index) => ((index + 0.5) * length) / count,
+    (_, index) => start + ((index + 0.5) * length) / count,
   );
 };
 
