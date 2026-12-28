@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useState } from "react";
+import React, { memo, useLayoutEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import { createPhotoSwatches } from "../../../constants/cores";
 import { SYMBOL_COLORS } from "../../../constants/opcoesRetrospectiva";
@@ -16,6 +16,7 @@ import { getReadableColor } from "../../../utils/cor";
 import { extractColors } from "../../../utils/paleta";
 import { Button, Icone, MiniaturaDeFoto, Text } from "../../atoms";
 import { FaixaDeCores } from "../../molecules";
+import { EnquadramentoDaMidia } from "../EnquadramentoDaMidia";
 import { TrechoDoVideo } from "../TrechoDoVideo";
 
 const THUMB_SIZE = 176;
@@ -61,7 +62,7 @@ const Item = styled.li`
   aspect-ratio: 1;
 `;
 
-const CoverButton = styled.button<{ $isCover: boolean }>`
+const OpenButton = styled.button<{ $isCover: boolean }>`
   position: relative;
   display: block;
   width: 100%;
@@ -105,26 +106,16 @@ const VideoLabel = styled.span`
   color: ${({ theme }) => theme.colors.surface};
 `;
 
-const OptionsButton = styled.button<{ $color: string }>`
+const ColorLabel = styled.span<{ $color: string }>`
   position: absolute;
   top: 0;
   right: 0;
-  width: 44px;
-  height: 44px;
+  z-index: 1;
   display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  border: none;
-  background: transparent;
+  padding: 4px;
+  background-color: ${({ $color }) => $color};
   color: ${({ $color }) => getReadableColor($color)};
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-
-  svg {
-    padding: 4px;
-    background-color: ${({ $color }) => $color};
-    outline: 1px solid ${({ theme }) => theme.colors.ink};
-  }
+  outline: 1px solid ${({ theme }) => theme.colors.ink};
 `;
 
 const ActionButton = styled(Button)`
@@ -165,42 +156,31 @@ const getTarget = (photo: RetrospectivePhoto, position: number) =>
   `${photo.frames ? "do vídeo" : "da foto"} ${position}`;
 
 const Miniatura = memo<MiniaturaProps>(
-  ({ photo, position, isCover, onOpen }) => {
-    const setCover = useRetrospectivaStore((state) => state.setCover);
-
-    return (
-      <Item>
-        <CoverButton
-          type="button"
-          $isCover={isCover}
-          aria-pressed={isCover}
-          aria-label={`${getKind(photo)} ${position}, usar como capa final`}
-          title={photo.name}
-          onClick={() => setCover(photo.id)}
-        >
-          <MiniaturaDeFoto
-            source={photo.frames?.[0] ?? photo.source}
-            size={THUMB_SIZE}
-          />
-          {photo.frames && (
-            <VideoLabel data-selo="video">
-              <Icone name="filme" size="16px" />
-            </VideoLabel>
-          )}
-          {isCover && <CoverLabel>Capa</CoverLabel>}
-        </CoverButton>
-        <OptionsButton
-          type="button"
-          $color={photo.color}
-          aria-label={`Opções ${getTarget(photo, position)}`}
-          title={photo.frames ? "Trecho, cor e opções" : "Cor e opções"}
-          onClick={() => onOpen(photo.id)}
-        >
-          <Icone name="ajustar" size="26px" />
-        </OptionsButton>
-      </Item>
-    );
-  },
+  ({ photo, position, isCover, onOpen }) => (
+    <Item>
+      <OpenButton
+        type="button"
+        $isCover={isCover}
+        aria-label={`Opções ${getTarget(photo, position)}${isCover ? ", capa final" : ""}`}
+        title={photo.name}
+        onClick={() => onOpen(photo.id)}
+      >
+        <MiniaturaDeFoto
+          source={photo.frames?.[0] ?? photo.source}
+          size={THUMB_SIZE}
+        />
+        {photo.frames && (
+          <VideoLabel data-selo="video">
+            <Icone name="filme" size="16px" />
+          </VideoLabel>
+        )}
+        <ColorLabel $color={photo.color}>
+          <Icone name="ajustar" size="18px" />
+        </ColorLabel>
+        {isCover && <CoverLabel>Capa</CoverLabel>}
+      </OpenButton>
+    </Item>
+  ),
 );
 
 const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
@@ -221,6 +201,12 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
     ],
     [photo.originalColor, photo.source],
   );
+
+  useLayoutEffect(() => {
+    const { setFocus } = useRetrospectivaStore.getState();
+    setFocus(photo.id);
+    return () => setFocus(null);
+  }, [photo.id]);
 
   const handleRemove = () => {
     onClose();
@@ -247,6 +233,7 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
           Remover
         </ActionButton>
       </Toolbar>
+      <EnquadramentoDaMidia photo={photo} />
       {photo.clip && <TrechoDoVideo photo={photo} />}
       <FaixaDeCores
         label={`Cor ${getTarget(photo, position)}`}
@@ -307,7 +294,7 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
       </Toolbar>
       <Text size="0.75rem" color="muted" style={{ lineHeight: 1.4 }}>
         {photos.length > 0
-          ? `${photos.length}/${MAX_PHOTOS} · Toque na miniatura para usar como capa e no ícone para ${photos.some(({ clip }) => clip) ? "ajustar cor e trecho" : "ajustar a cor"}.`
+          ? `${photos.length}/${MAX_PHOTOS} · Toque na miniatura para enquadrar, mudar a cor ou definir a capa.`
           : `Até ${MAX_PHOTOS} fotos e vídeos (no máximo ${MAX_VIDEOS} vídeos). De cada vídeo entram até ${SAMPLE_LENGTH.toLocaleString("pt-BR")}s, sem som, no trecho que você escolher. O último item vira a capa final.`}
       </Text>
       {photos.length > 0 && (

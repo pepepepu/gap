@@ -2,15 +2,17 @@ import {
   getCaption,
   VIDEO_SIZE,
   type Model,
+  type RetrospectivePhoto,
   type RetrospectiveScene,
 } from "../../constants/retrospectiva";
+import type { Area } from "../geometria";
 import { theme } from "../../styles/theme";
 import { getPaperColor, getSymbolColor } from "./cores";
 import { drawBackground, getSurface } from "./fundo";
 import { drawPageGrain } from "./graoDaPagina";
-import { createImagePainter } from "./imagens";
+import { createImagePainter, type ImagePainter } from "./imagens";
 import { CAPTION_BASELINE, getContentArea, type ModelRenderer } from "./modelo";
-import { drawGrid } from "./multiplosVaos";
+import { drawFocusedCell, drawGrid } from "./multiplosVaos";
 import {
   getCut,
   getSequence,
@@ -59,16 +61,25 @@ const drawCaption = (
   context.fillText(caption, centerX, CAPTION_BASELINE);
 };
 
-export const drawRetrospective = (
+interface Moment {
+  sequence: number[];
+  step: number;
+  steps: number;
+  stepDuration: number;
+  cut: number;
+}
+
+const drawPage = (
   context: CanvasRenderingContext2D,
   scene: RetrospectiveScene,
-  timeMs: number,
+  moment: Moment,
+  drawModel: ModelRenderer,
+  paintImage: ImagePainter,
 ) => {
-  const step = getStep(scene, timeMs);
-  const sequence = getSequence(scene);
-  const timeline = getTimeline(scene);
-  const cut = getCut(scene, sequence, step);
-  const page = getPaperColor(scene, sequence, { ...timeline, step: cut });
+  const page = getPaperColor(scene, moment.sequence, {
+    ...moment,
+    step: moment.cut,
+  });
   const { paper, textColor, symbolText, plate } = getSurface(scene, page);
 
   context.save();
@@ -79,24 +90,70 @@ export const drawRetrospective = (
 
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
-  RENDERERS[scene.model](context, {
+  drawModel(context, {
+    ...moment,
     scene,
-    sequence,
-    cut,
-    step,
-    ...timeline,
     textColor,
     plate,
-    paintImage: createImagePainter(
-      context,
-      scene,
-      timeMs % obterDuracaoCicloMs(scene),
-    ),
+    paintImage,
     getColor: (image, position) =>
       getSymbolColor(scene, paper, symbolText, image, position),
   });
 
   if (scene.hasCaption) drawCaption(context, scene, textColor, plate);
-  drawPageGrain(context, scene.grain, step);
+  drawPageGrain(context, scene.grain, moment.step);
   context.restore();
+};
+
+export const drawRetrospective = (
+  context: CanvasRenderingContext2D,
+  scene: RetrospectiveScene,
+  timeMs: number,
+) => {
+  const step = getStep(scene, timeMs);
+  const sequence = getSequence(scene);
+  const moment = {
+    ...getTimeline(scene),
+    sequence,
+    step,
+    cut: getCut(scene, sequence, step),
+  };
+  const time = timeMs % obterDuracaoCicloMs(scene);
+  const paintImage = createImagePainter(context, scene, time);
+  drawPage(context, scene, moment, RENDERERS[scene.model], paintImage);
+};
+
+const FOCUS_RENDERERS: Record<Model, ModelRenderer> = {
+  single: drawSingleGap,
+  grid: drawFocusedCell,
+};
+
+const FOCUS_MOMENT: Moment = {
+  sequence: [0],
+  step: 0,
+  steps: 1,
+  stepDuration: 1,
+  cut: 0,
+};
+
+export const drawFocusedPhoto = (
+  context: CanvasRenderingContext2D,
+  scene: RetrospectiveScene,
+  photo: RetrospectivePhoto,
+  timeMs: number,
+): Area | null => {
+  const focused = { ...scene, photos: [photo] };
+  const paintImage = createImagePainter(context, focused, timeMs);
+  let gap: Area | null = null;
+  drawPage(
+    context,
+    focused,
+    FOCUS_MOMENT,
+    FOCUS_RENDERERS[scene.model],
+    (index, area) => {
+      gap = area;
+      paintImage(index, area);
+    },
+  );
+  return gap;
 };

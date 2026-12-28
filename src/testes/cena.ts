@@ -1,6 +1,7 @@
-import type {
-  RetrospectivePhoto,
-  RetrospectiveScene,
+import {
+  DEFAULT_FRAMING,
+  type RetrospectivePhoto,
+  type RetrospectiveScene,
 } from "../constants/retrospectiva";
 
 export const createFrames = (count: number) =>
@@ -16,6 +17,7 @@ const createPhotos = (
     source: {} as HTMLCanvasElement,
     frames: videoIds.includes(index + 1) ? createFrames(25) : null,
     clip: null,
+    framing: DEFAULT_FRAMING,
     color: "#141416",
     originalColor: "#141416",
   }));

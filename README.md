@@ -63,6 +63,7 @@ Até 60 fotos e vídeos em cortes secos, em uma página 9:16 de 1080 × 1920. A 
  
 * **Fotos e Vídeos Juntos:** O mesmo lote aceita os dois, com no máximo 8 vídeos. De cada vídeo entram até 2,5 segundos, sem som, em repetição. A cor sai de um quadro do próprio trecho.
 * **Trecho de Cada Vídeo:** O detalhe do vídeo, na aba **Mídia**, tem a mesma trilha de miniaturas da Galeria. O palco mostra o quadro durante o arraste e, ao soltar, o novo trecho entra na página.
+* **Prévia e Enquadramento por Item:** Abrir uma miniatura isola a foto ou o vídeo no palco. Arraste para mover, use dois dedos, a roda do mouse ou os botões para aproximar até 3× e **Centralizar** para voltar. O enquadramento vale em todos os modelos e no vídeo exportado, sem bordas vazias.
 * **Vão Único:** As fotos se revezam entre dois textos, em proporção compacta, 1:1 ou 3:4. Cada vídeo fica cerca de 1 segundo em cena quando o tamanho do lote permite.
 * **Múltiplos Vãos:** Grades de 6, 9 ou 12 vãos, com entrada em *Cascata* ou *Pulso*. O texto ocupa até duas linhas, sempre justificadas na largura da grade. Os vídeos rodam em todos os vãos em que aparecem.
 * **Símbolos:** Colchetes, chaves, asteriscos, parênteses, barras ou nenhum, com os vãos limpos.
@@ -90,7 +91,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 | **Randomizar** | Botão na barra inferior | Embaralha a posição dos recortes até surgir uma composição que você não teria planejado |
 | **Salvar a arte no iPhone** | Pressionar e segurar a arte exportada | A arte abre em tela cheia e vai para o app Fotos |
 | **Escolher o trecho do vídeo** | Arrastar as alças ou o meio da trilha | O trecho muda entre 1 e 15 segundos, ou entre 0,5 e 2,5 na Retrospectiva; no teclado, as setas ajustam em passos de 0,1 s |
-| **Escolher a capa final** | Tocar em uma miniatura da Retrospectiva | Ela fecha cada ciclo e recebe a pausa |
+| **Escolher a capa final** | Abrir a miniatura em Mídia e tocar em Capa | Ela fecha cada ciclo e recebe a pausa |
 | **Salvar o vídeo** | Exportar e depois Salvar ou Baixar | No celular abre o menu de compartilhamento; no computador, baixa o arquivo |
  
 ---
@@ -124,7 +125,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 181 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, vídeos na Retrospectiva e seus trechos, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 192 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, vídeos na Retrospectiva com trecho e enquadramento por item, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

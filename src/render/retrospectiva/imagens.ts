@@ -1,10 +1,13 @@
 import {
+  DEFAULT_FRAMING,
   PLACEHOLDER_BLOCKS,
+  type Framing,
   type RetrospectiveScene,
 } from "../../constants/retrospectiva";
 import { clipArea } from "../forma";
 import type { Area } from "../geometria";
 import { getVideoFrame } from "./amostragem";
+import { getVisibleArea } from "./enquadramento";
 
 export type ImagePainter = (
   index: number,
@@ -36,21 +39,17 @@ export const drawPhoto = (
   context: CanvasRenderingContext2D,
   source: HTMLCanvasElement,
   area: Area,
+  framing: Framing = DEFAULT_FRAMING,
 ) => {
   if (!source.width || !source.height) return;
 
-  const scale = Math.max(
-    area.width / source.width,
-    area.height / source.height,
-  );
-  const width = area.width / scale;
-  const height = area.height / scale;
+  const visible = getVisibleArea(framing, source, area);
   context.drawImage(
     source,
-    (source.width - width) / 2,
-    (source.height - height) / 2,
-    width,
-    height,
+    visible.x,
+    visible.y,
+    visible.width,
+    visible.height,
     area.x,
     area.y,
     area.width,
@@ -70,8 +69,8 @@ export const createImagePainter =
         drawBlock(context, index, area);
         return;
       }
-      const { source, frames } = photos[index];
+      const { source, frames, framing } = photos[index];
       const frame = frames?.[getVideoFrame(timeMs - startMs, frames.length)];
-      drawPhoto(context, frame ?? source, area);
+      drawPhoto(context, frame ?? source, area, framing);
     });
   };

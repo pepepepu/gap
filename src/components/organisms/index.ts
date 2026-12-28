@@ -11,6 +11,7 @@ export * from "./ControleEstilo";
 export * from "./ControleTrecho";
 export * from "./Controles";
 export * from "./ControlesRetrospectiva";
+export * from "./EnquadramentoDaMidia";
 export * from "./EtiquetaDeExemplo";
 export * from "./ExportacaoDaRetrospectiva";
 export * from "./ExportacaoDeVideo";

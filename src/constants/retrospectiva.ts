@@ -20,12 +20,19 @@ export interface SampledClip extends Trim {
   duration: number;
 }
 
+export interface Framing {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
 export interface RetrospectivePhoto {
   id: number;
   name: string;
   source: HTMLCanvasElement;
   frames: HTMLCanvasElement[] | null;
   clip: SampledClip | null;
+  framing: Framing;
   color: string;
   originalColor: string;
 }
@@ -85,6 +92,9 @@ export const BRAND_COLORS = [
   "#00B84C",
   "#1A5CFF",
 ];
+
+export const MAX_FRAMING_ZOOM = 3;
+export const DEFAULT_FRAMING: Framing = { zoom: 1, panX: 0, panY: 0 };
 
 export const MAX_PHOTOS = 60;
 export const MAX_VIDEOS = 8;

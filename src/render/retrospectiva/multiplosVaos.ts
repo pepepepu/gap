@@ -9,6 +9,7 @@ import {
   getSymbolAdvance,
   getSymbolWidth,
 } from "./delimitadores";
+import type { ImagePainter } from "./imagens";
 import { getContentArea, type ModelRenderer } from "./modelo";
 import { drawJustifiedText } from "./textoJustificado";
 
@@ -21,6 +22,7 @@ const MAX_SYMBOL_SHARE = 0.15;
 const THICKNESS = 10;
 const TALL_SYMBOL = 1.12;
 const EMPTY_GAP_OPACITY = 0.1;
+const FOCUS_SHARE = 0.9;
 
 const GRIDS: Record<
   GridSize,
@@ -83,6 +85,50 @@ const drawText = (
   });
 };
 
+const drawCell = (
+  context: CanvasRenderingContext2D,
+  { symbol }: RetrospectiveScene,
+  cell: Area,
+  image: number | null,
+  color: string,
+  paintImage: ImagePainter,
+  scale = 1,
+) => {
+  if (symbol === "nenhum") {
+    if (image !== null) paintImage(image, cell);
+    return;
+  }
+
+  const height = cell.height / TALL_SYMBOL;
+  const y = cell.y + (cell.height - height) / 2;
+  const symbolWidth = Math.min(
+    cell.width * MAX_SYMBOL_SHARE,
+    height * getSymbolWidth(symbol),
+  );
+  const advance = symbolWidth * getSymbolAdvance(symbol) + SYMBOL_SPACE * scale;
+
+  if (image !== null) {
+    paintImage(image, {
+      x: cell.x + advance,
+      y,
+      width: cell.width - advance * 2,
+      height,
+    });
+  }
+
+  const drawSide = (side: "left" | "right", x: number) =>
+    drawDelimiter(
+      context,
+      symbol,
+      side,
+      { x, y, width: symbolWidth, height },
+      color,
+      THICKNESS * scale,
+    );
+  drawSide("left", cell.x);
+  drawSide("right", cell.x + cell.width - symbolWidth);
+};
+
 export const drawGrid: ModelRenderer = (
   context,
   { scene, sequence, step, steps, textColor, plate, paintImage, getColor },
@@ -97,51 +143,38 @@ export const drawGrid: ModelRenderer = (
 
   if (text) drawText(context, text, scene, textArea, textColor, plate);
 
-  if (scene.symbol === "nenhum") {
-    cells.forEach((cell, index) => {
-      const image = images[index];
-      if (image !== null) {
-        paintImage(image, cell);
-        return;
-      }
+  cells.forEach((cell, index) => {
+    const image = images[index];
+    if (scene.symbol === "nenhum" && image === null) {
       context.globalAlpha = EMPTY_GAP_OPACITY;
       context.fillStyle = getColor(null, index);
       context.fillRect(cell.x, cell.y, cell.width, cell.height);
       context.globalAlpha = 1;
-    });
-    return;
-  }
-
-  cells.forEach((cell, index) => {
-    const image = images[index];
-    const height = cell.height / TALL_SYMBOL;
-    const y = cell.y + (cell.height - height) / 2;
-    const symbolWidth = Math.min(
-      cell.width * MAX_SYMBOL_SHARE,
-      height * getSymbolWidth(scene.symbol),
-    );
-    const advance = symbolWidth * getSymbolAdvance(scene.symbol) + SYMBOL_SPACE;
-
-    if (image !== null) {
-      paintImage(image, {
-        x: cell.x + advance,
-        y,
-        width: cell.width - advance * 2,
-        height,
-      });
+      return;
     }
-
     const color = getColor(image, index * 3 + (image ?? 0) * 2);
-    const drawSide = (side: "left" | "right", x: number) =>
-      drawDelimiter(
-        context,
-        scene.symbol,
-        side,
-        { x, y, width: symbolWidth, height },
-        color,
-        THICKNESS,
-      );
-    drawSide("left", cell.x);
-    drawSide("right", cell.x + cell.width - symbolWidth);
+    drawCell(context, scene, cell, image, color, paintImage);
   });
+};
+
+export const drawFocusedCell: ModelRenderer = (
+  context,
+  { scene, sequence, step, paintImage, getColor },
+) => {
+  const page = getContentArea(scene);
+  const [cell] = getLayout(scene).cells;
+  const scale = Math.min(
+    (page.width * FOCUS_SHARE) / cell.width,
+    (page.height * FOCUS_SHARE) / cell.height,
+  );
+  const width = cell.width * scale;
+  const height = cell.height * scale;
+  const area = {
+    x: page.x + (page.width - width) / 2,
+    y: page.y + (page.height - height) / 2,
+    width,
+    height,
+  };
+  const image = sequence[step];
+  drawCell(context, scene, area, image, getColor(image, 0), paintImage, scale);
 };

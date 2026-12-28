@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import {
+  DEFAULT_FRAMING,
   MAX_PHOTOS,
   type BackgroundImage,
+  type Framing,
   type RetrospectivePhoto,
   type RetrospectiveScene,
   type RetrospectiveSettings,
@@ -13,7 +15,7 @@ import { releaseCanvas } from "../utils/imagem";
 
 export type Processing = "importacao" | "fundo" | "trecho" | "video";
 
-type NewPhoto = Omit<RetrospectivePhoto, "id" | "originalColor">;
+type NewPhoto = Omit<RetrospectivePhoto, "id" | "originalColor" | "framing">;
 
 interface NewSample {
   source: HTMLCanvasElement;
@@ -27,12 +29,17 @@ interface RetrospectivaState extends RetrospectiveScene {
   processing: Processing | null;
   scrub: { frame: HTMLCanvasElement } | null;
   setScrubFrame: (frame: HTMLCanvasElement | null) => void;
+  focusId: number | null;
+  focusRatio: number;
+  setFocus: (focusId: number | null) => void;
+  setFocusRatio: (focusRatio: number) => void;
   startProcessing: (processing: Processing) => boolean;
   finishProcessing: (processing: Processing) => void;
   reset: () => void;
   updateSettings: (settings: Partial<RetrospectiveSettings>) => void;
   shuffleSeed: () => void;
   addPhoto: (photo: NewPhoto) => void;
+  setFraming: (id: number, framing: Framing) => void;
   replaceSample: (id: number, sample: NewSample) => void;
   setPhotoColor: (id: number, color: string) => void;
   removePhoto: (id: number) => void;
@@ -90,6 +97,12 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
   setScrubFrame: (frame) => {
     if (frame || get().scrub) set({ scrub: frame && { frame } });
   },
+  focusId: null,
+  focusRatio: 3 / 4,
+  setFocus: (focusId) => set({ focusId }),
+  setFocusRatio: (focusRatio) => {
+    if (Math.abs(get().focusRatio - focusRatio) > 0.0001) set({ focusRatio });
+  },
   startProcessing: (processing) => {
     if (get().processing !== null) return false;
     set({ processing });
@@ -106,6 +119,7 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
       background: null,
       processing: null,
       scrub: null,
+      focusId: null,
       ...renewSeasonTexts(state),
     }));
     releasePhotos(photos);
@@ -152,8 +166,17 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
       ...newPhoto,
       id: lastPhotoId,
       originalColor: newPhoto.color,
+      framing: DEFAULT_FRAMING,
     };
     set((state) => ({ photos: [...state.photos, photo] }));
+  },
+  setFraming: (id, framing) => {
+    if (get().processing !== null) return;
+    set((state) => ({
+      photos: state.photos.map((photo) =>
+        photo.id === id ? { ...photo, framing } : photo,
+      ),
+    }));
   },
   replaceSample: (id, { source, frames, trim, color, averageColor }) => {
     const { photos, processing } = get();
@@ -196,6 +219,7 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
       return {
         photos,
         coverId: state.coverId === id ? null : state.coverId,
+        focusId: state.focusId === id ? null : state.focusId,
         background: keepBackground(state.background, photos),
       };
     });
@@ -207,6 +231,7 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
     set({
       photos: [],
       coverId: null,
+      focusId: null,
       background: keepBackground(background, []),
     });
     releasePhotos(photos);
@@ -252,3 +277,6 @@ export const selectScene = (state: RetrospectivaState): RetrospectiveScene => ({
 
 export const selectCoverId = ({ photos, coverId }: RetrospectivaState) =>
   coverId ?? photos.at(-1)?.id ?? null;
+
+export const selectFocusedPhoto = ({ photos, focusId }: RetrospectivaState) =>
+  photos.find(({ id }) => id === focusId) ?? null;

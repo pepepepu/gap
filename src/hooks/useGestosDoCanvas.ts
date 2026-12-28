@@ -20,18 +20,18 @@ import {
   selectSource,
   useLacunaStore,
 } from "../store/useLacunaStore";
+import {
+  getDistance,
+  getScreenPoint,
+  getWheelFactor,
+  isDoubleTap,
+  movePointer,
+  TAP_MOVEMENT,
+  type Tap,
+} from "../utils/gestos";
 
 const MIN_TOUCH_SIZE = 44;
 const MIN_MOUSE_SIZE = 24;
-
-const TAP_MOVEMENT = 10;
-const DOUBLE_TAP_DELAY = 350;
-const DOUBLE_TAP_DISTANCE = 30;
-
-const WHEEL_SPEED = 0.0015;
-const PINCH_WHEEL_SPEED = 0.01;
-const WHEEL_LINE_HEIGHT = 16;
-const MAX_WHEEL_DELTA = 120;
 
 type HoverTarget = "cutout" | "photo" | null;
 
@@ -52,35 +52,12 @@ interface PhotoGesture {
   isTap: boolean;
 }
 
-interface Tap {
-  position: Point;
-  time: number;
-}
-
 type CanvasPointerEvent = PointerEvent<HTMLCanvasElement>;
 
 type EditorState = ReturnType<typeof useLacunaStore.getState>;
 
 const canEdit = (state: EditorState) =>
   selectSource(state) !== null && !selectIsBusy(state);
-
-interface ScreenPosition {
-  clientX: number;
-  clientY: number;
-}
-
-const getScreenPoint = ({ clientX, clientY }: ScreenPosition): Point => ({
-  x: clientX,
-  y: clientY,
-});
-
-const getDistance = (first: Point, second: Point) =>
-  Math.hypot(first.x - second.x, first.y - second.y);
-
-const getMiddle = (first: Point, second: Point): Point => ({
-  x: (first.x + second.x) / 2,
-  y: (first.y + second.y) / 2,
-});
 
 const getCanvasPoint = (
   canvas: HTMLCanvasElement,
@@ -170,22 +147,8 @@ export const useGestosDoCanvas = (
       event.preventDefault();
       if (gestureRef.current) return;
 
-      const unit =
-        event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE_HEIGHT : 1;
-      const delta = Math.max(
-        -MAX_WHEEL_DELTA,
-        Math.min(MAX_WHEEL_DELTA, event.deltaY * unit),
-      );
-      const speed = event.ctrlKey ? PINCH_WHEEL_SPEED : WHEEL_SPEED;
-
       updatePhotoView((view, source) =>
-        zoomPhoto(
-          view,
-          source,
-          geometry.image,
-          point,
-          Math.exp(-delta * speed),
-        ),
+        zoomPhoto(view, source, geometry.image, point, getWheelFactor(event)),
       );
     };
 
@@ -208,47 +171,32 @@ export const useGestosDoCanvas = (
   };
 
   const movePhoto = (event: CanvasPointerEvent, gesture: PhotoGesture) => {
-    const previous = gesture.pointers.get(event.pointerId);
-    if (!previous) return;
-
     const current = getScreenPoint(event);
-    const other = [...gesture.pointers].find(
-      ([pointerId]) => pointerId !== event.pointerId,
-    )?.[1];
-    gesture.pointers.set(event.pointerId, current);
+    const move = movePointer(gesture.pointers, event.pointerId, current);
+    if (!move) return;
     if (getDistance(gesture.start, current) > TAP_MOVEMENT) {
       gesture.isTap = false;
     }
 
     const geometry = geometryRef.current;
-    const canvas = event.currentTarget;
-    const from = other ? getMiddle(previous, other) : previous;
-    const to = other ? getMiddle(current, other) : current;
-    const { point, pixel } = getCanvasPoint(canvas, to, geometry);
-    const delta = {
-      x: (to.x - from.x) * pixel,
-      y: (to.y - from.y) * pixel,
-    };
-    const factor = other
-      ? getDistance(current, other) / Math.max(1, getDistance(previous, other))
-      : 1;
+    const { point, pixel } = getCanvasPoint(
+      event.currentTarget,
+      move.to,
+      geometry,
+    );
+    const delta = { x: move.delta.x * pixel, y: move.delta.y * pixel };
 
     updatePhotoView((view, source) => {
       const panned = panPhoto(view, source, geometry.image, delta);
-      return zoomPhoto(panned, source, geometry.image, point, factor);
+      return zoomPhoto(panned, source, geometry.image, point, move.factor);
     });
   };
 
   const finishTap = (event: CanvasPointerEvent) => {
     const tap = { position: getScreenPoint(event), time: event.timeStamp };
-    const lastTap = lastTapRef.current;
-    const isDoubleTap =
-      lastTap !== null &&
-      tap.time - lastTap.time <= DOUBLE_TAP_DELAY &&
-      getDistance(tap.position, lastTap.position) <= DOUBLE_TAP_DISTANCE;
-
-    lastTapRef.current = isDoubleTap ? null : tap;
-    if (isDoubleTap) updatePhotoView(() => DEFAULT_PHOTO_VIEW);
+    const isReset = isDoubleTap(lastTapRef.current, tap);
+    lastTapRef.current = isReset ? null : tap;
+    if (isReset) updatePhotoView(() => DEFAULT_PHOTO_VIEW);
   };
 
   const handlePointerDown = (event: CanvasPointerEvent) => {

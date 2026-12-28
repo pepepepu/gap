@@ -401,8 +401,8 @@ export const ControleEstiloRetrospectiva: React.FC<
           )}
           {mode === "foto" && (
             <Text size="0.75rem" color="muted" style={{ lineHeight: 1.5 }}>
-              A cor sai de cada foto ou vídeo. Para trocar, toque no quadrado
-              colorido da miniatura em Mídia.
+              A cor sai de cada foto ou vídeo. Para trocar, toque na miniatura
+              em Mídia.
             </Text>
           )}
           {mode === "aleatorio" && (

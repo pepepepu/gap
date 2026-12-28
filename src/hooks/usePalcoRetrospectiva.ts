@@ -8,12 +8,15 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import {
   getCaption,
+  type RetrospectivePhoto,
   type RetrospectiveScene,
 } from "../constants/retrospectiva";
-import { drawRetrospective } from "../render/retrospectiva";
-import { drawScrubFrame } from "../render/retrospectiva/varredura";
+import type { Area } from "../render/geometria";
+import { drawFocusedPhoto, drawRetrospective } from "../render/retrospectiva";
+import { getVideoFrame } from "../render/retrospectiva/amostragem";
 import { getFinalTime, getFrameKey } from "../render/retrospectiva/tempo";
 import {
+  selectFocusedPhoto,
   selectScene,
   useRetrospectivaStore,
 } from "../store/useRetrospectivaStore";
@@ -41,10 +44,28 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
     font,
     `${leftText}${rightText}${getCaption(scene)}`,
   );
-  const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotion());
+  const focus = useRetrospectivaStore(selectFocusedPhoto);
+  const focusId = focus?.id ?? null;
+  const focusFrames = focus?.frames ?? null;
+  const [isScenePlaying, setIsScenePlaying] = useState(
+    () => !prefersReducedMotion(),
+  );
+  const [focusChoice, setFocusChoice] = useState<{
+    id: number;
+    isPlaying: boolean;
+  } | null>(null);
+  const isFocusPlaying =
+    focusFrames !== null &&
+    (focusChoice?.id === focusId
+      ? focusChoice.isPlaying
+      : !prefersReducedMotion());
+  const isPlaying = focus ? isFocusPlaying : isScenePlaying;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<RetrospectiveScene | null>(null);
+  const focusRef = useRef<RetrospectivePhoto | null>(null);
+  const focusElapsedRef = useRef(0);
+  const gapRef = useRef<Area | null>(null);
   const elapsedRef = useRef(0);
   const frameRef = useRef("");
   const isScrubbing = scrub !== null;
@@ -57,6 +78,23 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
     const currentScene = sceneRef.current;
     if (!context || !currentScene) return;
 
+    const currentFocus = focusRef.current;
+    if (currentFocus) {
+      const time = focusElapsedRef.current;
+      const { id, frames } = currentFocus;
+      const key = `foco-${id}-${frames ? getVideoFrame(time, frames.length) : 0}`;
+      if (!isForced && key === frameRef.current) return;
+      frameRef.current = key;
+      gapRef.current = drawFocusedPhoto(
+        context,
+        currentScene,
+        currentFocus,
+        time,
+      );
+      return;
+    }
+
+    gapRef.current = null;
     const frame = getFrameKey(currentScene, elapsedRef.current);
     if (!isForced && frame === frameRef.current) return;
     frameRef.current = frame;
@@ -64,11 +102,15 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
   }, []);
 
   useLayoutEffect(() => {
+    focusElapsedRef.current = 0;
+  }, [focusId, focusFrames]);
+
+  useLayoutEffect(() => {
     const previous = previousRef.current;
     const hasRestarted =
       previous.hasPhotos !== hasPhotos || previous.layoutKey !== layoutKey;
     const hasNewCover = coverId !== null && previous.coverId !== coverId;
-    if (hasNewCover || (hasRestarted && !isPlaying)) {
+    if (hasNewCover || (hasRestarted && !isScenePlaying)) {
       elapsedRef.current = getFinalTime(scene);
     } else if (hasRestarted) {
       elapsedRef.current = 0;
@@ -77,16 +119,21 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
 
     if (!readyFont) return;
     sceneRef.current = { ...scene, font: readyFont };
-    const context = canvasRef.current?.getContext("2d");
-    if (scrub && context) drawScrubFrame(context, scrub.frame);
-    else draw(true);
+    focusRef.current =
+      focus && scrub ? { ...focus, source: scrub.frame, frames: null } : focus;
+    draw(true);
+    const gap = gapRef.current;
+    if (gap) {
+      useRetrospectivaStore.getState().setFocusRatio(gap.width / gap.height);
+    }
   }, [
     scene,
     scrub,
+    focus,
     hasPhotos,
     coverId,
     layoutKey,
-    isPlaying,
+    isScenePlaying,
     readyFont,
     version,
     draw,
@@ -98,7 +145,8 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
     let lastTime = performance.now();
     let animationId = 0;
     const tick = (time: number) => {
-      elapsedRef.current += Math.max(0, time - lastTime);
+      const clock = focusId === null ? elapsedRef : focusElapsedRef;
+      clock.current += Math.max(0, time - lastTime);
       lastTime = time;
       draw(false);
       animationId = requestAnimationFrame(tick);
@@ -106,11 +154,16 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
     animationId = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(animationId);
-  }, [isPlaying, isSuspended, isScrubbing, draw]);
+  }, [isPlaying, isSuspended, isScrubbing, focusId, draw]);
 
   return {
     canvasRef,
+    gapRef,
     isPlaying,
-    togglePlayback: () => setIsPlaying((current) => !current),
+    canPlay: focus === null || focusFrames !== null,
+    togglePlayback: () => {
+      if (focusId === null) setIsScenePlaying((current) => !current);
+      else setFocusChoice({ id: focusId, isPlaying: !isFocusPlaying });
+    },
   };
 };
