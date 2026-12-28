@@ -16,6 +16,7 @@ import {
 import { panPhoto, zoomPhoto } from "../render/foto";
 import {
   selectComposition,
+  selectIsBusy,
   selectSource,
   useLacunaStore,
 } from "../store/useLacunaStore";
@@ -57,6 +58,11 @@ interface Tap {
 }
 
 type CanvasPointerEvent = PointerEvent<HTMLCanvasElement>;
+
+type EditorState = ReturnType<typeof useLacunaStore.getState>;
+
+const canEdit = (state: EditorState) =>
+  selectSource(state) !== null && !selectIsBusy(state);
 
 interface ScreenPosition {
   clientX: number;
@@ -103,7 +109,7 @@ const getGestureTarget = (
     getScreenPoint(event),
     geometry,
   );
-  if (!selectSource(state) || !isInsideArea(point, geometry.image)) return null;
+  if (!canEdit(state) || !isInsideArea(point, geometry.image)) return null;
 
   const minSize =
     event.pointerType === "mouse" ? MIN_MOUSE_SIZE : MIN_TOUCH_SIZE;
@@ -130,14 +136,15 @@ const updatePhotoView = (
 ) => {
   const state = useLacunaStore.getState();
   const source = selectSource(state);
-  if (source) state.setPhotoView(update(state.photoView, source));
+  if (source && canEdit(state))
+    state.setPhotoView(update(state.photoView, source));
 };
 
 export const useGestosDoCanvas = (
   canvasRef: RefObject<HTMLCanvasElement | null>,
   geometryRef: RefObject<Geometry>,
 ) => {
-  const isEnabled = useLacunaStore((state) => selectSource(state) !== null);
+  const isEnabled = useLacunaStore(canEdit);
   const setCutoutPosition = useLacunaStore((state) => state.setCutoutPosition);
 
   const gestureRef = useRef<CutoutGesture | PhotoGesture | null>(null);
@@ -153,8 +160,12 @@ export const useGestosDoCanvas = (
     const handleWheel = (event: WheelEvent) => {
       const geometry = geometryRef.current;
       const { point } = getCanvasPoint(canvas, getScreenPoint(event), geometry);
-      const hasPhoto = selectSource(useLacunaStore.getState()) !== null;
-      if (!hasPhoto || !isInsideArea(point, geometry.image)) return;
+      if (
+        !canEdit(useLacunaStore.getState()) ||
+        !isInsideArea(point, geometry.image)
+      ) {
+        return;
+      }
 
       event.preventDefault();
       if (gestureRef.current) return;

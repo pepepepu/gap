@@ -5,6 +5,7 @@ import {
   SEPARATOR_CHARS,
   type Composition,
 } from "../constants/composicao";
+import type { Trim } from "../constants/clipe";
 import { FONTS } from "../constants/fontes";
 import { pickComposition } from "./composicao";
 
@@ -16,8 +17,9 @@ const OPEN_LIMIT = 3000;
 
 export interface Draft {
   composition: Composition;
-  imageFile: Blob;
-  imageName: string;
+  mediaFile: Blob;
+  mediaName: string;
+  trim: Trim | null;
 }
 
 type Validator = (value: unknown) => boolean;
@@ -82,6 +84,13 @@ export const parseComposition = (value: unknown): Composition | null => {
   return isValid ? pickComposition(value as unknown as Composition) : null;
 };
 
+export const parseTrim = (value: unknown): Trim | null =>
+  isRecord(value) &&
+  isBetween(0, Number.MAX_SAFE_INTEGER)(value.start) &&
+  isBetween(0, Number.MAX_SAFE_INTEGER)(value.length)
+    ? { start: Number(value.start), length: Number(value.length) }
+    : null;
+
 const openDatabase = (): Promise<IDBDatabase> =>
   new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE, 1);
@@ -135,13 +144,18 @@ const clearDraft = async () => {
   });
 };
 
-const writeDraft = async ({ composition, imageFile, imageName }: Draft) => {
+const writeDraft = async ({
+  composition,
+  mediaFile,
+  mediaName,
+  trim,
+}: Draft) => {
   await runTransaction("readwrite", (store) => {
-    store.put({ composition, imageName }, SETTINGS_KEY);
-    if (storedImage !== imageFile) store.put(imageFile, IMAGE_KEY);
+    store.put({ composition, imageName: mediaName, trim }, SETTINGS_KEY);
+    if (storedImage !== mediaFile) store.put(mediaFile, IMAGE_KEY);
     return () => undefined;
   });
-  storedImage = imageFile;
+  storedImage = mediaFile;
 };
 
 export const deleteDraft = () => enqueue(clearDraft);
@@ -158,7 +172,7 @@ export const saveDraft = (draft: Draft) =>
 
 export const readDraft = (): Promise<Draft | null> =>
   enqueue(async () => {
-    const [settings, imageFile] = await runTransaction("readonly", (store) => {
+    const [settings, mediaFile] = await runTransaction("readonly", (store) => {
       const settingsRequest = store.get(SETTINGS_KEY);
       const imageRequest = store.get(IMAGE_KEY);
       return (): [unknown, unknown] => [
@@ -166,16 +180,17 @@ export const readDraft = (): Promise<Draft | null> =>
         imageRequest.result,
       ];
     });
-    if (!isRecord(settings) || !(imageFile instanceof Blob)) return null;
+    if (!isRecord(settings) || !(mediaFile instanceof Blob)) return null;
 
     const composition = parseComposition(settings.composition);
     if (!composition) return null;
 
-    storedImage = imageFile;
+    storedImage = mediaFile;
     return {
       composition,
-      imageFile,
-      imageName:
+      mediaFile,
+      mediaName:
         typeof settings.imageName === "string" ? settings.imageName : "",
+      trim: parseTrim(settings.trim),
     };
   });

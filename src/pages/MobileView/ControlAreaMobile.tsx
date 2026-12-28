@@ -19,11 +19,17 @@ import {
   ControleTamanhoRecorte,
   ControleTamanhoTexto,
   ControleTexto,
+  ControleTrecho,
+  ControlesBloqueaveis,
   FaixaRolavel,
   Icone,
   type Aba,
 } from "../../components";
-import { useLacunaStore } from "../../store/useLacunaStore";
+import {
+  selectClip,
+  selectIsBusy,
+  useLacunaStore,
+} from "../../store/useLacunaStore";
 
 const Container = styled.aside`
   flex-shrink: 0;
@@ -110,28 +116,43 @@ const TABS: Aba[] = [
   },
 ];
 
+const CLIP_TABS: Aba[] = [
+  TABS[0],
+  {
+    id: "trecho",
+    label: "Trecho",
+    icon: "ritmo",
+    content: <ControleTrecho />,
+  },
+  ...TABS.slice(1),
+];
+
 export const ControlAreaMobile: React.FC = () => {
+  const hasClip = useLacunaStore((state) => selectClip(state) !== null);
+  const isBusy = useLacunaStore(selectIsBusy);
   const randomizePositions = useLacunaStore(
     (state) => state.randomizePositions,
   );
 
   return (
     <Container>
-      <Abas
-        label="Ferramentas"
-        tabs={TABS}
-        action={
-          <Button
-            isSquare
-            isQuietOnMobile
-            aria-label="Randomizar recortes"
-            title="Randomizar recortes"
-            onClick={randomizePositions}
-          >
-            <Icone name="embaralhar" />
-          </Button>
-        }
-      />
+      <ControlesBloqueaveis disabled={isBusy} aria-busy={isBusy}>
+        <Abas
+          label="Ferramentas"
+          tabs={hasClip ? CLIP_TABS : TABS}
+          action={
+            <Button
+              isSquare
+              isQuietOnMobile
+              aria-label="Randomizar recortes"
+              title="Randomizar recortes"
+              onClick={randomizePositions}
+            >
+              <Icone name="embaralhar" />
+            </Button>
+          }
+        />
+      </ControlesBloqueaveis>
     </Container>
   );
 };

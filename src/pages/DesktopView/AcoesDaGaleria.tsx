@@ -4,11 +4,13 @@ import { useUploadDeImagem } from "../../hooks/useUploadDeImagem";
 
 export const AcoesDaGaleria: React.FC = () => {
   const {
-    hasImage,
-    imageName,
+    hasMedia,
+    isVideo,
+    isBusy,
+    mediaName,
     fileInputRef,
     openFilePicker,
-    handleImageUpload,
+    handleUpload,
     handleDiscard,
   } = useUploadDeImagem();
   const [isDiscarding, setIsDiscarding] = useState(false);
@@ -17,15 +19,16 @@ export const AcoesDaGaleria: React.FC = () => {
     <>
       <input
         type="file"
-        accept="image/*"
-        aria-label="Enviar imagem"
+        accept="image/*,video/*"
+        aria-label="Enviar foto ou vídeo"
+        disabled={isBusy}
         ref={fileInputRef}
         style={{ display: "none" }}
-        onChange={handleImageUpload}
+        onChange={handleUpload}
       />
-      {hasImage ? (
+      {hasMedia ? (
         <Box display="flex" flexDirection="column" gap="8px">
-          <Button fullWidth onClick={openFilePicker} title="Trocar imagem">
+          <Button fullWidth onClick={openFilePicker} title="Trocar mídia">
             <Icone name="imagem" />
             <Text
               as="span"
@@ -36,7 +39,7 @@ export const AcoesDaGaleria: React.FC = () => {
                 lineHeight: 1.4,
               }}
             >
-              {imageName || "Imagem selecionada"}
+              {mediaName || "Mídia selecionada"}
             </Text>
           </Button>
           <Button fullWidth onClick={() => setIsDiscarding(true)}>
@@ -47,13 +50,13 @@ export const AcoesDaGaleria: React.FC = () => {
       ) : (
         <Button fullWidth onClick={openFilePicker}>
           <Icone name="enviar" />
-          Enviar imagem
+          Enviar foto ou vídeo
         </Button>
       )}
       {isDiscarding && (
         <Confirmacao
           title="Apagar rascunho?"
-          description="A foto, o texto e os ajustes serão apagados deste aparelho."
+          description={`${isVideo ? "O vídeo" : "A foto"}, o texto e os ajustes serão apagados deste aparelho.`}
           confirmLabel="Apagar"
           cancelLabel="Continuar"
           onConfirm={() => {

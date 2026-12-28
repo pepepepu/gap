@@ -28,11 +28,13 @@ const UploadButton = styled(HeaderButton)`
 
 export const AcoesDaGaleria: React.FC = () => {
   const {
-    hasImage,
-    imageName,
+    hasMedia,
+    isVideo,
+    isBusy,
+    mediaName,
     fileInputRef,
     openFilePicker,
-    handleImageUpload,
+    handleUpload,
     handleDiscard,
   } = useUploadDeImagem();
   const [isDiscarding, setIsDiscarding] = useState(false);
@@ -41,26 +43,29 @@ export const AcoesDaGaleria: React.FC = () => {
     <>
       <input
         type="file"
-        accept="image/*"
-        aria-label="Enviar imagem"
+        accept="image/*,video/*"
+        aria-label="Enviar foto ou vídeo"
+        disabled={isBusy}
         ref={fileInputRef}
         style={{ display: "none" }}
-        onChange={handleImageUpload}
+        onChange={handleUpload}
       />
-      {hasImage ? (
+      {hasMedia ? (
         <>
           <HeaderButton
             isQuietOnMobile
-            aria-label={`Trocar imagem: ${imageName}`}
-            title="Trocar imagem"
+            disabled={isBusy}
+            aria-label={`Trocar mídia: ${mediaName}`}
+            title="Trocar mídia"
             onClick={openFilePicker}
           >
             <Icone name="imagem" />
-            <FileName>{imageName}</FileName>
+            <FileName>{mediaName}</FileName>
           </HeaderButton>
           <Button
             isSquare
             isQuietOnMobile
+            disabled={isBusy}
             aria-label="Apagar rascunho"
             title="Apagar rascunho"
             onClick={() => setIsDiscarding(true)}
@@ -69,7 +74,11 @@ export const AcoesDaGaleria: React.FC = () => {
           </Button>
         </>
       ) : (
-        <UploadButton aria-label="Enviar imagem" onClick={openFilePicker}>
+        <UploadButton
+          aria-label="Enviar foto ou vídeo"
+          disabled={isBusy}
+          onClick={openFilePicker}
+        >
           <Icone name="enviar" />
           Enviar
         </UploadButton>
@@ -77,7 +86,7 @@ export const AcoesDaGaleria: React.FC = () => {
       {isDiscarding && (
         <Confirmacao
           title="Apagar rascunho?"
-          description="A foto, o texto e os ajustes serão apagados deste aparelho."
+          description={`${isVideo ? "O vídeo" : "A foto"}, o texto e os ajustes serão apagados deste aparelho.`}
           confirmLabel="Apagar"
           cancelLabel="Continuar"
           onConfirm={() => {

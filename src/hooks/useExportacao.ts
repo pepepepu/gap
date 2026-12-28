@@ -1,9 +1,11 @@
 import { renderArt } from "../render/exportacao";
 import {
   selectCanExport,
+  selectClip,
   selectComposition,
   useLacunaStore,
 } from "../store/useLacunaStore";
+import { canRecordCanvas, UNSUPPORTED_VIDEO_NOTICE } from "../utils/gravacao";
 import { copyFrame } from "../utils/imagem";
 import { downloadFile, isIOS } from "../utils/exportacao";
 
@@ -18,10 +20,22 @@ export const useExportacao = () => {
 
   const handleExport = async () => {
     const state = useLacunaStore.getState();
+    const player = selectClip(state)?.player;
+    if (player && selectCanExport(state)) {
+      if (!canRecordCanvas()) {
+        setNotice(UNSUPPORTED_VIDEO_NOTICE);
+        return;
+      }
+      setNotice(null);
+      player.video.play().catch(() => undefined);
+      state.setProcessing("video");
+      return;
+    }
+
     const photo =
       state.screen === "live"
         ? state.liveSource && copyFrame(state.liveSource)
-        : state.imageFile;
+        : state.mediaFile;
     if (state.isExporting || !selectCanExport(state) || !photo) return;
 
     setNotice(null);

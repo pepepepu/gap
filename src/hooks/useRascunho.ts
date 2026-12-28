@@ -1,15 +1,44 @@
 import { useEffect } from "react";
+import { isSameTrim } from "../constants/clipe";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { isSameComposition, pickComposition } from "../utils/composicao";
-import { createPreviewSource, releaseCanvas } from "../utils/imagem";
-import { extractColors } from "../utils/paleta";
-import { deleteDraft, readDraft, saveDraft } from "../utils/rascunho";
+import { releaseCanvas } from "../utils/imagem";
+import { loadPhoto, loadVideo } from "../utils/midia";
+import {
+  deleteDraft,
+  readDraft,
+  saveDraft,
+  type Draft,
+} from "../utils/rascunho";
+import { runMediaLoad } from "./carregamentoDeMidia";
+import { confirmExit } from "./useNavegacao";
 
 const SAVE_DELAY = 400;
 const READ_LIMIT = 4000;
+const MAX_DRAFT_SIZE = 100 * 1024 * 1024;
+const LARGE_VIDEO =
+  "Este vídeo é grande demais para o rascunho. Você pode editar e exportar, mas ele se perde se fechar a página.";
 const SAVE_ERROR =
   "Não foi possível guardar o rascunho neste aparelho. Você pode continuar editando e exportar.";
 const RESTORE_ERROR = "Não foi possível abrir o rascunho salvo.";
+
+const loadVideoDraft = (
+  { composition, mediaFile, mediaName, trim }: Draft,
+  isCancelled: () => boolean,
+) =>
+  runMediaLoad(async (signal) => {
+    if (!trim) return;
+    const { getState } = useLacunaStore;
+    try {
+      const media = await loadVideo(mediaFile, mediaName, signal, trim);
+      if (isCancelled() || signal.aborted) media.clip?.player?.dispose();
+      else getState().restoreDraft(media, composition);
+    } catch {
+      if (isCancelled()) return;
+      if (signal.aborted) confirmExit();
+      else getState().setNotice(RESTORE_ERROR);
+    }
+  });
 
 const loadDraft = async (isCancelled: () => boolean) => {
   const { getState } = useLacunaStore;
@@ -22,23 +51,22 @@ const loadDraft = async (isCancelled: () => boolean) => {
 
   try {
     const draft = await readDraft().catch(() => null);
-    if (!draft) return;
+    window.clearTimeout(limit);
+    if (!draft || isCancelled() || getState().draftStatus !== "checking") {
+      return;
+    }
+    if (draft.trim) {
+      await loadVideoDraft(draft, isCancelled);
+      return;
+    }
     try {
-      const { composition, imageFile, imageName } = draft;
-      const previewSource = await createPreviewSource(imageFile);
+      const { composition, mediaFile, mediaName } = draft;
+      const photo = await loadPhoto(mediaFile, mediaName);
       if (isCancelled() || getState().draftStatus !== "checking") {
-        releaseCanvas(previewSource);
+        releaseCanvas(photo.previewSource);
         return;
       }
-      getState().restoreDraft(
-        {
-          previewSource,
-          imageFile,
-          imageName,
-          photoColors: extractColors(previewSource),
-        },
-        composition,
-      );
+      getState().restoreDraft(photo, composition);
     } catch {
       await deleteDraft().catch(() => undefined);
       if (!isCancelled()) getState().setNotice(RESTORE_ERROR);
@@ -52,22 +80,34 @@ const loadDraft = async (isCancelled: () => boolean) => {
 const storeDraft = async () => {
   const { getState } = useLacunaStore;
   const state = getState();
-  const { imageFile, imageName } = state;
-  if (!imageFile || state.screen === "live") return;
+  const { mediaFile, mediaName, clip } = state;
+  if (!mediaFile || state.screen === "live") return;
 
   const composition = pickComposition(state);
   const isCurrent = () =>
-    getState().imageFile === imageFile &&
+    getState().mediaFile === mediaFile &&
     getState().screen !== "live" &&
+    isSameTrim(getState().clip, clip) &&
     isSameComposition(getState(), composition);
+  const isTooLarge = clip !== null && mediaFile.size > MAX_DRAFT_SIZE;
+  if (isTooLarge && state.draftStatus === "failed") return;
 
   try {
-    await saveDraft({ composition, imageFile, imageName: imageName ?? "" });
+    if (isTooLarge) {
+      await deleteDraft();
+      throw new Error("Vídeo grande demais para o rascunho");
+    }
+    await saveDraft({
+      composition,
+      mediaFile,
+      mediaName: mediaName ?? "",
+      trim: clip && { start: clip.start, length: clip.length },
+    });
     if (isCurrent()) getState().setDraftStatus("saved");
   } catch {
-    if (getState().imageFile !== imageFile) return;
+    if (getState().mediaFile !== mediaFile) return;
     if (getState().draftStatus !== "failed" && getState().screen === "galeria")
-      getState().setNotice(SAVE_ERROR);
+      getState().setNotice(isTooLarge ? LARGE_VIDEO : SAVE_ERROR);
     getState().setDraftStatus("failed");
   }
 };
@@ -77,7 +117,7 @@ export const useRascunho = (isActive: boolean) => {
     (state) => state.draftStatus === "checking",
   );
   const hasUnsavedWork = useLacunaStore((state) =>
-    state.imageFile
+    state.mediaFile
       ? state.draftStatus !== "saved"
       : isActive && state.text.trim() !== "",
   );
@@ -113,14 +153,15 @@ export const useRascunho = (isActive: boolean) => {
 
     const unsubscribe = useLacunaStore.subscribe((state, previous) => {
       if (state.screen !== "galeria") return;
-      if (!state.imageFile) {
+      if (!state.mediaFile) {
         window.clearTimeout(timer);
         timer = undefined;
         return;
       }
-      const isRestored = !previous.imageFile && state.draftStatus === "saved";
+      const isRestored = !previous.mediaFile && state.draftStatus === "saved";
       const hasChanged =
-        state.imageFile !== previous.imageFile ||
+        state.mediaFile !== previous.mediaFile ||
+        !isSameTrim(state.clip, previous.clip) ||
         !isSameComposition(state, previous);
       if (!hasChanged || isRestored) return;
 

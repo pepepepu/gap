@@ -35,7 +35,7 @@ A capa abre três modos, cada um com seu delimitador e sua cor.
  
 ### `ga[■]p` Galeria
  
-Envie uma foto e monte a página no editor completo. Antes disso, uma composição geométrica desenhada por código mostra a ideia. Ela é só um exemplo e não pode ser exportada.
+Envie uma foto ou um vídeo e monte a página no editor completo. Antes disso, uma composição geométrica desenhada por código mostra a ideia. Ela é só um exemplo e não pode ser exportada.
  
 * **Texto com Lacunas:** Escreva até 100 caracteres e escolha o que marca cada espaço: parênteses, colchetes, chaves, asteriscos ou nada.
 * **Recortes na Própria Foto:** Quadrado, círculo, triângulo ou estrela. A peça muda no texto conforme o recorte anda pela imagem.
@@ -45,8 +45,9 @@ Envie uma foto e monte a página no editor completo. Antes disso, uma composiç�
 * **Acabamento & Impressão:** Recorte limpo, linha tracejada ou adesivo com borda e sombra, mais grão ajustável, P&B, duotone e meio-tom.
 * **Estilos Prontos:** *Zine*, *Capa*, *Minimal* e *CMYK* mudam o visual sem tocar na foto, no texto ou no enquadramento.
 * **Formatos:** 1:1, 9:16 e 16:9, na vertical ou na horizontal, com o texto ou a imagem primeiro.
-* **Exportação:** PNG em alta resolução, gerado pelo mesmo desenho da prévia.
-* **Rascunho:** Foto e ajustes ficam guardados no próprio aparelho e voltam ao reabrir a Galeria. **Apagar rascunho** remove tudo e volta ao início.
+* **Vídeo:** Trechos de até 15 segundos, sem som, com escolha de início e duração. O movimento aparece na área principal e dentro dos vãos, com os mesmos recortes, cores e efeitos.
+* **Exportação:** PNG em alta resolução para foto e MP4 ou WebM para vídeo, gerados pelo mesmo desenho da prévia.
+* **Rascunho:** Foto ou vídeo (até 100 MB) e ajustes ficam guardados no próprio aparelho e voltam ao reabrir a Galeria. **Apagar rascunho** remove tudo e volta ao início.
  
 ### `ga{■}p` Live
  
@@ -119,7 +120,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 107 testes de geometria, ajuste de texto, duração e ordem do vídeo, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 117 testes de geometria, ajuste de texto, duração e ordem do vídeo, trecho, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

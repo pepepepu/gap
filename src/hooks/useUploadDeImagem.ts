@@ -1,13 +1,19 @@
 import { useRef, type ChangeEvent } from "react";
-import { useLacunaStore } from "../store/useLacunaStore";
-import { copyFile, createPreviewSource } from "../utils/imagem";
-import { extractColors } from "../utils/paleta";
+import { MAX_CLIP_LENGTH } from "../constants/clipe";
+import { selectIsBusy, useLacunaStore } from "../store/useLacunaStore";
+import { isVideoFile } from "../utils/clipe";
+import { copyFile } from "../utils/imagem";
+import { loadPhoto, loadVideo } from "../utils/midia";
 import { deleteDraft } from "../utils/rascunho";
+import { formatSeconds } from "../utils/tempo";
+import { runMediaLoad } from "./carregamentoDeMidia";
 
 export const useUploadDeImagem = () => {
-  const hasImage = useLacunaStore((state) => state.previewSource !== null);
-  const imageName = useLacunaStore((state) => state.imageName);
-  const setImage = useLacunaStore((state) => state.setImage);
+  const hasMedia = useLacunaStore((state) => state.mediaFile !== null);
+  const isVideo = useLacunaStore((state) => state.clip !== null);
+  const isBusy = useLacunaStore(selectIsBusy);
+  const mediaName = useLacunaStore((state) => state.mediaName);
+  const setMedia = useLacunaStore((state) => state.setMedia);
   const discardGallery = useLacunaStore((state) => state.discardGallery);
   const setNotice = useLacunaStore((state) => state.setNotice);
 
@@ -16,27 +22,46 @@ export const useUploadDeImagem = () => {
 
   const openFilePicker = () => fileInputRef.current?.click();
 
-  const handleImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+  const uploadVideo = (file: File, isCurrent: () => boolean) =>
+    runMediaLoad(async (signal) => {
+      try {
+        const media = await loadVideo(file, file.name, signal);
+        if (signal.aborted || !isCurrent()) {
+          media.clip?.player?.dispose();
+          return;
+        }
+        setMedia(media);
+        const duration = media.clip?.duration ?? 0;
+        if (duration > MAX_CLIP_LENGTH) {
+          setNotice(
+            `O vídeo tem ${formatSeconds(duration * 1000)}. Usamos os primeiros ${MAX_CLIP_LENGTH}s; mude em Trecho.`,
+          );
+        }
+      } catch {
+        if (signal.aborted) return;
+        setNotice(
+          "Este navegador não conseguiu abrir o vídeo. Tente um arquivo MP4 (H.264).",
+        );
+      }
+    });
+
+  const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
     const file = input.files?.[0];
-    if (!file) return;
+    if (!file || selectIsBusy(useLacunaStore.getState())) return;
 
     const uploadId = ++lastUploadId.current;
     const isCurrent = () => uploadId === lastUploadId.current;
     input.value = "";
     setNotice(null);
+    if (isVideoFile(file)) {
+      await uploadVideo(file, isCurrent);
+      return;
+    }
 
     try {
-      const imageFile = await copyFile(file);
-      const previewSource = await createPreviewSource(imageFile);
-      if (!isCurrent()) return;
-
-      setImage({
-        previewSource,
-        imageFile,
-        imageName: file.name,
-        photoColors: extractColors(previewSource),
-      });
+      const photo = await loadPhoto(await copyFile(file), file.name);
+      if (isCurrent()) setMedia(photo);
     } catch {
       if (isCurrent() && useLacunaStore.getState().screen === "galeria") {
         setNotice(
@@ -57,11 +82,13 @@ export const useUploadDeImagem = () => {
   };
 
   return {
-    hasImage,
-    imageName,
+    hasMedia,
+    isVideo,
+    isBusy,
+    mediaName,
     fileInputRef,
     openFilePicker,
-    handleImageUpload,
+    handleUpload,
     handleDiscard,
   };
 };

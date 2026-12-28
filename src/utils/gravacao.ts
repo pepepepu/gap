@@ -14,13 +14,38 @@ const WEBM_TYPES = [
   "video/webm",
 ];
 
-interface RecordingOptions {
+const STALL_LIMIT = 8000;
+
+export const UNSUPPORTED_VIDEO_NOTICE =
+  "Este navegador não grava vídeo. Atualize-o ou abra o gap[] no Safari ou no Chrome.";
+
+export interface FrameSource {
+  drawFrame: (timeMs: number) => void;
+  prepareAttempt?: () => Promise<void>;
+  start?: () => Promise<void>;
+  getElapsed?: () => number;
+}
+
+export interface VideoRecipe {
+  width: number;
+  height: number;
+  duration: number;
+  getFileName: () => string;
+  open: (
+    context: CanvasRenderingContext2D,
+    signal: AbortSignal,
+  ) => Promise<FrameSource & { dispose?: () => void }>;
+}
+
+interface RecordingOptions extends FrameSource {
   canvas: HTMLCanvasElement;
   duration: number;
   signal: AbortSignal;
-  drawFrame: (timeMs: number) => void;
   onProgress: (timeMs: number) => void;
 }
+
+export const keepCanvasActive = (context: CanvasRenderingContext2D) =>
+  context.drawImage(context.canvas, 0, 0, 1, 1, 0, 0, 1, 1);
 
 export const canRecordCanvas = () =>
   typeof MediaRecorder !== "undefined" &&
@@ -46,7 +71,15 @@ const createRecorder = (stream: MediaStream, mimeType?: string) =>
   });
 
 const recordWithType = (
-  { canvas, duration, signal, drawFrame, onProgress }: RecordingOptions,
+  {
+    canvas,
+    duration,
+    signal,
+    drawFrame,
+    start,
+    getElapsed,
+    onProgress,
+  }: RecordingOptions,
   mimeType?: string,
 ): Promise<Blob> =>
   new Promise((resolve, reject) => {
@@ -97,9 +130,19 @@ const recordWithType = (
       });
     recorder.onstart = () => {
       const startTime = performance.now();
+      const readElapsed = getElapsed ?? (() => performance.now() - startTime);
       let lastFrame = 0;
+      let lastElapsed = 0;
+      let lastAdvance = startTime;
       const tick = () => {
-        const elapsed = performance.now() - startTime;
+        const elapsed = readElapsed();
+        if (elapsed !== lastElapsed) {
+          lastElapsed = elapsed;
+          lastAdvance = performance.now();
+        } else if (performance.now() - lastAdvance > STALL_LIMIT) {
+          settle(() => reject(new Error("O vídeo parou de avançar")));
+          return;
+        }
         const frame = Math.floor((elapsed * FRAME_RATE) / 1000);
         if (frame !== lastFrame) {
           lastFrame = frame;
@@ -115,6 +158,7 @@ const recordWithType = (
         animationId = requestAnimationFrame(tick);
       };
       animationId = requestAnimationFrame(tick);
+      start?.().catch((error) => settle(() => reject(error)));
     };
 
     signal.addEventListener("abort", handleAbort);
@@ -131,6 +175,7 @@ export const recordCanvas = async (
   let failure: unknown;
   for (const type of getVideoTypes()) {
     try {
+      await options.prepareAttempt?.();
       return await recordWithType(options, type);
     } catch (error) {
       options.signal.throwIfAborted();

@@ -14,6 +14,7 @@ import {
   type Shape,
   type TextAlign,
 } from "../constants/composicao";
+import { clampTrim, type Trim } from "../constants/clipe";
 import type { ModeId, Screen } from "../constants/modos";
 import type { ImageSource } from "../render/desenho";
 import { createExamplePositions } from "../render/exemplo";
@@ -23,6 +24,7 @@ import {
   type PresetSettings,
 } from "../constants/estilos";
 import type { CameraFacing } from "../utils/camera";
+import type { VideoClip } from "../utils/clipe";
 import {
   createComposition,
   createRandomPositions,
@@ -30,12 +32,15 @@ import {
   pickComposition,
 } from "../utils/composicao";
 
-export interface LoadedImage {
-  previewSource: ImageSource;
-  imageFile: Blob;
-  imageName: string;
+export interface LoadedMedia {
+  previewSource: HTMLCanvasElement;
+  mediaFile: Blob;
+  mediaName: string;
   photoColors: string[];
+  clip: VideoClip | null;
 }
+
+export type Processing = "midia" | "video" | null;
 
 export type DraftStatus = "checking" | "empty" | "pending" | "saved" | "failed";
 
@@ -45,16 +50,19 @@ interface LacunaState extends Composition {
   screen: Screen;
   lastMode: ModeId | null;
   previewSource: ImageSource | null;
-  imageFile: Blob | null;
-  imageName: string | null;
+  mediaFile: Blob | null;
+  mediaName: string | null;
   photoColors: string[];
+  clip: VideoClip | null;
   liveMode: LiveMode;
   liveSource: HTMLCanvasElement | null;
   liveColors: string[];
+  liveClip: VideoClip | null;
   cameraFacing: CameraFacing;
   canSwitchCamera: boolean;
   inactiveComposition: Composition;
   draftStatus: DraftStatus;
+  processing: Processing;
   isExporting: boolean;
   exportedArt: string | null;
   notice: string | null;
@@ -80,14 +88,20 @@ interface LacunaState extends Composition {
   setBgColor: (bgColor: string) => void;
   setTextColor: (textColor: string) => void;
   invertColors: () => void;
-  setImage: (image: LoadedImage) => void;
-  restoreDraft: (image: LoadedImage, composition: Composition) => void;
+  setMedia: (media: LoadedMedia) => void;
+  restoreDraft: (media: LoadedMedia, composition: Composition) => void;
+  resumeClip: (media: LoadedMedia) => void;
+  suspendClips: () => void;
+  closeMedia: () => void;
+  setTrim: (trim: Trim) => void;
+  setMediaColors: (colors: string[]) => void;
   discardGallery: () => void;
   setDraftStatus: (draftStatus: DraftStatus) => void;
   startLive: () => void;
   stopLive: () => void;
   capturePhoto: (liveColors: string[]) => void;
   switchCamera: () => void;
+  setProcessing: (processing: Processing) => void;
   setIsExporting: (status: boolean) => void;
   setExportedArt: (exportedArt: string | null) => void;
   setNotice: (notice: string | null) => void;
@@ -97,29 +111,38 @@ interface LacunaState extends Composition {
   setCutoutPosition: (index: number, position: Position) => void;
 }
 
-const NO_IMAGE = {
+const NO_MEDIA = {
   previewSource: null,
-  imageFile: null,
-  imageName: null,
+  mediaFile: null,
+  mediaName: null,
   photoColors: [],
+  clip: null,
 };
 
 const LIVE_OFF = {
   liveMode: "off" as LiveMode,
   liveSource: null,
   liveColors: [],
+  liveClip: null,
   canSwitchCamera: false,
 };
+
+const suspendClip = ({ clip }: { clip: VideoClip | null }) =>
+  clip ? { previewSource: null, clip: { ...clip, player: null } } : {};
+
+const getClipKey = ({ screen }: { screen: Screen }) =>
+  screen === "live" ? "liveClip" : "clip";
 
 export const useLacunaStore = create<LacunaState>((set) => ({
   screen: "inicio",
   lastMode: null,
   ...createComposition(createExamplePositions()),
-  ...NO_IMAGE,
+  ...NO_MEDIA,
   ...LIVE_OFF,
   cameraFacing: "user",
   inactiveComposition: createComposition(),
   draftStatus: "checking",
+  processing: null,
   isExporting: false,
   exportedArt: null,
   notice: null,
@@ -137,7 +160,9 @@ export const useLacunaStore = create<LacunaState>((set) => ({
         notice: null,
         isConfirmingExit: false,
         exportedArt: null,
+        processing: null,
         ...LIVE_OFF,
+        ...suspendClip(state),
         ...(isLive && { liveMode: "opening" }),
         ...(isSwitching && {
           ...state.inactiveComposition,
@@ -167,14 +192,14 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   setTextColor: (textColor) => set({ textColor }),
   invertColors: () =>
     set((state) => ({ bgColor: state.textColor, textColor: state.bgColor })),
-  setImage: (image) =>
+  setMedia: (media) =>
     set((state) => {
       const changes = {
         photoView: DEFAULT_PHOTO_VIEW,
-        ...(!state.imageFile && { cutoutPositions: createRandomPositions() }),
+        ...(!state.mediaFile && { cutoutPositions: createRandomPositions() }),
       };
       return {
-        ...image,
+        ...media,
         draftStatus: "pending",
         ...(state.screen === "live"
           ? {
@@ -183,16 +208,34 @@ export const useLacunaStore = create<LacunaState>((set) => ({
           : changes),
       };
     }),
-  restoreDraft: (image, composition) =>
+  restoreDraft: (media, composition) =>
     set((state) =>
-      state.screen === "galeria" && !state.imageFile
-        ? { ...image, ...composition, draftStatus: "saved" }
+      state.screen === "galeria" && !state.mediaFile
+        ? { ...media, ...composition, draftStatus: "saved" }
         : {},
+    ),
+  resumeClip: ({ previewSource, clip }) => set({ previewSource, clip }),
+  suspendClips: () =>
+    set((state) => ({ ...suspendClip(state), liveClip: null })),
+  closeMedia: () => set({ ...NO_MEDIA, draftStatus: "empty" }),
+  setTrim: (trim) =>
+    set((state) => {
+      const key = getClipKey(state);
+      const clip = state[key];
+      return clip
+        ? { [key]: { ...clip, ...clampTrim(clip.duration, trim) } }
+        : {};
+    }),
+  setMediaColors: (colors) =>
+    set((state) =>
+      state.screen === "live"
+        ? { liveColors: colors }
+        : { photoColors: colors },
     ),
   discardGallery: () =>
     set({
       ...createComposition(createExamplePositions()),
-      ...NO_IMAGE,
+      ...NO_MEDIA,
       draftStatus: "empty",
       notice: null,
     }),
@@ -211,6 +254,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
       cameraFacing: state.cameraFacing === "user" ? "environment" : "user",
       notice: null,
     })),
+  setProcessing: (processing) => set({ processing }),
   setIsExporting: (status) => set({ isExporting: status }),
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),
@@ -226,22 +270,32 @@ export const useLacunaStore = create<LacunaState>((set) => ({
 }));
 
 export const selectSource = (state: LacunaState): ImageSource | null =>
-  state.screen === "live" ? state.liveSource : state.previewSource;
-
-export const selectCanExport = (state: LacunaState) =>
   state.screen === "live"
-    ? state.liveSource !== null
-    : state.screen === "galeria" && state.imageFile !== null;
+    ? (state.liveClip?.player?.frame ?? state.liveSource)
+    : state.previewSource;
+
+export const selectClip = (state: LacunaState): VideoClip | null =>
+  state[getClipKey(state)];
+
+export const selectIsBusy = (state: LacunaState) => state.processing !== null;
+
+export const selectCanExport = (state: LacunaState) => {
+  if (state.processing || selectClip(state)?.player === null) return false;
+  return state.screen === "live"
+    ? selectSource(state) !== null
+    : state.screen === "galeria" && state.mediaFile !== null;
+};
 
 export const selectShowsExample = (state: LacunaState) =>
   state.screen === "galeria" &&
-  state.imageFile === null &&
+  state.mediaFile === null &&
   state.draftStatus !== "checking";
 
-export const selectIsWaitingDraft = (state: LacunaState) =>
+export const selectIsWaitingMedia = (state: LacunaState) =>
   state.screen === "galeria" &&
-  state.imageFile === null &&
-  state.draftStatus === "checking";
+  (state.mediaFile === null
+    ? state.draftStatus === "checking"
+    : state.clip?.player === null);
 
 export const selectMaxCutouts = (state: LacunaState) =>
   getMaxCutouts(state.text);

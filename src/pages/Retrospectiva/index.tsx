@@ -9,7 +9,8 @@ import {
   ControleModelo,
   ControleRitmo,
   ControleTextoRetrospectiva,
-  ExportacaoDeVideo,
+  ControlesBloqueaveis,
+  ExportacaoDaRetrospectiva,
   GerenciadorDeFotos,
   Icone,
   PalcoRetrospectiva,
@@ -27,7 +28,10 @@ import { useTemporada } from "../../hooks/useTemporada";
 import { releasePageGrain } from "../../render/retrospectiva/graoDaPagina";
 import { useLacunaStore } from "../../store/useLacunaStore";
 import { useRetrospectivaStore } from "../../store/useRetrospectivaStore";
-import { canRecordCanvas } from "../../utils/gravacao";
+import {
+  canRecordCanvas,
+  UNSUPPORTED_VIDEO_NOTICE,
+} from "../../utils/gravacao";
 
 const Container = styled.div<{ $isMobile: boolean }>`
   display: flex;
@@ -78,20 +82,6 @@ const Tools = styled.aside`
   flex-shrink: 0;
 `;
 
-const Controls = styled.fieldset`
-  min-width: 0;
-  border: none;
-
-  &:disabled {
-    opacity: 0.45;
-  }
-
-  &:disabled button,
-  &:disabled input {
-    cursor: not-allowed;
-  }
-`;
-
 export const Retrospectiva: React.FC = () => {
   const season = useTemporada();
   const mode = getRetrospectiveMode(season);
@@ -129,9 +119,7 @@ export const Retrospectiva: React.FC = () => {
       }
       return;
     }
-    setNotice(
-      "Este navegador não grava vídeo. Atualize-o ou abra o gap[] no Safari ou no Chrome.",
-    );
+    setNotice(UNSUPPORTED_VIDEO_NOTICE);
   };
 
   const tabs: Aba[] = [
@@ -211,13 +199,13 @@ export const Retrospectiva: React.FC = () => {
             <BotaoInicio mode={mode} logoWidth="84px" disabled={isExporting} />
             <BarraCMY />
           </PanelHeader>
-          <Controls disabled={isBusy} aria-busy={isBusy}>
+          <ControlesBloqueaveis disabled={isBusy} aria-busy={isBusy}>
             <Sections>
               {tabs.map(({ id, content }) => (
                 <React.Fragment key={id}>{content}</React.Fragment>
               ))}
             </Sections>
-          </Controls>
+          </ControlesBloqueaveis>
           <RodapeDoPainel>
             <Button
               variant="primary"
@@ -253,12 +241,12 @@ export const Retrospectiva: React.FC = () => {
 
       {isMobile && (
         <Tools>
-          <Controls disabled={isBusy} aria-busy={isBusy}>
+          <ControlesBloqueaveis disabled={isBusy} aria-busy={isBusy}>
             <Abas label={season.toolsLabel} tabs={tabs} isDense />
-          </Controls>
+          </ControlesBloqueaveis>
         </Tools>
       )}
-      {isExporting && <ExportacaoDeVideo onClose={closeExport} />}
+      {isExporting && <ExportacaoDaRetrospectiva onClose={closeExport} />}
     </Container>
   );
 };

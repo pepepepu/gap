@@ -22,11 +22,11 @@ const showScreen = (screen: Screen) => {
 };
 
 const hasWorkInProgress = () => {
-  const { screen, imageFile, text } = useLacunaStore.getState();
+  const { screen, mediaFile, text } = useLacunaStore.getState();
   if (screen === "retrospectiva") {
     return useRetrospectivaStore.getState().photos.length > 0;
   }
-  return screen === "galeria" && (imageFile !== null || text.trim() !== "");
+  return screen === "galeria" && (mediaFile !== null || text.trim() !== "");
 };
 
 export const cancelExit = () =>

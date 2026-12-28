@@ -1,3 +1,5 @@
+import { createHiddenVideo } from "./video";
+
 export type CameraFacing = "user" | "environment";
 
 export interface CameraSession {
@@ -49,24 +51,9 @@ const requestOtherStream = async (
 };
 
 const createVideo = (stream: MediaStream) => {
-  const video = document.createElement("video");
-  video.playsInline = true;
-  video.muted = true;
+  const video = createHiddenVideo();
   video.autoplay = true;
-  video.setAttribute("playsinline", "");
-  video.setAttribute("muted", "");
-  video.setAttribute("aria-hidden", "true");
-  Object.assign(video.style, {
-    position: "fixed",
-    top: "0",
-    left: "0",
-    width: "1px",
-    height: "1px",
-    opacity: "0",
-    pointerEvents: "none",
-  });
   video.srcObject = stream;
-  document.body.appendChild(video);
   return video;
 };
 

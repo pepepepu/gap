@@ -20,7 +20,7 @@ import { subscribeToFrames } from "../render/quadro";
 import { getGeometry, mixGeometry, type Geometry } from "../render/geometria";
 import {
   selectComposition,
-  selectIsWaitingDraft,
+  selectIsWaitingMedia,
   selectShowsExample,
   selectSource,
   useLacunaStore,
@@ -35,7 +35,7 @@ interface Scene {
   source: ImageSource | null;
   activeCutout: number | null;
   isReady: boolean;
-  isLive: boolean;
+  isMoving: boolean;
 }
 
 const drawScene = (
@@ -74,9 +74,9 @@ const drawScene = (
     0,
     0,
   );
-  const { activeCutout, composition, isLive } = scene;
+  const { activeCutout, composition, isMoving } = scene;
   const source = scene.source?.width ? scene.source : null;
-  layer.isReduced = isLive;
+  layer.isReduced = isMoving;
   const fontSize = drawComposition(
     context,
     composition,
@@ -100,12 +100,13 @@ const drawScene = (
   }
 };
 
-export const useCanvasDaArte = () => {
+export const useCanvasDaArte = (isPlaying: boolean) => {
   const composition = useLacunaStore(useShallow(selectComposition));
   const photo = useLacunaStore(selectSource);
   const showsExample = useLacunaStore(selectShowsExample);
-  const isWaitingDraft = useLacunaStore(selectIsWaitingDraft);
+  const isWaitingMedia = useLacunaStore(selectIsWaitingMedia);
   const isLive = useLacunaStore((state) => state.liveMode === "live");
+  const isMoving = isLive || isPlaying;
   const { text, font, format, orientation, order } = composition;
   const { readyFont, version } = useFontes(font, text);
   const example = useMemo(
@@ -144,8 +145,8 @@ export const useCanvasDaArte = () => {
       composition: { ...composition, font: readyFont ?? font },
       source,
       activeCutout,
-      isReady: readyFont !== null && !isWaitingDraft,
-      isLive,
+      isReady: readyFont !== null && !isWaitingMedia,
+      isMoving,
     };
     draw();
   }, [
@@ -155,8 +156,8 @@ export const useCanvasDaArte = () => {
     font,
     readyFont,
     version,
-    isLive,
-    isWaitingDraft,
+    isMoving,
+    isWaitingMedia,
     draw,
   ]);
 

@@ -3,7 +3,7 @@ import styled from "styled-components";
 import { BotaoInicio, Button, Carregando, Icone } from "../../components";
 import { GALLERY_MODE, LIVE_MODE } from "../../constants/modos";
 import { useExportacao } from "../../hooks/useExportacao";
-import { useLacunaStore } from "../../store/useLacunaStore";
+import { selectIsBusy, useLacunaStore } from "../../store/useLacunaStore";
 import { AcoesDaGaleria } from "./AcoesDaGaleria";
 import { ControlAreaMobile } from "./ControlAreaMobile";
 import { PreviewAreaMobile } from "./PreviewAreaMobile";
@@ -46,6 +46,7 @@ const RetakeButton = styled(Button)`
 
 export const MobileView: React.FC = () => {
   const isLive = useLacunaStore((state) => state.screen === "live");
+  const isBusy = useLacunaStore(selectIsBusy);
   const startLive = useLacunaStore((state) => state.startLive);
   const { isExporting, canExport, handleExport } = useExportacao();
 
@@ -55,11 +56,12 @@ export const MobileView: React.FC = () => {
         <BotaoInicio
           mode={isLive ? LIVE_MODE : GALLERY_MODE}
           logoWidth="76px"
+          disabled={isBusy}
         />
 
         <Actions>
           {isLive ? (
-            <RetakeButton onClick={startLive}>
+            <RetakeButton disabled={isBusy} onClick={startLive}>
               <Icone name="refazer" />
               Refazer
             </RetakeButton>
@@ -70,9 +72,15 @@ export const MobileView: React.FC = () => {
             variant="primary"
             isSquare
             aria-label={
-              canExport ? "Exportar" : "Exportar: envie uma foto primeiro"
+              canExport
+                ? "Exportar"
+                : "Exportar: envie uma foto ou um vídeo primeiro"
             }
-            title={canExport ? "Exportar" : "Envie uma foto para exportar"}
+            title={
+              canExport
+                ? "Exportar"
+                : "Envie uma foto ou um vídeo para exportar"
+            }
             onClick={handleExport}
             disabled={isExporting || !canExport}
             aria-busy={isExporting}

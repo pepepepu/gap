@@ -1,6 +1,7 @@
 export { default as Abas, type Aba } from "./Abas";
 export { default as BotaoInicio } from "./BotaoInicio";
 export { default as Confirmacao } from "./Confirmacao";
+export { default as ControlesBloqueaveis } from "./ControlesBloqueaveis";
 export { default as FaixaDeCores } from "./FaixaDeCores";
 export { default as FaixaRolavel } from "./FaixaRolavel";
 export { default as Grupo } from "./Grupo";

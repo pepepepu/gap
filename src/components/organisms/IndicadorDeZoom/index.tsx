@@ -2,7 +2,7 @@ import React from "react";
 import styled from "styled-components";
 import { DEFAULT_PHOTO_VIEW } from "../../../constants/composicao";
 import { getGeometry } from "../../../render/geometria";
-import { useLacunaStore } from "../../../store/useLacunaStore";
+import { selectIsBusy, useLacunaStore } from "../../../store/useLacunaStore";
 
 const VISIBLE_ZOOM = 1.05;
 
@@ -35,6 +35,7 @@ export const IndicadorDeZoom: React.FC = () => {
   const format = useLacunaStore((state) => state.format);
   const orientation = useLacunaStore((state) => state.orientation);
   const order = useLacunaStore((state) => state.order);
+  const isBusy = useLacunaStore(selectIsBusy);
   const setPhotoView = useLacunaStore((state) => state.setPhotoView);
 
   if (zoom < VISIBLE_ZOOM) return null;
@@ -45,6 +46,7 @@ export const IndicadorDeZoom: React.FC = () => {
   return (
     <ResetButton
       type="button"
+      disabled={isBusy}
       title="Voltar ao enquadramento original"
       aria-label={`Zoom da foto em ${label}. Voltar ao enquadramento original`}
       style={{

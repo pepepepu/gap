@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import styled from "styled-components";
 import { useExportacaoDeVideo } from "../../../hooks/useExportacaoDeVideo";
-import { useTemporada } from "../../../hooks/useTemporada";
+import type { VideoRecipe } from "../../../utils/gravacao";
 import { isInstagram } from "../../../utils/navegador";
 import { formatSeconds } from "../../../utils/tempo";
 import { Button, Carregando, Icone, Text } from "../../atoms";
 
-interface ExportacaoDeVideoProps {
+interface ExportacaoDeVideoProps extends React.PropsWithChildren {
+  recipe: VideoRecipe;
+  label: string;
   onClose: () => void;
 }
 
@@ -45,10 +47,14 @@ const Heading = styled.div`
   min-height: 26px;
 `;
 
-const Media = styled.div`
+const Media = styled.div<{ $ratio: number }>`
   display: flex;
   justify-content: center;
-  height: min(42dvh, 420px);
+  height: min(
+    42dvh,
+    420px,
+    (min(360px, 100vw - 2rem) - 34px) / ${({ $ratio }) => $ratio}
+  );
   background-color: ${({ theme }) => theme.colors.stage};
 
   canvas,
@@ -56,7 +62,7 @@ const Media = styled.div`
     display: block;
     height: 100%;
     max-width: 100%;
-    aspect-ratio: 9 / 16;
+    aspect-ratio: ${({ $ratio }) => $ratio};
   }
 `;
 
@@ -96,20 +102,14 @@ const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
+  recipe,
+  label,
+  children,
   onClose,
 }) => {
-  const season = useTemporada();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const {
-    canvasRef,
-    duration,
-    elapsed,
-    video,
-    canShare,
-    hasFastCuts,
-    download,
-    share,
-  } = useExportacaoDeVideo(onClose);
+  const { canvasRef, duration, elapsed, video, canShare, download, share } =
+    useExportacaoDeVideo(recipe, onClose);
   const progress = Math.min(1, elapsed / duration);
   const percentage = Math.round(progress * 100);
   const isStill = prefersReducedMotion();
@@ -147,11 +147,11 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
         </Title>
         {!video && <Carregando label="Gravando vídeo" />}
       </Heading>
-      <Media>
+      <Media $ratio={recipe.width / recipe.height}>
         {video ? (
           <video
             ref={attachVideo}
-            aria-label={season.videoLabel}
+            aria-label={label}
             muted
             loop
             playsInline
@@ -192,12 +192,7 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
           novo.
         </Text>
       )}
-      {hasFastCuts && (
-        <Text size="0.75rem" color="muted" style={{ lineHeight: 1.4 }}>
-          Contém cortes rápidos, que podem incomodar pessoas sensíveis a luzes
-          piscantes.
-        </Text>
-      )}
+      {children}
       {video ? (
         <Actions>
           <Button onClick={onClose}>Fechar</Button>

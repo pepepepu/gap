@@ -1,45 +1,32 @@
 import { useEffect, useRef, useState } from "react";
-import { getCaption, VIDEO_SIZE } from "../constants/retrospectiva";
-import { getSeason } from "../constants/temporada";
-import { loadFonts } from "../render/fontes";
-import {
-  drawRetrospective,
-  obterDuracaoCicloMs,
-} from "../render/retrospectiva";
-import { getStep, getTimeline } from "../render/retrospectiva/tempo";
 import { useLacunaStore } from "../store/useLacunaStore";
-import {
-  selectScene,
-  useRetrospectivaStore,
-} from "../store/useRetrospectivaStore";
 import { downloadFile } from "../utils/exportacao";
-import { recordCanvas } from "../utils/gravacao";
+import { recordCanvas, type VideoRecipe } from "../utils/gravacao";
 import { releaseCanvas } from "../utils/imagem";
 import { useTelaAcesa } from "./useTelaAcesa";
 
 const PROGRESS_INTERVAL = 100;
-const FAST_CUT_DURATION = 170;
 
 interface RecordedVideo {
   file: File;
   url: string;
 }
 
-const createFile = (video: Blob) =>
-  new File(
-    [video],
-    `${getSeason().fileName}.${video.type === "video/mp4" ? "mp4" : "webm"}`,
-    { type: video.type },
-  );
+const createFile = (video: Blob, name: string) =>
+  new File([video], `${name}.${video.type === "video/mp4" ? "mp4" : "webm"}`, {
+    type: video.type,
+  });
 
 const canShareFile = (file: File) =>
   window.matchMedia("(pointer: coarse)").matches &&
   typeof navigator.share === "function" &&
   Boolean(navigator.canShare?.({ files: [file] }));
 
-export const useExportacaoDeVideo = (onClose: () => void) => {
-  const [scene] = useState(() => selectScene(useRetrospectivaStore.getState()));
-  const duration = obterDuracaoCicloMs(scene);
+export const useExportacaoDeVideo = (
+  recipe: VideoRecipe,
+  onClose: () => void,
+) => {
+  const { duration } = recipe;
   const [elapsed, setElapsed] = useState(0);
   const [video, setVideo] = useState<RecordedVideo | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -56,8 +43,12 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
 
     const controller = new AbortController();
     const { signal } = controller;
-    let lastStep = -1;
     let lastProgress = 0;
+    let dispose: (() => void) | undefined;
+    const releaseSource = () => {
+      dispose?.();
+      dispose = undefined;
+    };
 
     const fail = (message: string) => {
       if (signal.aborted) return;
@@ -73,30 +64,23 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
     };
 
     const record = async () => {
-      await loadFonts(
-        scene.font,
-        `${scene.leftText}${scene.rightText}${getCaption(scene)}`,
-      );
-      signal.throwIfAborted();
-
-      canvas.width = VIDEO_SIZE.width;
-      canvas.height = VIDEO_SIZE.height;
+      canvas.width = recipe.width;
+      canvas.height = recipe.height;
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Canvas indisponível");
 
+      const { dispose: release, ...source } = await recipe.open(
+        context,
+        signal,
+      );
+      dispose = release;
+      signal.throwIfAborted();
+
       const recording = await recordCanvas({
+        ...source,
         canvas,
         duration,
         signal,
-        drawFrame: (time) => {
-          const step = getStep(scene, time);
-          if (step === lastStep) {
-            context.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
-            return;
-          }
-          lastStep = step;
-          drawRetrospective(context, scene, time);
-        },
         onProgress: (time) => {
           const isDone = time >= duration;
           if (!isDone && time - lastProgress < PROGRESS_INTERVAL) return;
@@ -105,7 +89,7 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
         },
       });
       document.removeEventListener("visibilitychange", handleVisibility);
-      const file = createFile(recording);
+      const file = createFile(recording, recipe.getFileName());
       setVideo({ file, url: URL.createObjectURL(file) });
     };
 
@@ -113,15 +97,17 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
     record()
       .catch(() => fail("Não foi possível gravar o vídeo. Tente novamente."))
       .finally(() => {
+        releaseSource();
         if (!signal.aborted) releaseCanvas(canvas);
       });
 
     return () => {
       controller.abort();
+      releaseSource();
       document.removeEventListener("visibilitychange", handleVisibility);
       releaseCanvas(canvas);
     };
-  }, [scene, duration]);
+  }, [recipe, duration]);
 
   useEffect(
     () => () => {
@@ -151,7 +137,6 @@ export const useExportacaoDeVideo = (onClose: () => void) => {
     elapsed,
     video,
     canShare: video !== null && canShareFile(video.file),
-    hasFastCuts: getTimeline(scene).stepDuration < FAST_CUT_DURATION,
     download,
     share,
   };
