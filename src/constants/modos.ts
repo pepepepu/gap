@@ -1,6 +1,6 @@
 import { RETROSPECTIVE_SEASON, type Season } from "./temporada";
 
-export type ModeId = "live" | "galeria" | "retrospectiva" | "indice";
+export type ModeId = "live" | "galeria" | "retrospectiva" | "rastro";
 export type Screen = "inicio" | ModeId;
 
 export interface Mode {
@@ -33,10 +33,10 @@ export const RETROSPECTIVE_MODE: Mode = {
   detail: RETROSPECTIVE_SEASON.detail,
 };
 
-export const INDEX_MODE: Mode = {
-  id: "indice",
-  name: "Índice",
-  delimiters: ["(", ")"],
+export const TRACE_MODE: Mode = {
+  id: "rastro",
+  name: "Rastro",
+  delimiters: ["/", "/"],
   color: "#00AEEF",
 };
 
@@ -50,5 +50,5 @@ export const getModes = (season: Season): Mode[] => [
   LIVE_MODE,
   GALLERY_MODE,
   getRetrospectiveMode(season),
-  INDEX_MODE,
+  TRACE_MODE,
 ];

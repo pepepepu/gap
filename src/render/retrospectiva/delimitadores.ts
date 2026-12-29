@@ -93,12 +93,11 @@ export const drawDelimiter = (
   { x, y, width, height }: Area,
   color: string,
   maxThickness: number,
-  thicknessShare = MAX_THICKNESS_SHARE,
 ) => {
   if (symbol === "nenhum") return;
 
   const shape = SHAPES[symbol];
-  const thickness = Math.min(maxThickness, width * thicknessShare);
+  const thickness = Math.min(maxThickness, width * MAX_THICKNESS_SHARE);
   const isMirrored = side === "right" && !shape.isRepeated;
   const inset = thickness / 2;
   const innerWidth = width - thickness;

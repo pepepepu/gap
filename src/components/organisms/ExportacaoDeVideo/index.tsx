@@ -4,7 +4,7 @@ import { useExportacaoDeVideo } from "../../../hooks/useExportacaoDeVideo";
 import type { VideoRecipe } from "../../../utils/gravacao";
 import { isInstagram } from "../../../utils/navegador";
 import { formatSeconds } from "../../../utils/tempo";
-import { Button, Carregando, Icone, Text } from "../../atoms";
+import { BarraDeProgresso, Button, Carregando, Icone, Text } from "../../atoms";
 
 interface ExportacaoDeVideoProps extends React.PropsWithChildren {
   recipe: VideoRecipe;
@@ -64,19 +64,6 @@ const Media = styled.div<{ $ratio: number }>`
     max-width: 100%;
     aspect-ratio: ${({ $ratio }) => $ratio};
   }
-`;
-
-const Track = styled.div`
-  height: 12px;
-  border: 1px solid ${({ theme }) => theme.colors.ink};
-  background-color: ${({ theme }) => theme.colors.surface};
-`;
-
-const Fill = styled.div`
-  width: 100%;
-  height: 100%;
-  background-color: ${({ theme }) => theme.colors.ink};
-  transform-origin: left;
 `;
 
 const Status = styled.div`
@@ -169,15 +156,7 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
         </Status>
       ) : (
         <>
-          <Track
-            role="progressbar"
-            aria-label="Progresso da gravação"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percentage}
-          >
-            <Fill style={{ transform: `scaleX(${progress})` }} />
-          </Track>
+          <BarraDeProgresso label="Progresso da gravação" value={progress} />
           <Status>
             <span>{percentage}%</span>
             <span>

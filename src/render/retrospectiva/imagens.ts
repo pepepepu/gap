@@ -15,7 +15,7 @@ export type ImagePainter = (
   startMs?: number,
 ) => void;
 
-export const drawBlock = (
+const drawBlock = (
   context: CanvasRenderingContext2D,
   index: number,
   { x, y, width, height }: Area,

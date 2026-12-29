@@ -7,9 +7,8 @@ import {
 } from "../store/useLacunaStore";
 import { copyVideoFrame, moveVideo, type ClipPlayer } from "../utils/clipe";
 import { extractColors } from "../utils/paleta";
+import { playRange, START_TOLERANCE } from "../utils/reproducao";
 
-const FRAME_INTERVAL = 1000 / 30 - 4;
-const START_TOLERANCE = 0.05;
 const TARGET_TOLERANCE = 0.02;
 
 const prefersReducedMotion = () =>
@@ -89,55 +88,11 @@ export const useReproducaoDoClipe = () => {
 
   useEffect(() => {
     if (!player || isBusy || isScrubbing || !isPlaying) return;
-    const { video } = player;
-    let animationId = 0;
-    let lastDraw = 0;
-    let lastTime = -1;
-    let isActive = true;
-
-    const resume = () => {
-      video.play().catch((error: unknown) => {
-        const isBlocked =
-          error instanceof DOMException && error.name === "NotAllowedError";
-        if (isActive && isBlocked) setChoice({ player, isPlaying: false });
-      });
-    };
-
-    const tick = (now: number) => {
-      animationId = requestAnimationFrame(tick);
-      if (video.seeking) return;
-
-      const { start: from, end: to } = rangeRef.current;
-      const isOutside =
-        video.ended ||
-        video.currentTime >= to ||
-        video.currentTime < from - START_TOLERANCE;
-      if (isOutside) {
-        moveVideo(video, from);
-        if (video.paused) resume();
-        return;
-      }
-      if (now - lastDraw < FRAME_INTERVAL || video.currentTime === lastTime) {
-        return;
-      }
-      lastDraw = now;
-      lastTime = video.currentTime;
-      showFrame(player);
-    };
-
-    const handleVisibility = () => {
-      if (!document.hidden && video.paused) resume();
-    };
-
-    resume();
-    animationId = requestAnimationFrame(tick);
-    document.addEventListener("visibilitychange", handleVisibility);
-    return () => {
-      isActive = false;
-      cancelAnimationFrame(animationId);
-      document.removeEventListener("visibilitychange", handleVisibility);
-      video.pause();
-    };
+    return playRange(player.video, {
+      getRange: () => rangeRef.current,
+      onFrame: () => showFrame(player),
+      onBlocked: () => setChoice({ player, isPlaying: false }),
+    });
   }, [player, isBusy, isScrubbing, isPlaying]);
 
   return {

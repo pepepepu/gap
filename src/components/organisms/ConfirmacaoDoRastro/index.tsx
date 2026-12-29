@@ -3,14 +3,14 @@ import { cancelExit, confirmExit } from "../../../hooks/useNavegacao";
 import { useLacunaStore } from "../../../store/useLacunaStore";
 import { Confirmacao } from "../../molecules";
 
-export const ConfirmacaoDoIndice: React.FC = () => {
+export const ConfirmacaoDoRastro: React.FC = () => {
   const isOpen = useLacunaStore((state) => state.isConfirmingExit);
   if (!isOpen) return null;
 
   return (
     <Confirmacao
-      title="Sair do Índice?"
-      description="As fotos serão descartadas. Os textos e o estilo ficam até você fechar a página."
+      title="Sair do Rastro?"
+      description="O vídeo e o rastreamento serão descartados."
       confirmLabel="Sair"
       cancelLabel="Continuar"
       onConfirm={confirmExit}

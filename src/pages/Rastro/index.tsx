@@ -1,0 +1,118 @@
+import React, { useEffect, useRef, type ChangeEvent } from "react";
+import {
+  ControleEstiloDoRastro,
+  ControleRastro,
+  ControleVideoDoRastro,
+  EstruturaDeModo,
+  ExportacaoDoRastro,
+  PalcoDoRastro,
+  Processamento,
+  type Aba,
+} from "../../components";
+import { TRACE_MODE } from "../../constants/modos";
+import {
+  cancelAnalysis,
+  loadTraceVideo,
+  showExample,
+} from "../../hooks/analiseDoRastro";
+import { useTelaAcesa } from "../../hooks/useTelaAcesa";
+import { releasePageGrain } from "../../render/retrospectiva/graoDaPagina";
+import { useLacunaStore } from "../../store/useLacunaStore";
+import { useRastroStore } from "../../store/useRastroStore";
+import {
+  canRecordCanvas,
+  UNSUPPORTED_VIDEO_NOTICE,
+} from "../../utils/gravacao";
+
+const startExport = () => {
+  const { setNotice } = useLacunaStore.getState();
+  if (!canRecordCanvas()) {
+    setNotice(UNSUPPORTED_VIDEO_NOTICE);
+    return;
+  }
+  if (useRastroStore.getState().startProcessing("video")) setNotice(null);
+};
+
+const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (file) void loadTraceVideo(file);
+};
+
+export const Rastro: React.FC = () => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const processing = useRastroStore((state) => state.processing);
+  const progress = useRastroStore((state) => state.progress);
+  const isBusy = processing !== null;
+  useTelaAcesa(processing === "analise");
+
+  useEffect(() => {
+    showExample();
+    return () => {
+      cancelAnalysis();
+      useRastroStore.getState().reset();
+      releasePageGrain();
+    };
+  }, []);
+
+  const tabs: Aba[] = [
+    {
+      id: "video",
+      label: "Vídeo",
+      icon: "filme",
+      content: (
+        <ControleVideoDoRastro
+          openFilePicker={() => inputRef.current?.click()}
+        />
+      ),
+    },
+    {
+      id: "rastro",
+      label: "Rastro",
+      icon: "rastro",
+      content: <ControleRastro />,
+    },
+    {
+      id: "estilo",
+      label: "Estilo",
+      icon: "estilo",
+      content: <ControleEstiloDoRastro />,
+    },
+  ];
+
+  return (
+    <>
+      <EstruturaDeModo
+        mode={TRACE_MODE}
+        tabs={tabs}
+        toolsLabel="Ferramentas do rastro"
+        exportLabel="Exportar vídeo"
+        isBusy={isBusy}
+        isExporting={isBusy}
+        onExport={startExport}
+        inputs={
+          <input
+            ref={inputRef}
+            type="file"
+            accept="video/*"
+            aria-label="Carregar vídeo"
+            disabled={isBusy}
+            style={{ display: "none" }}
+            onChange={handleFile}
+          />
+        }
+      >
+        <PalcoDoRastro />
+        {processing === "analise" && (
+          <Processamento
+            label="Rastreando objetos"
+            detail={`Rastreando objetos · ${Math.round(progress * 100)}%`}
+            progress={progress}
+            onCancel={cancelAnalysis}
+          />
+        )}
+      </EstruturaDeModo>
+      {processing === "video" && <ExportacaoDoRastro />}
+    </>
+  );
+};

@@ -8,7 +8,7 @@ import { createPhotoLayer, releasePhotoLayer } from "./impressao";
 
 const EXPORT_SCALE = 3;
 
-export const toPngBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
+const toPngBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
   new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) =>

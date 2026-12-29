@@ -3,14 +3,14 @@ import {
   Aviso,
   ConfirmacaoDaGaleria,
   ConfirmacaoDeSaida,
-  ConfirmacaoDoIndice,
+  ConfirmacaoDoRastro,
   ExportacaoDoClipe,
   ImagemExportada,
 } from "../components";
 import { Captura } from "./Captura";
 import { DesktopView } from "./DesktopView";
-import { Indice } from "./Indice";
 import { MobileView } from "./MobileView";
+import { Rastro } from "./Rastro";
 import { Retrospectiva } from "./Retrospectiva";
 import { TelaInicial } from "./TelaInicial";
 import { useCameraAoVivo } from "../hooks/useCameraAoVivo";
@@ -32,13 +32,12 @@ export const Home: React.FC = () => {
   useRascunho(screen === "galeria");
 
   if (screen === "inicio") return <TelaInicial />;
-  if (screen === "indice") {
+  if (screen === "rastro") {
     return (
       <>
-        <Indice />
+        <Rastro />
         <Aviso />
-        <ImagemExportada />
-        <ConfirmacaoDoIndice />
+        <ConfirmacaoDoRastro />
       </>
     );
   }

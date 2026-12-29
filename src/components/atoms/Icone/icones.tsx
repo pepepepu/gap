@@ -37,10 +37,8 @@ import {
   PiPlayFill,
   PiTimerFill,
   PiImagesFill,
-  PiArrowUpBold,
-  PiArrowDownBold,
-  PiListNumbersFill,
   PiFilmStripFill,
+  PiCrosshairBold,
   PiVideoCameraFill,
   PiMinusBold,
   PiPaletteFill,
@@ -134,9 +132,7 @@ export type IconName =
   | "fotos"
   | "filme"
   | "filmar"
-  | "lista"
-  | "subir"
-  | "descer";
+  | "rastro";
 
 export const ICONS: Record<IconName, ReactNode> = {
   enviar: <PiBoxArrowUpFill size={24} />,
@@ -177,10 +173,8 @@ export const ICONS: Record<IconName, ReactNode> = {
   voltar: <PiArrowLeftBold size={24} />,
   capturar: <PiCameraFill size={24} />,
   filmar: <PiVideoCameraFill size={24} />,
+  rastro: <PiCrosshairBold size={24} />,
   filme: <PiFilmStripFill size={24} />,
-  lista: <PiListNumbersFill size={24} />,
-  subir: <PiArrowUpBold size={24} />,
-  descer: <PiArrowDownBold size={24} />,
   fotos: <PiImagesFill size={24} />,
   ritmo: <PiTimerFill size={24} />,
   reproduzir: <PiPlayFill size={24} />,

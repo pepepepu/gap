@@ -1,10 +1,11 @@
 import React from "react";
 import styled from "styled-components";
-import { Button, Carregando } from "../../atoms";
+import { BarraDeProgresso, Button, Carregando } from "../../atoms";
 
 interface ProcessamentoProps {
   label: string;
   detail?: string;
+  progress?: number;
   onCancel?: () => void;
 }
 
@@ -34,11 +35,15 @@ const Label = styled.p`
 export const Processamento: React.FC<ProcessamentoProps> = ({
   label,
   detail,
+  progress,
   onCancel,
 }) => (
   <Container>
     <Carregando size="medio" label={label} />
     <Label aria-hidden="true">{detail ?? label}</Label>
+    {progress !== undefined && (
+      <BarraDeProgresso label={label} value={progress} />
+    )}
     {onCancel && (
       <Button fullWidth onClick={onCancel}>
         Cancelar

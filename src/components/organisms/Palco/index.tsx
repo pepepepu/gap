@@ -38,22 +38,35 @@ const Canvas = styled.canvas`
   outline: 1px solid ${({ theme }) => theme.colors.border};
 `;
 
-const PlacedButton = styled(Button)`
+const PlacedButton = styled(Button)<{ $ratio: number; $level: number }>`
   position: absolute;
   right: 16px;
-  right: max(16px, calc(50% - (100cqh - 96px) * 9 / 32 - 60px));
-  bottom: 48px;
+  right: max(
+    16px,
+    calc(50% - (100cqh - 96px) * ${({ $ratio }) => $ratio / 2} - 60px)
+  );
+  bottom: ${({ $level }) => 48 + $level * 52}px;
 
   ${onMobile} {
     right: 8px;
-    right: max(8px, calc(50% - (100cqh - 24px) * 9 / 32 - 56px));
-    bottom: 12px;
+    right: max(
+      8px,
+      calc(50% - (100cqh - 24px) * ${({ $ratio }) => $ratio / 2} - 56px)
+    );
+    bottom: ${({ $level }) => 12 + $level * 52}px;
   }
 `;
 
-export const BotaoDoPalco: React.FC<React.ComponentProps<typeof Button>> = (
-  props,
-) => <PlacedButton {...props} />;
+interface BotaoDoPalcoProps extends React.ComponentProps<typeof Button> {
+  ratio?: number;
+  level?: number;
+}
+
+export const BotaoDoPalco: React.FC<BotaoDoPalcoProps> = ({
+  ratio = 9 / 16,
+  level = 0,
+  ...props
+}) => <PlacedButton $ratio={ratio} $level={level} {...props} />;
 
 interface PalcoProps {
   canvasRef: RefObject<HTMLCanvasElement | null>;
