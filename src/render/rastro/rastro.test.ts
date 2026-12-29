@@ -3,7 +3,7 @@ import { clampTrim, FULL_TRIM } from "../../constants/clipe";
 import {
   getTraceCaption,
   TRACE_SIZES,
-  type Detection,
+  type AutomaticDetection,
   type TraceMap,
   type TraceScene,
 } from "../../constants/rastro";
@@ -15,6 +15,7 @@ import {
   getTargetsAt,
   hasVisibleTargets,
   placeTargets,
+  toSourcePoint,
 } from "./alvos";
 import { analyzeFrames, getAnalysisSize, getAnalysisTimes } from "./analise";
 import { drawTrace } from "./index";
@@ -29,6 +30,7 @@ const OPTIONS = {
   reach: 1,
   mergeDistance: -1,
   maxSpan: 0.8,
+  maxCoverage: 0.22,
 };
 
 interface Box {
@@ -54,7 +56,7 @@ const analyze = (
   base: number,
   count: number,
   getBoxes: (index: number) => Box[],
-  detection: Detection,
+  detection: AutomaticDetection,
 ) =>
   analyzeFrames(
     {
@@ -148,6 +150,11 @@ describe("regiões", () => {
   it("descarta faixas que atravessam o quadro", () => {
     const evidence = new Uint8Array(WIDTH * HEIGHT);
     evidence.fill(200, WIDTH * 100, WIDTH * 120);
+    expect(findRegions(evidence, WIDTH, HEIGHT, OPTIONS)).toEqual([]);
+  });
+
+  it("descarta manchas maiores que um quinto do quadro", () => {
+    const evidence = paint(0, [{ x: 10, y: 20, size: 60, value: 200 }], 1);
     expect(findRegions(evidence, WIDTH, HEIGHT, OPTIONS)).toEqual([]);
   });
 
@@ -404,6 +411,35 @@ describe("alvos na página", () => {
     );
     expect(hasVisibleTargets(weak, 60)).toBe(false);
     expect(hasVisibleTargets(weak, 95)).toBe(true);
+  });
+
+  it("converte o toque para o ponto certo do vídeo em todo formato", () => {
+    const point = { x: 0.42, y: 0.55 };
+    Object.values(TRACE_SIZES).forEach((size) => {
+      [
+        { width: 1920, height: 1080 },
+        { width: 1080, height: 1920 },
+      ].forEach((source) => {
+        const cover = getCoverArea(source, size);
+        const touched = toSourcePoint(
+          {
+            x: cover.x + point.x * cover.width,
+            y: cover.y + point.y * cover.height,
+          },
+          source,
+          size,
+        );
+        expect(touched.x).toBeCloseTo(point.x);
+        expect(touched.y).toBeCloseTo(point.y);
+      });
+    });
+    expect(
+      toSourcePoint(
+        { x: 540, y: 960 },
+        { width: 1920, height: 1080 },
+        TRACE_SIZES["9:16"],
+      ),
+    ).toEqual({ x: 0.5, y: 0.5 });
   });
 
   it("cobre o quadro sem bordas em todos os formatos", () => {

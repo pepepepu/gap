@@ -66,6 +66,18 @@ export const getCoverArea = (
   };
 };
 
+export const toSourcePoint = (
+  point: { x: number; y: number },
+  source: { width: number; height: number },
+  page: { width: number; height: number },
+) => {
+  const cover = getCoverArea(source, page);
+  return {
+    x: Math.min(1, Math.max(0, (point.x - cover.x) / cover.width)),
+    y: Math.min(1, Math.max(0, (point.y - cover.y) / cover.height)),
+  };
+};
+
 const orders = new WeakMap<TraceMap, Map<string, Map<number, number>>>();
 
 const getOrders = (map: TraceMap, sensitivity: number) => {

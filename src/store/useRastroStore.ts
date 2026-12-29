@@ -3,6 +3,8 @@ import type { Trim } from "../constants/clipe";
 import {
   DEFAULT_WORD,
   type Detection,
+  type TargetSize,
+  type TraceAnchor,
   type TraceMap,
   type TraceScene,
   type TraceSettings,
@@ -21,12 +23,16 @@ export interface TraceClip extends Trim {
 
 interface Analysis {
   detection: Detection;
+  anchors: TraceAnchor[];
+  targetSize: TargetSize;
   map: TraceMap;
   mediaColor: string | null;
 }
 
 interface RastroState extends TraceScene {
   detection: Detection;
+  anchors: TraceAnchor[];
+  targetSize: TargetSize;
   clip: TraceClip | null;
   map: TraceMap | null;
   processing: Processing | null;
@@ -38,11 +44,15 @@ interface RastroState extends TraceScene {
   setIsScrubbing: (isScrubbing: boolean) => void;
   updateSettings: (settings: Partial<TraceSettings>) => void;
   setAnalysis: (analysis: Analysis, clip?: TraceClip) => void;
+  setTargetSize: (targetSize: TargetSize) => void;
+  setAnchors: (anchors: TraceAnchor[], map: TraceMap) => void;
   reset: () => void;
 }
 
 export const useRastroStore = create<RastroState>((set, get) => ({
   detection: "movimento",
+  anchors: [],
+  targetSize: "M",
   clip: null,
   map: null,
   mediaColor: null,
@@ -89,10 +99,17 @@ export const useRastroStore = create<RastroState>((set, get) => ({
       previous.dispose();
     }
   },
+  setTargetSize: (targetSize) => {
+    if (get().processing === null) set({ targetSize });
+  },
+  setAnchors: (anchors, map) => {
+    if (get().processing === null) set({ anchors, map });
+  },
   reset: () => {
     const { clip } = get();
     set({
       clip: null,
+      anchors: [],
       map: null,
       mediaColor: null,
       processing: null,

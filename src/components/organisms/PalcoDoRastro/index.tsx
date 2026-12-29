@@ -14,12 +14,16 @@ const NO_FRAMING: FramingTarget = {
 };
 
 export const PalcoDoRastro: React.FC = () => {
-  const { canvasRef, isPlaying, togglePlayback } = usePalcoDoRastro();
+  const { canvasRef, isPlaying, pickTarget, togglePlayback } =
+    usePalcoDoRastro();
   const gapRef = useRef<Area | null>(null);
   const [hasGuide, setHasGuide] = useState(false);
   const format = useRastroStore((state) => state.format);
   const isExample = useRastroStore((state) => state.clip === null);
   const isBusy = useRastroStore((state) => state.processing !== null);
+  const canPick = useRastroStore(
+    (state) => state.detection === "alvo" && state.processing === null,
+  );
   const size = TRACE_SIZES[format];
   const ratio = size.width / size.height;
   const label = isPlaying ? "Pausar" : "Reproduzir";
@@ -33,6 +37,7 @@ export const PalcoDoRastro: React.FC = () => {
       size={size}
       label={isExample ? "Prévia do rastro: exemplo" : "Prévia do rastro"}
       overlay={format === "9:16" && hasGuide && <GuiaStory />}
+      onPick={canPick ? pickTarget : undefined}
     >
       {format === "9:16" && (
         <BotaoDoPalco

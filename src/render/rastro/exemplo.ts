@@ -1,11 +1,19 @@
-import type { Detection, TraceMap, TraceSource } from "../../constants/rastro";
+import {
+  TARGET_ANALYSIS_SIZE,
+  type AutomaticDetection,
+  type TraceAnchor,
+  type TraceMap,
+  type TraceSource,
+} from "../../constants/rastro";
 import { releaseCanvas } from "../../utils/imagem";
+import { trackTarget } from "./alvo";
 import { analyzeFrames, getAnalysisSize, getAnalysisTimes } from "./analise";
-import { copyPixels, type PixelFrames } from "./evidencia";
+import type { PixelFrames } from "./evidencia";
+import { copyPixels } from "./pixels";
 
 export const EXAMPLE_DURATION = 8000;
 export const EXAMPLE_COLOR = "#FF2A2A";
-const SIZE = { width: 720, height: 1280 };
+export const EXAMPLE_SIZE = { width: 720, height: 1280 };
 const STAGE_COLOR = "#BDBDB3";
 const FLOOR_COLOR = "#ACACA2";
 const TURN = Math.PI * 2;
@@ -44,17 +52,17 @@ const OBJECTS: ExampleObject[] = [
     width: 0.2,
     height: 0.13,
     getPosition: (progress) => ({
-      x: 0.32 + Math.sin(progress * TURN) * 0.14,
+      x: 0.32 + Math.sin(progress * TURN) * 0.21,
       y: 0.64 + Math.cos(progress * TURN) * 0.02,
     }),
   },
   {
     color: "#1A5CFF",
     width: 0.1,
-    height: 0.13,
+    height: 0.11,
     getPosition: (progress) => ({
-      x: 0.8 + Math.sin(progress * TURN * 2) * 0.05,
-      y: 0.65 - Math.cos(progress * TURN) * 0.03,
+      x: 0.82 + Math.sin(progress * TURN * 2) * 0.05,
+      y: 0.58 - Math.cos(progress * TURN) * 0.11,
     }),
   },
   {
@@ -103,14 +111,18 @@ export const drawExample = (
   });
 };
 
-const createExampleFrames = (): PixelFrames => {
-  const size = getAnalysisSize(SIZE.width, SIZE.height);
+const readExample = (times: number[], longSide?: number): PixelFrames => {
+  const size = getAnalysisSize(
+    EXAMPLE_SIZE.width,
+    EXAMPLE_SIZE.height,
+    longSide,
+  );
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
   canvas.height = size.height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return { ...size, frames: [] };
-  const frames = getAnalysisTimes(EXAMPLE_DURATION).map((time) => {
+  if (!context) throw new Error("Canvas indisponível");
+  const frames = times.map((time) => {
     drawExample(context, time, size);
     return copyPixels(context.getImageData(0, 0, size.width, size.height).data);
   });
@@ -118,22 +130,36 @@ const createExampleFrames = (): PixelFrames => {
   return { ...size, frames };
 };
 
-export const createExampleMap = (detection: Detection): TraceMap => {
-  const input = createExampleFrames();
-  return input.frames.length > 0
-    ? analyzeFrames(input, detection)
-    : { step: 1, samples: [] };
+export const createExampleMap = (detection: AutomaticDetection): TraceMap =>
+  analyzeFrames(readExample(getAnalysisTimes(EXAMPLE_DURATION)), detection);
+
+export const createExampleTargetMap = (
+  anchors: TraceAnchor[],
+  windowShare: number,
+): TraceMap => {
+  const times = anchors.map(({ time }) => time * 1000);
+  const seeds = readExample(times, TARGET_ANALYSIS_SIZE).frames;
+  return trackTarget({
+    ...readExample(getAnalysisTimes(EXAMPLE_DURATION), TARGET_ANALYSIS_SIZE),
+    seeds: anchors.map(({ x, y }, index) => ({
+      x,
+      y,
+      time: times[index],
+      pixels: seeds[index],
+    })),
+    windowShare,
+  });
 };
 
 export const createExampleSource = () => {
   const image = document.createElement("canvas");
-  Object.assign(image, SIZE);
+  Object.assign(image, EXAMPLE_SIZE);
   const context = image.getContext("2d");
-  const source: TraceSource = { image, ...SIZE };
+  const source: TraceSource = { image, ...EXAMPLE_SIZE };
   return {
     source,
     show: (timeMs: number) => {
-      if (context) drawExample(context, timeMs, SIZE);
+      if (context) drawExample(context, timeMs, EXAMPLE_SIZE);
     },
     dispose: () => releaseCanvas(image),
   };

@@ -12,11 +12,11 @@ export interface RegionOptions {
   reach: number;
   mergeDistance: number;
   maxSpan: number;
+  maxCoverage: number;
 }
 
 const MIN_AREA = 4;
 const MIN_NEIGHBORS = 2;
-const MAX_COVERAGE = 0.7;
 const MAX_REGIONS = 40;
 
 const createMask = (
@@ -91,19 +91,20 @@ const joinRegions = (first: Region, second: Region): Region => {
   };
 };
 
-const mergeRegions = (regions: Region[], distance: number) => {
+const mergeRegions = (regions: Region[], distance: number, maxSize: number) => {
+  const canJoin = (first: Region, second: Region) => {
+    if (getDistance(first, second) > distance) return false;
+    const { width, height } = joinRegions(first, second);
+    return width * height <= maxSize;
+  };
   const merged: Region[] = [];
   regions.forEach((region) => {
     let current = region;
-    let index = merged.findIndex(
-      (other) => getDistance(current, other) <= distance,
-    );
+    let index = merged.findIndex((other) => canJoin(current, other));
     while (index >= 0) {
       current = joinRegions(current, merged[index]);
       merged.splice(index, 1);
-      index = merged.findIndex(
-        (other) => getDistance(current, other) <= distance,
-      );
+      index = merged.findIndex((other) => canJoin(current, other));
     }
     merged.push(current);
   });
@@ -114,7 +115,7 @@ export const findRegions = (
   evidence: Uint8Array,
   width: number,
   height: number,
-  { threshold, reach, mergeDistance, maxSpan }: RegionOptions,
+  { threshold, reach, mergeDistance, maxSpan, maxCoverage }: RegionOptions,
 ): Region[] => {
   const mask = createMask(evidence, width, height, threshold);
   const pending = expandMask(mask, width, height, reach);
@@ -171,12 +172,13 @@ export const findRegions = (
     });
   }
 
-  return mergeRegions(regions, mergeDistance)
-    .filter((region) => {
-      const coverage = (region.width * region.height) / (width * height);
-      const span = Math.max(region.width / width, region.height / height);
-      return coverage <= MAX_COVERAGE && span <= maxSpan;
-    })
+  const maxSize = maxCoverage * width * height;
+  const isAllowed = (region: Region) =>
+    region.width * region.height <= maxSize &&
+    Math.max(region.width / width, region.height / height) <= maxSpan;
+
+  return mergeRegions(regions.filter(isAllowed), mergeDistance, maxSize)
+    .filter(isAllowed)
     .sort(
       (first, second) =>
         second.area * second.strength - first.area * first.strength,

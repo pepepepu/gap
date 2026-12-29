@@ -182,7 +182,7 @@ const fillGaps = (points: Point[]) =>
     });
   });
 
-const smooth = (values: number[], weights: number[]) => {
+export const smooth = (values: number[], weights: number[]) => {
   const reach = (weights.length - 1) / 2;
   return values.map((_, index) => {
     const limit = Math.min(reach, index, values.length - 1 - index);

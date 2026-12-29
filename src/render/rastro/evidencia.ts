@@ -1,4 +1,6 @@
-import type { Detection } from "../../constants/rastro";
+import type { AutomaticDetection } from "../../constants/rastro";
+import { estimateCamera, type CameraPath, type Shift } from "./camera";
+import { CHANNELS, getLuma } from "./pixels";
 import type { Region, RegionOptions } from "./regioes";
 
 export interface PixelFrames {
@@ -13,12 +15,16 @@ export interface EvidenceReader {
   isMoving?: (region: Region, index: number) => boolean;
 }
 
-const CHANNELS = 3;
+interface Reference {
+  pixels: Uint8Array;
+  isKnown: Uint8Array;
+  shift: Shift;
+}
+
 const BACKGROUND_SAMPLES = 21;
 const STABILITY_SAMPLES = 12;
-const MOVING_CAMERA_SHARE = 0.3;
-const MAX_SHIFT = 12;
-const FINE_SHIFT = 3;
+const MAX_CHANGED_SHARE = 0.3;
+const MAX_CAMERA_RANGE = 0.35;
 const HANDHELD_LAGS = [-32, -24, -16, -8, 8, 16, 24, 32];
 const MIN_REFERENCES = 4;
 const MOTION_REACH = 5;
@@ -26,47 +32,26 @@ const MIN_MOTION_SHARE = 0.06;
 const LOCAL_RADIUS = 0.18;
 const MAX_DARK = 150;
 const MIN_LIGHT = 110;
+const MAX_COVERAGE = 0.22;
 
 const MOVEMENT_OPTIONS = {
   threshold: 24,
   reach: 2,
   mergeDistance: 1,
-  maxSpan: 1,
+  maxSpan: 0.8,
+  maxCoverage: MAX_COVERAGE,
 };
 const HANDHELD_OPTIONS = {
-  threshold: 40,
-  reach: 2,
+  ...MOVEMENT_OPTIONS,
+  threshold: 32,
   mergeDistance: 2,
-  maxSpan: 1,
 };
 const TONE_OPTIONS = {
   threshold: 30,
   reach: 1,
   mergeDistance: -1,
   maxSpan: 0.8,
-};
-
-export const copyPixels = (data: Uint8ClampedArray) => {
-  const pixels = new Uint8Array((data.length / 4) * CHANNELS);
-  for (let from = 0, to = 0; from < data.length; from += 4, to += CHANNELS) {
-    pixels[to] = data[from];
-    pixels[to + 1] = data[from + 1];
-    pixels[to + 2] = data[from + 2];
-  }
-  return pixels;
-};
-
-const getLuma = (pixels: Uint8Array) => {
-  const luma = new Uint8Array(pixels.length / CHANNELS);
-  for (let index = 0; index < luma.length; index += 1) {
-    const offset = index * CHANNELS;
-    luma[index] =
-      (pixels[offset] * 77 +
-        pixels[offset + 1] * 150 +
-        pixels[offset + 2] * 29) >>
-      8;
-  }
-  return luma;
+  maxCoverage: MAX_COVERAGE,
 };
 
 const pickEvenly = <T>(items: T[], count: number) =>
@@ -78,189 +63,181 @@ const pickEvenly = <T>(items: T[], count: number) =>
           items[Math.round((index * (items.length - 1)) / (count - 1))],
       );
 
-const createBackground = (frames: Uint8Array[]) => {
-  const samples = pickEvenly(frames, BACKGROUND_SAMPLES);
-  const background = new Uint8Array(frames[0].length);
-  const values = new Uint8Array(samples.length);
-  const middle = Math.floor(samples.length / 2);
-  for (let index = 0; index < background.length; index += 1) {
-    for (let sample = 0; sample < samples.length; sample += 1) {
-      const value = samples[sample][index];
-      let position = sample;
-      while (position > 0 && values[position - 1] > value) {
-        values[position] = values[position - 1];
-        position -= 1;
+const createReference = (
+  { frames, width, height }: PixelFrames,
+  sources: { index: number; shift: Shift }[],
+  minSources: number,
+): Reference => {
+  const pixels = new Uint8Array(frames[0].length);
+  const isKnown = new Uint8Array(width * height);
+  const values = new Uint8Array(sources.length);
+  const offsets = new Int32Array(sources.length);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      let count = 0;
+      for (let source = 0; source < sources.length; source += 1) {
+        const column = x + sources[source].shift.x;
+        const row = y + sources[source].shift.y;
+        const isInside =
+          column >= 0 && column < width && row >= 0 && row < height;
+        offsets[source] = isInside ? (row * width + column) * CHANNELS : -1;
+        if (isInside) count += 1;
       }
-      values[position] = value;
+      if (count < minSources) continue;
+      const pixel = y * width + x;
+      isKnown[pixel] = 1;
+      for (let channel = 0; channel < CHANNELS; channel += 1) {
+        let size = 0;
+        for (let source = 0; source < sources.length; source += 1) {
+          if (offsets[source] < 0) continue;
+          const value =
+            frames[sources[source].index][offsets[source] + channel];
+          let position = size;
+          while (position > 0 && values[position - 1] > value) {
+            values[position] = values[position - 1];
+            position -= 1;
+          }
+          values[position] = value;
+          size += 1;
+        }
+        pixels[pixel * CHANNELS + channel] = values[Math.floor(size / 2)];
+      }
     }
-    background[index] = values[middle];
   }
-  return background;
+  return { pixels, isKnown, shift: { x: 0, y: 0 } };
 };
 
-const getMedianShift = (frame: Uint8Array, background: Uint8Array) => {
+const getExposureShift = (
+  frame: Uint8Array,
+  { pixels, isKnown, shift }: Reference,
+  width: number,
+  height: number,
+) => {
   const counts = new Uint32Array(511);
-  for (let index = 1; index < frame.length; index += CHANNELS) {
-    counts[frame[index] - background[index] + 255] += 1;
+  let known = 0;
+  for (let y = 0; y < height; y += 1) {
+    const row = y + shift.y;
+    if (row < 0 || row >= height) continue;
+    for (let x = 0; x < width; x += 1) {
+      const column = x + shift.x;
+      if (column < 0 || column >= width) continue;
+      const other = row * width + column;
+      if (!isKnown[other]) continue;
+      const green = (y * width + x) * CHANNELS + 1;
+      counts[frame[green] - pixels[other * CHANNELS + 1] + 255] += 1;
+      known += 1;
+    }
   }
-  const middle = frame.length / CHANNELS / 2;
   let total = 0;
   for (let value = 0; value < counts.length; value += 1) {
     total += counts[value];
-    if (total >= middle) return value - 255;
+    if (total > known / 2) return value - 255;
   }
   return 0;
 };
 
-const compareWithBackground = (frame: Uint8Array, background: Uint8Array) => {
-  const shift = getMedianShift(frame, background);
-  const evidence = new Uint8Array(frame.length / CHANNELS);
-  for (let index = 0; index < evidence.length; index += 1) {
-    const offset = index * CHANNELS;
-    evidence[index] = Math.min(
-      255,
-      Math.max(
-        Math.abs(frame[offset] - background[offset] - shift),
-        Math.abs(frame[offset + 1] - background[offset + 1] - shift),
-        Math.abs(frame[offset + 2] - background[offset + 2] - shift),
-      ),
+interface CompareOptions {
+  threshold: number;
+  tolerance: number;
+  exposure: number;
+  area?: Pick<Region, "x" | "y" | "width" | "height">;
+}
+
+const compareFrames = (
+  frame: Uint8Array,
+  reference: Reference,
+  width: number,
+  height: number,
+  { threshold, tolerance, area, exposure }: CompareOptions,
+) => {
+  const { pixels, isKnown, shift } = reference;
+  const evidence = new Uint8Array(width * height);
+
+  const getDifference = (offset: number, column: number, row: number) => {
+    if (column < 0 || column >= width || row < 0 || row >= height) return 0;
+    const other = row * width + column;
+    if (!isKnown[other]) return 0;
+    const position = other * CHANNELS;
+    return Math.max(
+      Math.abs(frame[offset] - pixels[position] - exposure),
+      Math.abs(frame[offset + 1] - pixels[position + 1] - exposure),
+      Math.abs(frame[offset + 2] - pixels[position + 2] - exposure),
     );
+  };
+
+  const { x: left, y: top, ...size } = area ?? { x: 0, y: 0, width, height };
+  for (let y = top; y < top + size.height; y += 1) {
+    for (let x = left; x < left + size.width; x += 1) {
+      const pixel = y * width + x;
+      const offset = pixel * CHANNELS;
+      const column = x + shift.x;
+      const row = y + shift.y;
+      let difference = getDifference(offset, column, row);
+      for (
+        let rowOffset = -tolerance;
+        rowOffset <= tolerance && difference >= threshold;
+        rowOffset += 1
+      ) {
+        for (
+          let columnOffset = -tolerance;
+          columnOffset <= tolerance && difference >= threshold;
+          columnOffset += 1
+        ) {
+          difference = Math.min(
+            difference,
+            getDifference(offset, column + columnOffset, row + rowOffset),
+          );
+        }
+      }
+      evidence[pixel] = Math.min(255, difference);
+    }
   }
   return evidence;
 };
 
-const getProfiles = (luma: Uint8Array, width: number, height: number) => {
-  const columns = new Float32Array(width);
-  const rows = new Float32Array(height);
-  for (let index = 0; index < luma.length; index += 1) {
-    const column = index % width;
-    columns[column] += luma[index] / height;
-    rows[(index - column) / width] += luma[index] / width;
-  }
-  return { columns, rows };
-};
-
-const findShift = (
-  first: Float32Array,
-  second: Float32Array,
-  center: number,
-  reach: number,
+const createMotionCheck = (
+  { frames, width, height }: PixelFrames,
+  { align }: CameraPath,
 ) => {
-  let best = center;
-  let bestCost = Infinity;
-  for (let shift = center - reach; shift <= center + reach; shift += 1) {
-    const start = Math.max(0, -shift);
-    const end = Math.min(first.length, first.length - shift);
-    if (end - start < first.length / 3) continue;
-    let cost = 0;
-    for (let index = start; index < end; index += 1) {
-      cost += Math.abs(first[index] - second[index + shift]);
-    }
-    cost = cost / (end - start) + Math.abs(shift - center) * 0.01;
-    if (cost < bestCost) {
-      bestCost = cost;
-      best = shift;
-    }
-  }
-  return best;
-};
+  const isKnown = new Uint8Array(width * height).fill(1);
+  const exposures = new Map<string, number>();
 
-type Profiles = ReturnType<typeof getProfiles>;
-
-const createAligner = (profiles: Profiles[]) => {
-  const path = [{ x: 0, y: 0 }];
-  profiles.slice(1).forEach((profile, index) => {
-    const previous = profiles[index];
-    path.push({
-      x:
-        path[index].x +
-        findShift(previous.columns, profile.columns, 0, MAX_SHIFT),
-      y: path[index].y + findShift(previous.rows, profile.rows, 0, MAX_SHIFT),
+  const compare = (area: Region, index: number, other: number) => {
+    const reference = {
+      pixels: frames[other],
+      isKnown,
+      shift: align(index, other),
+    };
+    const key = `${index}-${other}`;
+    const exposure =
+      exposures.get(key) ??
+      getExposureShift(frames[index], reference, width, height);
+    exposures.set(key, exposure);
+    return compareFrames(frames[index], reference, width, height, {
+      threshold: MOVEMENT_OPTIONS.threshold,
+      tolerance: 1,
+      exposure,
+      area,
     });
-  });
-  return (from: number, to: number) => ({
-    x: findShift(
-      profiles[from].columns,
-      profiles[to].columns,
-      path[to].x - path[from].x,
-      FINE_SHIFT,
-    ),
-    y: findShift(
-      profiles[from].rows,
-      profiles[to].rows,
-      path[to].y - path[from].y,
-      FINE_SHIFT,
-    ),
-  });
-};
-
-const createHandheldReader = ({ frames, width, height }: PixelFrames) => {
-  const align = createAligner(
-    frames.map((frame) => getProfiles(getLuma(frame), width, height)),
-  );
-  const values = new Uint8Array(HANDHELD_LAGS.length);
-
-  return (index: number) => {
-    const evidence = new Uint8Array(width * height);
-    const current = frames[index];
-    const references = HANDHELD_LAGS.map((lag) => index + lag)
-      .filter((other) => other >= 0 && other < frames.length)
-      .map((other) => ({ frame: frames[other], ...align(index, other) }));
-
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const visible = references.filter(
-          (reference) =>
-            x + reference.x >= 0 &&
-            x + reference.x < width &&
-            y + reference.y >= 0 &&
-            y + reference.y < height,
-        );
-        if (visible.length < MIN_REFERENCES) continue;
-        const pixel = y * width + x;
-        for (let channel = 0; channel < CHANNELS; channel += 1) {
-          visible.forEach((reference, position) => {
-            const row = (y + reference.y) * width;
-            values[position] =
-              reference.frame[(row + x + reference.x) * CHANNELS + channel];
-          });
-          const sorted = values.subarray(0, visible.length).sort();
-          const middle = sorted[Math.floor(visible.length / 2)];
-          evidence[pixel] = Math.max(
-            evidence[pixel],
-            Math.abs(current[pixel * CHANNELS + channel] - middle),
-          );
-        }
-      }
-    }
-    return evidence;
   };
-};
 
-const createMotionCheck =
-  ({ frames, width }: PixelFrames) =>
-  ({ x, y, width: columns, height: rows, area }: Region, index: number) => {
-    const current = frames[index];
-    const references = [index - MOTION_REACH, index + MOTION_REACH].flatMap(
-      (position) => (frames[position] ? [frames[position]] : []),
-    );
+  return (region: Region, index: number) => {
+    const readings = [index - MOTION_REACH, index + MOTION_REACH]
+      .filter((other) => frames[other])
+      .map((other) => compare(region, index, other));
     let changed = 0;
-    for (let row = y; row < y + rows; row += 1) {
-      for (let column = x; column < x + columns; column += 1) {
-        const offset = (row * width + column) * CHANNELS;
-        const hasChange = references.some(
-          (reference) =>
-            Math.max(
-              Math.abs(current[offset] - reference[offset]),
-              Math.abs(current[offset + 1] - reference[offset + 1]),
-              Math.abs(current[offset + 2] - reference[offset + 2]),
-            ) >= MOVEMENT_OPTIONS.threshold,
+    for (let row = region.y; row < region.y + region.height; row += 1) {
+      for (let column = 0; column < region.width; column += 1) {
+        const pixel = row * width + region.x + column;
+        const hasChange = readings.some(
+          (reading) => reading[pixel] >= MOVEMENT_OPTIONS.threshold,
         );
         if (hasChange) changed += 1;
       }
     }
-    return changed >= area * MIN_MOTION_SHARE;
+    return changed >= region.area * MIN_MOTION_SHARE;
   };
+};
 
 const getChangedShare = (evidence: Uint8Array, threshold: number) => {
   let changed = 0;
@@ -270,32 +247,100 @@ const getChangedShare = (evidence: Uint8Array, threshold: number) => {
   return changed / evidence.length;
 };
 
-const createMovementReader = (input: PixelFrames): EvidenceReader => {
-  const { frames } = input;
-  const background = createBackground(frames);
-  const samples = pickEvenly(frames, STABILITY_SAMPLES);
+const getRange = (values: number[]) => {
+  const { min, max } = values.reduce(
+    (range, value) => ({
+      min: Math.min(range.min, value),
+      max: Math.max(range.max, value),
+    }),
+    { min: 0, max: 0 },
+  );
+  return max - min;
+};
+
+const createStableReader = (
+  input: PixelFrames,
+  camera: CameraPath,
+): EvidenceReader | null => {
+  const { frames, width, height } = input;
+  const { path, align } = camera;
+  const range = {
+    x: getRange(path.map(({ x }) => x)),
+    y: getRange(path.map(({ y }) => y)),
+  };
+  if (
+    range.x > width * MAX_CAMERA_RANGE ||
+    range.y > height * MAX_CAMERA_RANGE
+  ) {
+    return null;
+  }
+
+  const middle = Math.floor(frames.length / 2);
+  const indexes = frames.map((_, index) => index);
+  const sources = pickEvenly(indexes, BACKGROUND_SAMPLES).map((index) => ({
+    index,
+    shift: align(middle, index),
+  }));
+  const background = createReference(
+    input,
+    sources,
+    Math.ceil(sources.length / 3),
+  );
+  const tolerance = range.x > 0 || range.y > 0 ? 1 : 0;
+  const read = (index: number) => {
+    const reference = { ...background, shift: align(index, middle) };
+    return compareFrames(frames[index], reference, width, height, {
+      threshold: MOVEMENT_OPTIONS.threshold,
+      tolerance,
+      exposure: getExposureShift(frames[index], reference, width, height),
+    });
+  };
+  const samples = pickEvenly(indexes, STABILITY_SAMPLES);
   const changedShare =
     samples.reduce(
-      (total, frame) =>
-        total +
-        getChangedShare(
-          compareWithBackground(frame, background),
-          MOVEMENT_OPTIONS.threshold,
-        ),
+      (total, index) =>
+        total + getChangedShare(read(index), MOVEMENT_OPTIONS.threshold),
       0,
     ) / samples.length;
+  if (changedShare > MAX_CHANGED_SHARE) return null;
 
-  if (changedShare > MOVING_CAMERA_SHARE) {
-    return {
-      options: HANDHELD_OPTIONS,
-      read: createHandheldReader(input),
-    };
-  }
   return {
     options: MOVEMENT_OPTIONS,
-    read: (index) => compareWithBackground(frames[index], background),
-    isMoving: createMotionCheck(input),
+    read,
+    isMoving: createMotionCheck(input, camera),
   };
+};
+
+const createHandheldReader = (
+  input: PixelFrames,
+  camera: CameraPath,
+): EvidenceReader => {
+  const { frames, width, height } = input;
+  return {
+    options: HANDHELD_OPTIONS,
+    isMoving: createMotionCheck(input, camera),
+    read: (index) => {
+      const sources = HANDHELD_LAGS.map((lag) => index + lag)
+        .filter((other) => frames[other])
+        .map((other) => ({ index: other, shift: camera.align(index, other) }));
+      if (sources.length < MIN_REFERENCES) {
+        return new Uint8Array(width * height);
+      }
+      const reference = createReference(input, sources, MIN_REFERENCES);
+      return compareFrames(frames[index], reference, width, height, {
+        threshold: HANDHELD_OPTIONS.threshold,
+        tolerance: 1,
+        exposure: getExposureShift(frames[index], reference, width, height),
+      });
+    },
+  };
+};
+
+const createMovementReader = (input: PixelFrames): EvidenceReader => {
+  const camera = estimateCamera(input);
+  return (
+    createStableReader(input, camera) ?? createHandheldReader(input, camera)
+  );
 };
 
 const createIntegral = (luma: Uint8Array, width: number, height: number) => {
@@ -352,7 +397,7 @@ const createToneReader = (
 
 export const createEvidenceReader = (
   frames: PixelFrames,
-  detection: Detection,
+  detection: AutomaticDetection,
 ): EvidenceReader =>
   detection === "movimento"
     ? createMovementReader(frames)

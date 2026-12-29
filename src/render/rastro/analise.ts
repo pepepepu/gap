@@ -1,7 +1,7 @@
 import {
   ANALYSIS_SIZE,
   ANALYSIS_STEP,
-  type Detection,
+  type AutomaticDetection,
   type TraceMap,
 } from "../../constants/rastro";
 import { createEvidenceReader, type PixelFrames } from "./evidencia";
@@ -14,8 +14,12 @@ export const getAnalysisTimes = (durationMs: number, step = ANALYSIS_STEP) =>
     (_, index) => index * step,
   );
 
-export const getAnalysisSize = (width: number, height: number) => {
-  const scale = ANALYSIS_SIZE / Math.max(width, height);
+export const getAnalysisSize = (
+  width: number,
+  height: number,
+  longSide = ANALYSIS_SIZE,
+) => {
+  const scale = longSide / Math.max(width, height);
   return {
     width: Math.max(8, Math.round(width * scale)),
     height: Math.max(8, Math.round(height * scale)),
@@ -24,7 +28,7 @@ export const getAnalysisSize = (width: number, height: number) => {
 
 export function* analyzeInSteps(
   input: PixelFrames,
-  detection: Detection,
+  detection: AutomaticDetection,
   step = ANALYSIS_STEP,
 ): Generator<number, TraceMap> {
   const { frames, width, height } = input;
@@ -42,7 +46,7 @@ export function* analyzeInSteps(
 
 export const analyzeFrames = (
   input: PixelFrames,
-  detection: Detection,
+  detection: AutomaticDetection,
   step?: number,
 ): TraceMap => {
   const steps = analyzeInSteps(input, detection, step);

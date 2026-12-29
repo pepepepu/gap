@@ -2,7 +2,9 @@ import type { FontId } from "./composicao";
 import { DEFAULT_CAPTION_NAME } from "./retrospectiva";
 
 export type TraceFormat = "9:16" | "4:5" | "1:1";
-export type Detection = "movimento" | "escuros" | "claros";
+export type Detection = "movimento" | "escuros" | "claros" | "alvo";
+export type AutomaticDetection = Exclude<Detection, "alvo">;
+export type TargetSize = "P" | "M" | "G";
 export type TraceMark =
   "barras" | "colchetes" | "mira" | "indice" | "palavra" | "blocos";
 export type MarkSize = "objeto" | "fixo";
@@ -17,6 +19,12 @@ export interface TraceTarget {
   h: number;
   area: number;
   score: number;
+}
+
+export interface TraceAnchor {
+  time: number;
+  x: number;
+  y: number;
 }
 
 export interface TraceSample {
@@ -67,6 +75,13 @@ export const TRACE_SIZES: Record<
 };
 
 export const ANALYSIS_SIZE = 176;
+export const TARGET_ANALYSIS_SIZE = 224;
+export const MAX_ANCHORS = 24;
+export const TARGET_WINDOWS: Record<TargetSize, number> = {
+  P: 0.05,
+  M: 0.1,
+  G: 0.2,
+};
 export const ANALYSIS_STEP = 1000 / 15;
 export const SENSITIVITY_RANGE = { min: 0, max: 100, step: 5 };
 export const TARGET_RANGE = { min: 1, max: 24 };

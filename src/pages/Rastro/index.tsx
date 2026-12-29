@@ -13,6 +13,7 @@ import { TRACE_MODE } from "../../constants/modos";
 import {
   cancelAnalysis,
   loadTraceVideo,
+  releaseTargetReader,
   showExample,
 } from "../../hooks/analiseDoRastro";
 import { useTelaAcesa } from "../../hooks/useTelaAcesa";
@@ -43,6 +44,8 @@ export const Rastro: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const processing = useRastroStore((state) => state.processing);
   const progress = useRastroStore((state) => state.progress);
+  const isTarget = useRastroStore((state) => state.detection === "alvo");
+  const analysisLabel = isTarget ? "Rastreando alvo" : "Rastreando objetos";
   const isBusy = processing !== null;
   useTelaAcesa(processing === "analise");
 
@@ -50,6 +53,7 @@ export const Rastro: React.FC = () => {
     showExample();
     return () => {
       cancelAnalysis();
+      releaseTargetReader();
       useRastroStore.getState().reset();
       releasePageGrain();
     };
@@ -105,8 +109,8 @@ export const Rastro: React.FC = () => {
         <PalcoDoRastro />
         {processing === "analise" && (
           <Processamento
-            label="Rastreando objetos"
-            detail={`Rastreando objetos · ${Math.round(progress * 100)}%`}
+            label={analysisLabel}
+            detail={`${analysisLabel} · ${Math.round(progress * 100)}%`}
             progress={progress}
             onCancel={cancelAnalysis}
           />

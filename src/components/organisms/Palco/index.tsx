@@ -31,11 +31,13 @@ const GestureArea = styled.div<{ $isEnabled: boolean; $isPanning: boolean }>`
   -webkit-touch-callout: none;
 `;
 
-const Canvas = styled.canvas`
+const Canvas = styled.canvas<{ $canPick: boolean }>`
   display: block;
   max-width: 100%;
   max-height: 100%;
   outline: 1px solid ${({ theme }) => theme.colors.border};
+  ${({ $canPick }) =>
+    $canPick && "cursor: crosshair; touch-action: manipulation;"}
 `;
 
 const PlacedButton = styled(Button)<{ $ratio: number; $level: number }>`
@@ -76,6 +78,7 @@ interface PalcoProps {
   size: { width: number; height: number };
   label: string;
   overlay?: React.ReactNode;
+  onPick?: (point: { x: number; y: number }) => void;
   children?: React.ReactNode;
 }
 
@@ -87,6 +90,7 @@ export const Palco: React.FC<PalcoProps> = ({
   size,
   label,
   overlay,
+  onPick,
   children,
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -97,6 +101,18 @@ export const Palco: React.FC<PalcoProps> = ({
     target,
     isEnabled,
   );
+
+  const handleClick = ({
+    clientX,
+    clientY,
+    currentTarget,
+  }: React.MouseEvent<HTMLCanvasElement>) => {
+    const bounds = currentTarget.getBoundingClientRect();
+    onPick?.({
+      x: ((clientX - bounds.left) / bounds.width) * size.width,
+      y: ((clientY - bounds.top) / bounds.height) * size.height,
+    });
+  };
 
   return (
     <>
@@ -114,6 +130,8 @@ export const Palco: React.FC<PalcoProps> = ({
             height={size.height}
             role="img"
             aria-label={label}
+            $canPick={onPick !== undefined}
+            onClick={onPick && handleClick}
           />
           {overlay}
         </Stage>

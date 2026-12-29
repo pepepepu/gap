@@ -4,6 +4,7 @@ import type {
   Detection,
   MarkColorMode,
   MarkSize,
+  TargetSize,
   TraceBackground,
   TraceFormat,
   TraceMark,
@@ -21,6 +22,13 @@ export const DETECTION_OPTIONS: SelectionOption<Detection>[] = [
   { label: "Movimento", value: "movimento", icon: "pulso" },
   { label: "Escuros", value: "escuros", icon: "escuro" },
   { label: "Claros", value: "claros", icon: "claro" },
+  { label: "Alvo", value: "alvo", icon: "rastro" },
+];
+
+export const TARGET_SIZE_OPTIONS: SelectionOption<TargetSize>[] = [
+  { label: "P", name: "Pequena", value: "P" },
+  { label: "M", name: "Média", value: "M" },
+  { label: "G", name: "Grande", value: "G" },
 ];
 
 export const MARK_OPTIONS: SelectionOption<TraceMark>[] = [

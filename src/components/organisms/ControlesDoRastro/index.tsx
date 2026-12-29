@@ -9,6 +9,7 @@ import {
   MARK_COLORS,
   MARK_OPTIONS,
   MARK_SIZE_OPTIONS,
+  TARGET_SIZE_OPTIONS,
   TRACE_BACKGROUND_OPTIONS,
   TRACE_FORMAT_OPTIONS,
   TRACE_PAPER_COLORS,
@@ -26,7 +27,11 @@ import {
   DEFAULT_CAPTION_NAME,
   MAX_CAPTION_NAME,
 } from "../../../constants/retrospectiva";
-import { changeDetection } from "../../../hooks/analiseDoRastro";
+import {
+  changeDetection,
+  changeTargetSize,
+  clearTarget,
+} from "../../../hooks/analiseDoRastro";
 import { useMobile } from "../../../hooks/useMobile";
 import { hasVisibleTargets } from "../../../render/rastro/alvos";
 import { useRastroStore } from "../../../store/useRastroStore";
@@ -56,8 +61,10 @@ const LoadButton = styled(Button)`
 
 const AvisoSemObjeto: React.FC = () => {
   const isEmpty = useRastroStore(
-    ({ map, sensitivity }) =>
-      map !== null && !hasVisibleTargets(map, sensitivity),
+    ({ detection, map, sensitivity }) =>
+      detection !== "alvo" &&
+      map !== null &&
+      !hasVisibleTargets(map, sensitivity),
   );
   if (!isEmpty) return null;
 
@@ -70,6 +77,42 @@ const AvisoSemObjeto: React.FC = () => {
     >
       Nada detectado. Teste outro critério em Rastro ou aumente a sensibilidade.
     </Text>
+  );
+};
+
+const ControleDoAlvo: React.FC = () => {
+  const targetSize = useRastroStore((state) => state.targetSize);
+  const anchorCount = useRastroStore((state) => state.anchors.length);
+  const isLost = useRastroStore(
+    ({ map }) =>
+      map !== null && map.samples.every(({ targets }) => targets.length === 0),
+  );
+  const hasTarget = anchorCount > 0;
+
+  return (
+    <>
+      <Text
+        role="status"
+        size="0.75rem"
+        weight={hasTarget && !isLost ? "400" : "700"}
+        style={{ lineHeight: 1.4 }}
+      >
+        {!hasTarget && "Toque no objeto no vídeo para rastrear."}
+        {hasTarget &&
+          (isLost
+            ? "Alvo perdido. Mude a janela ou toque de novo no objeto."
+            : "Se o rastro escapar, pause e toque de novo no objeto.")}
+      </Text>
+      <SelectionGroup
+        label="Janela do alvo"
+        value={targetSize}
+        onChange={changeTargetSize}
+        options={TARGET_SIZE_OPTIONS}
+        isStacked
+        action={hasTarget && <Button onClick={clearTarget}>Trocar alvo</Button>}
+        optionMinWidth={44}
+      />
+    </>
   );
 };
 
@@ -143,6 +186,7 @@ export const ControleVideoDoRastro: React.FC<ControleVideoDoRastroProps> = ({
 export const ControleRastro: React.FC = () => {
   const isMobile = useMobile();
   const detection = useRastroStore((state) => state.detection);
+  const isTarget = detection === "alvo";
   const mark = useRastroStore((state) => state.mark);
   const markSize = useRastroStore((state) => state.markSize);
   const word = useRastroStore((state) => state.word);
@@ -161,7 +205,9 @@ export const ControleRastro: React.FC = () => {
         options={DETECTION_OPTIONS}
         isStacked
         hideIconsOnMobile
+        optionMinWidth={isMobile ? 56 : 120}
       />
+      {isTarget && <ControleDoAlvo />}
       <SelectionGroup
         label="Marcação"
         value={mark}
@@ -190,28 +236,34 @@ export const ControleRastro: React.FC = () => {
         options={MARK_SIZE_OPTIONS}
         isStacked
       />
-      <SelectionGroup
-        label="Conexões"
-        value={hasLinks ? "ligadas" : "desligadas"}
-        onChange={(value) => updateSettings({ hasLinks: value === "ligadas" })}
-        options={LINK_OPTIONS}
-        isStacked
-      />
-      <Slider
-        label="Sensibilidade"
-        value={sensitivity}
-        displayValue={`${sensitivity}%`}
-        {...SENSITIVITY_RANGE}
-        onChange={(value) => updateSettings({ sensitivity: value })}
-        isStacked
-      />
-      <Slider
-        label="Máx. de alvos"
-        value={maxTargets}
-        {...TARGET_RANGE}
-        onChange={(value) => updateSettings({ maxTargets: value })}
-        isStacked
-      />
+      {!isTarget && (
+        <>
+          <SelectionGroup
+            label="Conexões"
+            value={hasLinks ? "ligadas" : "desligadas"}
+            onChange={(value) =>
+              updateSettings({ hasLinks: value === "ligadas" })
+            }
+            options={LINK_OPTIONS}
+            isStacked
+          />
+          <Slider
+            label="Sensibilidade"
+            value={sensitivity}
+            displayValue={`${sensitivity}%`}
+            {...SENSITIVITY_RANGE}
+            onChange={(value) => updateSettings({ sensitivity: value })}
+            isStacked
+          />
+          <Slider
+            label="Máx. de alvos"
+            value={maxTargets}
+            {...TARGET_RANGE}
+            onChange={(value) => updateSettings({ maxTargets: value })}
+            isStacked
+          />
+        </>
+      )}
     </>
   );
 };
