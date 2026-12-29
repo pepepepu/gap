@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLacunaStore } from "../store/useLacunaStore";
-import { downloadFile } from "../utils/exportacao";
+import { canShareFile, downloadFile, shareFile } from "../utils/exportacao";
 import { recordCanvas, type VideoRecipe } from "../utils/gravacao";
 import { releaseCanvas } from "../utils/imagem";
 import { useTelaAcesa } from "./useTelaAcesa";
@@ -16,11 +16,6 @@ const createFile = (video: Blob, name: string) =>
   new File([video], `${name}.${video.type === "video/mp4" ? "mp4" : "webm"}`, {
     type: video.type,
   });
-
-const canShareFile = (file: File) =>
-  window.matchMedia("(pointer: coarse)").matches &&
-  typeof navigator.share === "function" &&
-  Boolean(navigator.canShare?.({ files: [file] }));
 
 export const useExportacaoDeVideo = (
   recipe: VideoRecipe,
@@ -121,14 +116,7 @@ export const useExportacaoDeVideo = (
   };
 
   const share = async () => {
-    if (!video) return;
-    try {
-      await navigator.share({ files: [video.file] });
-    } catch (error) {
-      const isCancelled =
-        error instanceof DOMException && error.name === "AbortError";
-      if (!isCancelled) download();
-    }
+    if (video) await shareFile(video.file, download);
   };
 
   return {

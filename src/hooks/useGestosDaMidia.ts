@@ -1,23 +1,15 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
   type PointerEvent,
   type RefObject,
 } from "react";
-import {
-  DEFAULT_FRAMING,
-  VIDEO_SIZE,
-  type Framing,
-  type RetrospectivePhoto,
-} from "../constants/retrospectiva";
+import { DEFAULT_FRAMING, type Framing } from "../constants/retrospectiva";
 import type { Area, Point } from "../render/geometria";
 import { panFraming, zoomFraming } from "../render/retrospectiva/enquadramento";
 import { clamp } from "../render/retrospectiva/modelo";
-import {
-  selectFocusedPhoto,
-  useRetrospectivaStore,
-} from "../store/useRetrospectivaStore";
 import {
   getDistance,
   getScreenPoint,
@@ -35,16 +27,11 @@ interface Gesture {
 }
 
 type StagePointerEvent = PointerEvent<HTMLDivElement>;
-type RetrospectiveState = ReturnType<typeof useRetrospectivaStore.getState>;
 
-const canFrame = (state: RetrospectiveState) =>
-  selectFocusedPhoto(state) !== null && state.processing === null;
-
-const updateFraming = (update: (photo: RetrospectivePhoto) => Framing) => {
-  const state = useRetrospectivaStore.getState();
-  const photo = selectFocusedPhoto(state);
-  if (photo && canFrame(state)) state.setFraming(photo.id, update(photo));
-};
+export interface FramingTarget {
+  getPhoto: () => { framing: Framing; source: HTMLCanvasElement } | null;
+  setFraming: (framing: Framing) => void;
+}
 
 const getPagePoint = (
   canvas: HTMLCanvasElement,
@@ -52,7 +39,7 @@ const getPagePoint = (
   gap: Area,
 ) => {
   const bounds = canvas.getBoundingClientRect();
-  const pixel = VIDEO_SIZE.width / bounds.width;
+  const pixel = canvas.width / bounds.width;
   return {
     pixel,
     point: {
@@ -66,11 +53,20 @@ export const useGestosDaMidia = (
   stageRef: RefObject<HTMLDivElement | null>,
   canvasRef: RefObject<HTMLCanvasElement | null>,
   gapRef: RefObject<Area | null>,
+  target: FramingTarget,
+  isEnabled: boolean,
 ) => {
-  const isEnabled = useRetrospectivaStore(canFrame);
   const gestureRef = useRef<Gesture | null>(null);
   const lastTapRef = useRef<Tap | null>(null);
   const [isPanning, setIsPanning] = useState(false);
+
+  const updateFraming = useCallback(
+    (update: (framing: Framing, source: HTMLCanvasElement) => Framing) => {
+      const photo = target.getPhoto();
+      if (photo) target.setFraming(update(photo.framing, photo.source));
+    },
+    [target],
+  );
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -84,7 +80,7 @@ export const useGestosDaMidia = (
       if (gestureRef.current) return;
 
       const { point } = getPagePoint(canvas, getScreenPoint(event), gap);
-      updateFraming(({ framing, source }) =>
+      updateFraming((framing, source) =>
         zoomFraming(
           framing,
           source,
@@ -97,7 +93,7 @@ export const useGestosDaMidia = (
 
     stage.addEventListener("wheel", handleWheel, { passive: false });
     return () => stage.removeEventListener("wheel", handleWheel);
-  }, [stageRef, canvasRef, gapRef, isEnabled]);
+  }, [stageRef, canvasRef, gapRef, isEnabled, updateFraming]);
 
   const handlePointerDown = (event: StagePointerEvent) => {
     if (!isEnabled || event.button !== 0) return;
@@ -134,7 +130,7 @@ export const useGestosDaMidia = (
 
     const { point, pixel } = getPagePoint(canvas, move.to, gap);
     const delta = { x: move.delta.x * pixel, y: move.delta.y * pixel };
-    updateFraming(({ framing, source }) => {
+    updateFraming((framing, source) => {
       const panned = panFraming(framing, source, gap, delta);
       return move.factor === 1
         ? panned

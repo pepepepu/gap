@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import styled from "styled-components";
 import { useShallow } from "zustand/react/shallow";
-import { FONT_OPTIONS, type SelectionOption } from "../../../constants/opcoes";
+import { FONT_OPTIONS } from "../../../constants/opcoes";
 import {
   CAPTION_OPTIONS,
   CHOREOGRAPHY_OPTIONS,
@@ -15,8 +15,10 @@ import {
   PAPER_MODE_OPTIONS,
   PAUSE_OPTIONS,
   RATIO_OPTIONS,
+  STYLE_TARGET_OPTIONS,
   SYMBOL_COLORS,
   SYMBOL_OPTIONS,
+  type StyleTarget,
 } from "../../../constants/opcoesRetrospectiva";
 import {
   DEFAULT_CAPTION_NAME,
@@ -37,7 +39,7 @@ import {
 } from "../../../store/useRetrospectivaStore";
 import { onMobile } from "../../../styles/mobile";
 import { formatSeconds } from "../../../utils/tempo";
-import { Button, Icone, Text } from "../../atoms";
+import { AmostraPadrao, Button, Icone, Text } from "../../atoms";
 import {
   FaixaDeCores,
   Grupo,
@@ -52,14 +54,6 @@ interface ControleEstiloRetrospectivaProps {
     typeof ControleImagemDeFundo
   >["loader"];
 }
-
-type StyleTarget = "papel" | "simbolo" | "grao";
-
-const TARGET_OPTIONS: SelectionOption<StyleTarget>[] = [
-  { label: "Fundo", value: "papel", icon: "corFixa" },
-  { label: "Símbolos", value: "simbolo", icon: "simbolo" },
-  { label: "Grão", value: "grao", icon: "efeitos" },
-];
 
 const SHUFFLED_ORDER_OPTIONS = ORDER_OPTIONS.map((option) =>
   option.value === "aleatoria"
@@ -118,22 +112,6 @@ const RhythmRow = styled.div`
       width: max(132px, 40%);
     }
   }
-`;
-
-const TextSwatch = styled.button<{ $isActive: boolean }>`
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid ${({ theme }) => theme.colors.muted};
-  background-color: ${({ theme, $isActive }) =>
-    $isActive ? theme.colors.ink : theme.colors.surface};
-  color: ${({ theme, $isActive }) =>
-    $isActive ? theme.colors.surface : theme.colors.ink};
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 `;
 
 export const ControleModelo: React.FC = () => {
@@ -321,7 +299,7 @@ export const ControleEstiloRetrospectiva: React.FC<
         label="Ajustar"
         value={target}
         onChange={setTarget}
-        options={TARGET_OPTIONS}
+        options={STYLE_TARGET_OPTIONS}
         isStacked
         hideIconsOnMobile
       />
@@ -386,16 +364,12 @@ export const ControleEstiloRetrospectiva: React.FC<
               colors={SYMBOL_COLORS}
               onChange={(value) => updateSettings({ symbolColor: value })}
               leading={
-                <TextSwatch
-                  type="button"
-                  $isActive={symbolColor === null}
-                  aria-pressed={symbolColor === null}
-                  aria-label="Mesma cor do texto"
-                  title="Mesma cor do texto"
+                <AmostraPadrao
+                  label="Mesma cor do texto"
+                  icon="texto"
+                  isActive={symbolColor === null}
                   onClick={() => updateSettings({ symbolColor: null })}
-                >
-                  <Icone name="texto" size="1.25rem" />
-                </TextSwatch>
+                />
               }
             />
           )}

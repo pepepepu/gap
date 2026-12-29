@@ -1,55 +1,24 @@
-import React, { useRef } from "react";
-import styled from "styled-components";
+import React from "react";
 import { VIDEO_SIZE } from "../../../constants/retrospectiva";
-import { useGestosDaMidia } from "../../../hooks/useGestosDaMidia";
+import type { FramingTarget } from "../../../hooks/useGestosDaMidia";
 import { usePalcoRetrospectiva } from "../../../hooks/usePalcoRetrospectiva";
 import { useTemporada } from "../../../hooks/useTemporada";
-import { useRetrospectivaStore } from "../../../store/useRetrospectivaStore";
-import { onMobile } from "../../../styles/mobile";
-import { Button, Icone } from "../../atoms";
+import {
+  selectFocusedPhoto,
+  useRetrospectivaStore,
+} from "../../../store/useRetrospectivaStore";
+import { Icone } from "../../atoms";
+import { BotaoDoPalco, Palco } from "../Palco";
 
-const Stage = styled.div`
-  position: absolute;
-  inset: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+const { getState } = useRetrospectivaStore;
 
-  ${onMobile} {
-    inset: 12px;
-  }
-`;
-
-const GestureArea = styled.div<{ $isEnabled: boolean; $isPanning: boolean }>`
-  position: absolute;
-  inset: 0;
-  cursor: ${({ $isEnabled, $isPanning }) =>
-    $isPanning ? "grabbing" : $isEnabled ? "grab" : "default"};
-  touch-action: ${({ $isEnabled }) => ($isEnabled ? "none" : "auto")};
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-`;
-
-const Canvas = styled.canvas`
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  outline: 1px solid ${({ theme }) => theme.colors.border};
-`;
-
-const PlaybackButton = styled(Button)`
-  position: absolute;
-  right: 16px;
-  right: max(16px, calc(50% - (100cqh - 96px) * 9 / 32 - 60px));
-  bottom: 48px;
-
-  ${onMobile} {
-    right: 8px;
-    right: max(8px, calc(50% - (100cqh - 24px) * 9 / 32 - 56px));
-    bottom: 12px;
-  }
-`;
+const FRAMING_TARGET: FramingTarget = {
+  getPhoto: () => selectFocusedPhoto(getState()),
+  setFraming: (framing) => {
+    const { focusId, setFraming } = getState();
+    if (focusId !== null) setFraming(focusId, framing);
+  },
+};
 
 interface PalcoRetrospectivaProps {
   isSuspended: boolean;
@@ -59,39 +28,26 @@ export const PalcoRetrospectiva: React.FC<PalcoRetrospectivaProps> = ({
   isSuspended,
 }) => {
   const season = useTemporada();
-  const stageRef = useRef<HTMLDivElement>(null);
   const { canvasRef, gapRef, isPlaying, canPlay, togglePlayback } =
     usePalcoRetrospectiva(isSuspended);
-  const { isEnabled, isPanning, handlers } = useGestosDaMidia(
-    stageRef,
-    canvasRef,
-    gapRef,
+  const canFrame = useRetrospectivaStore(
+    (state) => selectFocusedPhoto(state) !== null && state.processing === null,
   );
   const leftText = useRetrospectivaStore((state) => state.leftText);
   const rightText = useRetrospectivaStore((state) => state.rightText);
   const label = isPlaying ? "Pausar" : "Reproduzir";
 
   return (
-    <>
-      <GestureArea
-        ref={stageRef}
-        $isEnabled={isEnabled}
-        $isPanning={isPanning}
-        data-gestos={isEnabled}
-        {...handlers}
-      >
-        <Stage>
-          <Canvas
-            ref={canvasRef}
-            width={VIDEO_SIZE.width}
-            height={VIDEO_SIZE.height}
-            role="img"
-            aria-label={`${season.previewLabel}: ${leftText} ${rightText}`}
-          />
-        </Stage>
-      </GestureArea>
+    <Palco
+      canvasRef={canvasRef}
+      gapRef={gapRef}
+      target={FRAMING_TARGET}
+      isEnabled={canFrame}
+      size={VIDEO_SIZE}
+      label={`${season.previewLabel}: ${leftText} ${rightText}`}
+    >
       {canPlay && (
-        <PlaybackButton
+        <BotaoDoPalco
           isSquare
           aria-label={label}
           title={label}
@@ -99,8 +55,8 @@ export const PalcoRetrospectiva: React.FC<PalcoRetrospectivaProps> = ({
           onClick={togglePlayback}
         >
           <Icone name={isPlaying ? "pausar" : "reproduzir"} />
-        </PlaybackButton>
+        </BotaoDoPalco>
       )}
-    </>
+    </Palco>
   );
 };

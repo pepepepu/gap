@@ -5,6 +5,7 @@ import {
   selectIsRecording,
   useLacunaStore,
 } from "../store/useLacunaStore";
+import { countIndexPhotos, useIndiceStore } from "../store/useIndiceStore";
 import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
 
 interface HistoryEntry {
@@ -30,11 +31,17 @@ const hasWorkInProgress = () => {
   if (screen === "retrospectiva") {
     return useRetrospectivaStore.getState().photos.length > 0;
   }
+  if (screen === "indice") {
+    return countIndexPhotos(useIndiceStore.getState()) > 0;
+  }
   return screen === "galeria" && (mediaFile !== null || text.trim() !== "");
 };
 
 const isExitLocked = () => {
   const state = useLacunaStore.getState();
+  if (state.screen === "indice") {
+    return useIndiceStore.getState().processing === "exportacao";
+  }
   return (
     state.screen === "live" && (selectIsRecording(state) || selectIsBusy(state))
   );

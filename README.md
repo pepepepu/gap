@@ -31,7 +31,7 @@ A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`,
  
 ## ⚡ 02. RECORTE & COMPOSIÇÃO // FUNCIONALIDADES
  
-A versão atual é a **2.3.1**. A capa abre três modos, cada um com seu delimitador e sua cor.
+A versão atual é a **2.4.0**. A capa abre quatro modos, cada um com seu delimitador e sua cor.
  
 ### `ga[■]p` Galeria
  
@@ -74,6 +74,20 @@ Até 60 fotos e vídeos em cortes secos, em uma página 9:16 de 1080 × 1920. A 
 * **Ritmo:** Vídeos de 10, 15 ou 20 segundos, com três velocidades, três ordens e quatro pausas na capa final. No vão único, todos os itens aparecem ao menos uma vez.
 * **Vídeo:** Gravação local e sem som, em MP4 (H.264) quando o navegador oferece suporte e em WebM nos demais.
  
+### `ga(■)p` Índice
+ 
+Uma lista vertical de 2 a 12 linhas, com um vão de foto em cada uma: `01 [■] disco`. Abre com cinco linhas de exemplo, prontas para editar.
+ 
+* **Prefixo:** Números de `01` a `12`, meses de `JAN` a `DEZ` ou nenhum, sempre com os vãos alinhados.
+* **Escala Automática:** Fonte, vão e entrelinha saem da quantidade de linhas e do formato. Poucas linhas ficam grandes, doze cabem na página, e textos longos quebram ou reduzem sem passar da margem.
+* **Fotos em Lote:** Preenchem os vãos vazios em ordem e criam linhas novas até doze. Cada vão pode voltar ao bloco de cor.
+* **Remoção Direta:** A lixeira ao lado de cada texto remove a linha, até o mínimo de duas.
+* **Detalhe da Linha:** Texto, foto, zoom e posição, cor do símbolo e ordem. O vão aparece ampliado no palco enquanto você enquadra.
+* **Cor:** Símbolos na cor do texto, em uma cor fixa ou na cor de cada foto. O destaque de uma linha vale mais que o padrão da lista.
+* **Formatos:** 9:16 (1080 × 1920), com as margens do Story, e 4:5 (1080 × 1350). No 9:16, o botão **Guia Story** mostra a área segura só na prévia.
+* **Cabeçalho & Ficha Técnica:** A ficha vem com `gap[] · 2027`, e nome e ano são editáveis. O cabeçalho começa oculto e aceita um título próprio quando ativado.
+* **Exportação:** PNG idêntico à prévia. No celular abre o menu de compartilhamento; no computador, baixa o arquivo.
+ 
 ### Feito para o celular
  
 Instala na tela inicial e abre como um app, sem a barra do navegador. As ferramentas ficam em uma barra inferior, com alvos de toque de pelo menos 44 px e respeito à área segura do iOS.
@@ -102,17 +116,17 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 2. **Fontes junto com o app:** As quatro famílias são servidas pelo próprio site, sem chamadas a serviços externos.
 3. **Memória sob controle:** Fotos grandes são reduzidas antes do uso e a exportação respeita limites seguros de canvas para o iOS. Na Retrospectiva, cada vídeo vira uma sequência curta de quadros leves e o arquivo é fechado logo depois da leitura.
 4. **Rascunho sob seu controle:** Só a Galeria guarda trabalho, em IndexedDB, neste navegador e neste aparelho. Se faltar espaço, o app avisa e continua funcionando.
-5. **Limpeza automática:** A câmera desliga ao terminar a gravação e ao sair do Live, as fotos e os quadros de vídeo da Retrospectiva são descartados ao voltar para a capa e os endereços temporários são liberados depois do uso.
+5. **Limpeza automática:** A câmera desliga ao terminar a gravação e ao sair do Live, as fotos do Índice e as fotos e os quadros de vídeo da Retrospectiva são descartados ao voltar para a capa e os endereços temporários são liberados depois do uso.
 6. **Erros sem surpresa:** Se a imagem não puder ser aberta ou o navegador não gravar vídeo, o app avisa e mantém o que já estava na tela.
 7. **Edição protegida:** Enquanto fotos, fundo ou vídeo são processados, os controles ficam travados e só o cancelamento continua disponível.
-8. **Saída confirmada:** Com trabalho em andamento na Galeria ou na Retrospectiva, voltar pede confirmação, e o foco começa em *Continuar*.
+8. **Saída confirmada:** Com trabalho em andamento na Galeria, na Retrospectiva ou no Índice, voltar pede confirmação, e o foco começa em *Continuar*.
  
 ### Decisões técnicas
  
 * **Por que Canvas 2D:** A página é feita de texto medido, recortes, máscaras e efeitos sobre pixels. O Canvas 2D resolve tudo isso em uma superfície só, sem biblioteca de renderização, e entrega o resultado direto como PNG ou como quadros de vídeo.
-* **Por que um único desenho:** A prévia e a exportação chamam a mesma função (`drawComposition` na Galeria e no Live, `drawRetrospective` na Retrospectiva). Muda só a escala ou o instante. Não há uma segunda versão do layout para manter igual à primeira.
+* **Por que um único desenho:** A prévia e a exportação chamam a mesma função (`drawComposition` na Galeria e no Live, `drawRetrospective` na Retrospectiva, `drawIndex` no Índice). Muda só a escala ou o instante. Não há uma segunda versão do layout para manter igual à primeira.
 * **Por que tudo é local:** Leitura, recorte, efeitos e gravação já cabem no navegador. Sem servidor para receber fotos, elas não precisam sair do aparelho.
-* **Por que os modos são isolados:** Live, Galeria e Retrospectiva não compartilham fotos nem ajustes. O que muda em um não aparece nos outros.
+* **Por que os modos são isolados:** Live, Galeria, Retrospectiva e Índice não compartilham fotos nem ajustes. O que muda em um não aparece nos outros.
  
 ---
  
@@ -125,7 +139,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 192 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, vídeos na Retrospectiva com trecho e enquadramento por item, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 212 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, vídeos na Retrospectiva com trecho e enquadramento por item, escala e lista do Índice, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

@@ -18,6 +18,14 @@ import {
   type VideoDuration,
 } from "./retrospectiva";
 
+export type StyleTarget = "papel" | "simbolo" | "grao";
+
+export const STYLE_TARGET_OPTIONS: SelectionOption<StyleTarget>[] = [
+  { label: "Fundo", value: "papel", icon: "corFixa" },
+  { label: "Símbolos", value: "simbolo", icon: "simbolo" },
+  { label: "Grão", value: "grao", icon: "efeitos" },
+];
+
 export const SYMBOL_OPTIONS: SelectionOption<GapSymbol>[] = [
   { label: "Colchetes", value: "[]", symbolText: "[ ]" },
   { label: "Chaves", value: "{}", symbolText: "{ }" },

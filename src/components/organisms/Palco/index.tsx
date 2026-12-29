@@ -1,0 +1,111 @@
+import React, { useRef, type RefObject } from "react";
+import styled from "styled-components";
+import {
+  useGestosDaMidia,
+  type FramingTarget,
+} from "../../../hooks/useGestosDaMidia";
+import type { Area } from "../../../render/geometria";
+import { onMobile } from "../../../styles/mobile";
+import { Button } from "../../atoms";
+
+const Stage = styled.div`
+  position: absolute;
+  inset: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  ${onMobile} {
+    inset: 12px;
+  }
+`;
+
+const GestureArea = styled.div<{ $isEnabled: boolean; $isPanning: boolean }>`
+  position: absolute;
+  inset: 0;
+  cursor: ${({ $isEnabled, $isPanning }) =>
+    $isPanning ? "grabbing" : $isEnabled ? "grab" : "default"};
+  touch-action: ${({ $isEnabled }) => ($isEnabled ? "none" : "auto")};
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+`;
+
+const Canvas = styled.canvas`
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  outline: 1px solid ${({ theme }) => theme.colors.border};
+`;
+
+const PlacedButton = styled(Button)`
+  position: absolute;
+  right: 16px;
+  right: max(16px, calc(50% - (100cqh - 96px) * 9 / 32 - 60px));
+  bottom: 48px;
+
+  ${onMobile} {
+    right: 8px;
+    right: max(8px, calc(50% - (100cqh - 24px) * 9 / 32 - 56px));
+    bottom: 12px;
+  }
+`;
+
+export const BotaoDoPalco: React.FC<React.ComponentProps<typeof Button>> = (
+  props,
+) => <PlacedButton {...props} />;
+
+interface PalcoProps {
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  gapRef: RefObject<Area | null>;
+  target: FramingTarget;
+  isEnabled: boolean;
+  size: { width: number; height: number };
+  label: string;
+  overlay?: React.ReactNode;
+  children?: React.ReactNode;
+}
+
+export const Palco: React.FC<PalcoProps> = ({
+  canvasRef,
+  gapRef,
+  target,
+  isEnabled,
+  size,
+  label,
+  overlay,
+  children,
+}) => {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const { isPanning, handlers } = useGestosDaMidia(
+    stageRef,
+    canvasRef,
+    gapRef,
+    target,
+    isEnabled,
+  );
+
+  return (
+    <>
+      <GestureArea
+        ref={stageRef}
+        $isEnabled={isEnabled}
+        $isPanning={isPanning}
+        data-gestos={isEnabled}
+        {...handlers}
+      >
+        <Stage>
+          <Canvas
+            ref={canvasRef}
+            width={size.width}
+            height={size.height}
+            role="img"
+            aria-label={label}
+          />
+          {overlay}
+        </Stage>
+      </GestureArea>
+      {children}
+    </>
+  );
+};

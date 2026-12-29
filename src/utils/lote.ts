@@ -49,10 +49,11 @@ const describe = (count: number, one: string, many: string) =>
 export const getImportNotice = (
   { excessItems, excessVideos }: { excessItems: number; excessVideos: number },
   { images, heics, videos }: ImportFailures,
+  maxItems = MAX_PHOTOS,
 ) =>
   [
     ...describe(excessItems, "ficou de fora.", "ficaram de fora.").map(
-      (text) => `O limite é de ${MAX_PHOTOS} itens: ${text}`,
+      (text) => `O limite é de ${maxItems} itens: ${text}`,
     ),
     ...describe(excessVideos, "ficou de fora.", "ficaram de fora.").map(
       (text) => `O limite é de ${MAX_VIDEOS} vídeos: ${text}`,

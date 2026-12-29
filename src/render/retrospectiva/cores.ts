@@ -64,7 +64,7 @@ export const getTextColor = (paper: string) => {
     : "#FFFFFF";
 };
 
-const ensureVisible = (color: string, paper: string, text: string) => {
+export const ensureVisible = (color: string, paper: string, text: string) => {
   for (let amount = 0; amount < 1; amount += 0.1) {
     const mixed = mixColors(color, text, amount);
     if (getContrast(mixed, paper) >= SYMBOL_CONTRAST) return mixed;

@@ -192,6 +192,8 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
   const setCover = useRetrospectivaStore((state) => state.setCover);
   const removePhoto = useRetrospectivaStore((state) => state.removePhoto);
   const setPhotoColor = useRetrospectivaStore((state) => state.setPhotoColor);
+  const setFraming = useRetrospectivaStore((state) => state.setFraming);
+  const focusRatio = useRetrospectivaStore((state) => state.focusRatio);
   const colors = useMemo(
     () => [
       ...createPhotoSwatches([
@@ -233,7 +235,12 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
           Remover
         </ActionButton>
       </Toolbar>
-      <EnquadramentoDaMidia photo={photo} />
+      <EnquadramentoDaMidia
+        framing={photo.framing}
+        source={photo.source}
+        ratio={focusRatio}
+        onChange={(framing) => setFraming(photo.id, framing)}
+      />
       {photo.clip && <TrechoDoVideo photo={photo} />}
       <FaixaDeCores
         label={`Cor ${getTarget(photo, position)}`}

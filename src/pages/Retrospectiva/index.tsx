@@ -1,29 +1,20 @@
-import React, { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
+import React, { useCallback, useEffect } from "react";
 import {
-  Abas,
-  BarraCMY,
-  BotaoInicio,
-  Button,
   ControleEstiloRetrospectiva,
   ControleModelo,
   ControleRitmo,
   ControleTextoRetrospectiva,
-  ControlesBloqueaveis,
+  EstruturaDeModo,
   ExportacaoDaRetrospectiva,
   GerenciadorDeFotos,
-  Icone,
   PalcoRetrospectiva,
-  PanelContainer,
   Processamento,
-  RodapeDoPainel,
   type Aba,
 } from "../../components";
 import { getRetrospectiveMode } from "../../constants/modos";
 import { cancelResample } from "../../hooks/reamostragem";
 import { useImagemDeFundo } from "../../hooks/useImagemDeFundo";
 import { useImportacaoDeFotos } from "../../hooks/useImportacaoDeFotos";
-import { useMobile } from "../../hooks/useMobile";
 import { useTelaAcesa } from "../../hooks/useTelaAcesa";
 import { useTemporada } from "../../hooks/useTemporada";
 import { releasePageGrain } from "../../render/retrospectiva/graoDaPagina";
@@ -34,60 +25,8 @@ import {
   UNSUPPORTED_VIDEO_NOTICE,
 } from "../../utils/gravacao";
 
-const Container = styled.div<{ $isMobile: boolean }>`
-  display: flex;
-  flex-direction: ${({ $isMobile }) => ($isMobile ? "column" : "row")};
-  align-items: ${({ $isMobile }) => ($isMobile ? "stretch" : "center")};
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  background-color: ${({ theme, $isMobile }) =>
-    $isMobile ? theme.colors.background : theme.colors.stage};
-`;
-
-const Header = styled.header`
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: calc(8px + env(safe-area-inset-top))
-    max(1rem, env(safe-area-inset-right)) 8px
-    max(1rem, env(safe-area-inset-left));
-`;
-
-const PanelHeader = styled.header`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2rem;
-`;
-
-const Sections = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-`;
-
-const Stage = styled.main`
-  position: relative;
-  flex: 1;
-  align-self: stretch;
-  min-width: 0;
-  min-height: 0;
-  background-color: ${({ theme }) => theme.colors.stage};
-  container-type: size;
-`;
-
-const Tools = styled.aside`
-  flex-shrink: 0;
-`;
-
 export const Retrospectiva: React.FC = () => {
   const season = useTemporada();
-  const mode = getRetrospectiveMode(season);
-  const isMobile = useMobile();
-  const [activeTab, setActiveTab] = useState("modelo");
   const { inputRef, handleFiles, progress, openFilePicker, cancelImport } =
     useImportacaoDeFotos();
   const {
@@ -160,70 +99,40 @@ export const Retrospectiva: React.FC = () => {
   ];
 
   return (
-    <Container $isMobile={isMobile}>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*,video/*"
-        multiple
-        aria-label="Adicionar fotos e vídeos"
-        disabled={isBusy}
-        style={{ display: "none" }}
-        onChange={handleFiles}
-      />
-      <input
-        ref={backgroundInputRef}
-        type="file"
-        accept="image/*"
-        aria-label="Imagem de fundo"
-        disabled={isBusy}
-        style={{ display: "none" }}
-        onChange={handleBackgroundFile}
-      />
-
-      {isMobile ? (
-        <Header>
-          <BotaoInicio mode={mode} logoWidth="76px" disabled={isExporting} />
-          <Button
-            variant="primary"
-            isSquare
-            aria-label="Exportar vídeo"
-            title="Exportar vídeo"
-            disabled={isBusy}
-            onClick={handleExport}
-          >
-            <Icone name="exportar" />
-          </Button>
-        </Header>
-      ) : (
-        <PanelContainer>
-          <PanelHeader>
-            <BotaoInicio mode={mode} logoWidth="84px" disabled={isExporting} />
-            <BarraCMY />
-          </PanelHeader>
-          <ControlesBloqueaveis disabled={isBusy} aria-busy={isBusy}>
-            <Sections>
-              {tabs.map(({ id, content }) => (
-                <React.Fragment key={id}>{content}</React.Fragment>
-              ))}
-            </Sections>
-          </ControlesBloqueaveis>
-          <RodapeDoPainel>
-            <Button
-              variant="primary"
-              fullWidth
+    <>
+      <EstruturaDeModo
+        mode={getRetrospectiveMode(season)}
+        tabs={tabs}
+        toolsLabel={season.toolsLabel}
+        exportLabel="Exportar vídeo"
+        isBusy={isBusy}
+        isExporting={isExporting}
+        onExport={handleExport}
+        inputs={
+          <>
+            {" "}
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/*,video/*"
+              multiple
+              aria-label="Adicionar fotos e vídeos"
               disabled={isBusy}
-              aria-busy={isExporting}
-              onClick={handleExport}
-            >
-              <Icone name="exportar" size="1.1rem" />
-              Exportar vídeo
-            </Button>
-          </RodapeDoPainel>
-        </PanelContainer>
-      )}
-
-      <Stage>
+              style={{ display: "none" }}
+              onChange={handleFiles}
+            />
+            <input
+              ref={backgroundInputRef}
+              type="file"
+              accept="image/*"
+              aria-label="Imagem de fundo"
+              disabled={isBusy}
+              style={{ display: "none" }}
+              onChange={handleBackgroundFile}
+            />
+          </>
+        }
+      >
         <PalcoRetrospectiva isSuspended={isBusy} />
         {processing === "importacao" && (
           <Processamento
@@ -242,22 +151,8 @@ export const Retrospectiva: React.FC = () => {
         {processing === "fundo" && (
           <Processamento label="Preparando imagem" onCancel={cancelLoad} />
         )}
-      </Stage>
-
-      {isMobile && (
-        <Tools>
-          <ControlesBloqueaveis disabled={isBusy} aria-busy={isBusy}>
-            <Abas
-              label={season.toolsLabel}
-              tabs={tabs}
-              activeId={activeTab}
-              onSelect={setActiveTab}
-              isDense
-            />
-          </ControlesBloqueaveis>
-        </Tools>
-      )}
+      </EstruturaDeModo>
       {isExporting && <ExportacaoDaRetrospectiva onClose={closeExport} />}
-    </Container>
+    </>
   );
 };

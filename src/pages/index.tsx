@@ -3,11 +3,13 @@ import {
   Aviso,
   ConfirmacaoDaGaleria,
   ConfirmacaoDeSaida,
+  ConfirmacaoDoIndice,
   ExportacaoDoClipe,
   ImagemExportada,
 } from "../components";
 import { Captura } from "./Captura";
 import { DesktopView } from "./DesktopView";
+import { Indice } from "./Indice";
 import { MobileView } from "./MobileView";
 import { Retrospectiva } from "./Retrospectiva";
 import { TelaInicial } from "./TelaInicial";
@@ -30,6 +32,16 @@ export const Home: React.FC = () => {
   useRascunho(screen === "galeria");
 
   if (screen === "inicio") return <TelaInicial />;
+  if (screen === "indice") {
+    return (
+      <>
+        <Indice />
+        <Aviso />
+        <ImagemExportada />
+        <ConfirmacaoDoIndice />
+      </>
+    );
+  }
   if (screen === "retrospectiva") {
     return (
       <>

@@ -5,7 +5,7 @@ import { Button, Carregando } from "../../atoms";
 interface ProcessamentoProps {
   label: string;
   detail?: string;
-  onCancel: () => void;
+  onCancel?: () => void;
 }
 
 const Container = styled.div`
@@ -39,8 +39,10 @@ export const Processamento: React.FC<ProcessamentoProps> = ({
   <Container>
     <Carregando size="medio" label={label} />
     <Label aria-hidden="true">{detail ?? label}</Label>
-    <Button fullWidth onClick={onCancel}>
-      Cancelar
-    </Button>
+    {onCancel && (
+      <Button fullWidth onClick={onCancel}>
+        Cancelar
+      </Button>
+    )}
   </Container>
 );

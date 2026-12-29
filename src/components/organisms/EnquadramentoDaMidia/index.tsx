@@ -3,13 +3,12 @@ import styled from "styled-components";
 import {
   DEFAULT_FRAMING,
   MAX_FRAMING_ZOOM,
-  type RetrospectivePhoto,
+  type Framing,
 } from "../../../constants/retrospectiva";
 import {
   isDefaultFraming,
   zoomFraming,
 } from "../../../render/retrospectiva/enquadramento";
-import { useRetrospectivaStore } from "../../../store/useRetrospectivaStore";
 import { Button, Icone } from "../../atoms";
 
 const ZOOM_STEP = 0.2;
@@ -34,20 +33,23 @@ const CenterButton = styled(Button)`
 `;
 
 interface EnquadramentoDaMidiaProps {
-  photo: RetrospectivePhoto;
+  framing: Framing;
+  source: HTMLCanvasElement;
+  ratio: number;
+  onChange: (framing: Framing) => void;
 }
 
 export const EnquadramentoDaMidia: React.FC<EnquadramentoDaMidiaProps> = ({
-  photo: { id, source, framing },
+  framing,
+  source,
+  ratio,
+  onChange,
 }) => {
-  const setFraming = useRetrospectivaStore((state) => state.setFraming);
-  const ratio = useRetrospectivaStore((state) => state.focusRatio);
-
   const changeZoom = (change: number) => {
     const area = { x: 0, y: 0, width: ratio, height: 1 };
     const center = { x: ratio / 2, y: 0.5 };
     const zoom = Math.round((framing.zoom + change) * 10) / 10;
-    setFraming(id, zoomFraming(framing, source, area, center, zoom));
+    onChange(zoomFraming(framing, source, area, center, zoom));
   };
 
   return (
@@ -75,7 +77,7 @@ export const EnquadramentoDaMidia: React.FC<EnquadramentoDaMidiaProps> = ({
       </Button>
       <CenterButton
         disabled={isDefaultFraming(framing)}
-        onClick={() => setFraming(id, DEFAULT_FRAMING)}
+        onClick={() => onChange(DEFAULT_FRAMING)}
       >
         Centralizar
       </CenterButton>
