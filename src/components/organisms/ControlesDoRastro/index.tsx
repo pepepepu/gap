@@ -9,6 +9,7 @@ import {
   MARK_COLORS,
   MARK_OPTIONS,
   MARK_SIZE_OPTIONS,
+  PULSE_START_OPTIONS,
   TARGET_SIZE_OPTIONS,
   TRACE_BACKGROUND_OPTIONS,
   TRACE_FORMAT_OPTIONS,
@@ -21,6 +22,8 @@ import {
   DEFAULT_WORD,
   MAX_TARGETS,
   MAX_WORD,
+  PULSE_FLASH_RANGE,
+  PULSE_INTERVAL_RANGE,
   SENSITIVITY_RANGE,
   TARGET_RANGE,
 } from "../../../constants/rastro";
@@ -39,6 +42,7 @@ import { useMobile } from "../../../hooks/useMobile";
 import { hasVisibleTargets } from "../../../render/rastro/alvos";
 import { getTargetLabel } from "../../../render/rastro/ancoras";
 import { EXAMPLE_DURATION } from "../../../render/rastro/exemplo";
+import { getMaxFlash } from "../../../render/rastro/pulso";
 import {
   selectHasChanges,
   useRastroStore,
@@ -385,10 +389,61 @@ export const ControleRastro: React.FC = () => {
   );
 };
 
+const ControleDoPulso: React.FC = () => {
+  const interval = useRastroStore((state) => state.pulseInterval);
+  const flash = useRastroStore((state) => state.pulseFlash);
+  const start = useRastroStore((state) => state.pulseStart);
+  const duration = useRastroStore(({ clip }) =>
+    clip ? clip.length * 1000 : EXAMPLE_DURATION,
+  );
+  const updateSettings = useRastroStore((state) => state.updateSettings);
+
+  return (
+    <>
+      <Slider
+        label="A cada"
+        value={interval}
+        displayValue={formatSeconds(interval)}
+        {...PULSE_INTERVAL_RANGE}
+        onChange={(value) => updateSettings({ pulseInterval: value })}
+        isStacked
+      />
+      <Slider
+        label="Duração do flash"
+        value={flash}
+        displayValue={formatSeconds(flash)}
+        {...PULSE_FLASH_RANGE}
+        max={getMaxFlash(interval)}
+        onChange={(value) => updateSettings({ pulseFlash: value })}
+        isStacked
+      />
+      {duration <= interval - flash && (
+        <Text role="status" size="0.75rem" style={{ lineHeight: 1.4 }}>
+          O trecho acaba antes do primeiro flash. Diminua o intervalo.
+        </Text>
+      )}
+      <SelectionGroup
+        label="Começar em"
+        value={start}
+        onChange={(value) => updateSettings({ pulseStart: value })}
+        options={PULSE_START_OPTIONS}
+        isStacked
+      />
+    </>
+  );
+};
+
 const ControleFundo: React.FC = () => {
   const background = useRastroStore((state) => state.background);
   const paperColor = useRastroStore((state) => state.paperColor);
+  const pulseColor = useRastroStore((state) => state.pulseColor);
+  const mediaPalette = useRastroStore((state) => state.mediaPalette);
   const updateSettings = useRastroStore((state) => state.updateSettings);
+  const isMobile = useMobile();
+  const isPulse = background === "pulso";
+  const color = isPulse ? pulseColor : paperColor;
+  const changeColor = (value: string) =>
+    updateSettings(isPulse ? { pulseColor: value } : { paperColor: value });
 
   return (
     <>
@@ -399,14 +454,27 @@ const ControleFundo: React.FC = () => {
         onChange={(value) => updateSettings({ background: value })}
         options={TRACE_BACKGROUND_OPTIONS}
         isStacked
-        optionMinWidth={120}
+        optionMinWidth={isMobile ? 44 : 120}
       />
+      {isPulse && <ControleDoPulso />}
       <FaixaDeCores
         label="Cor do fundo"
-        value={paperColor}
+        value={color}
         colors={TRACE_PAPER_COLORS}
-        onChange={(value) => updateSettings({ paperColor: value })}
+        onChange={changeColor}
       />
+      {(isPulse || background === "vazado") && mediaPalette.length > 0 && (
+        <FaixaDeCores
+          label="Da mídia"
+          value={color}
+          colors={mediaPalette.map((value, index) => ({
+            name: `Cor ${index + 1} do vídeo`,
+            value,
+          }))}
+          onChange={changeColor}
+          hasHexField={false}
+        />
+      )}
     </>
   );
 };

@@ -14,6 +14,13 @@ import { createPatchReader, getTargetRequests } from "./recortes";
 
 export const EXAMPLE_DURATION = 8000;
 export const EXAMPLE_COLOR = "#FF2A2A";
+export const EXAMPLE_PALETTE = [
+  EXAMPLE_COLOR,
+  "#BDBDB3",
+  "#141416",
+  "#1A5CFF",
+  "#FAFAF7",
+];
 export const EXAMPLE_SIZE = { width: 720, height: 1280 };
 const STAGE_COLOR = "#BDBDB3";
 const FLOOR_COLOR = "#ACACA2";

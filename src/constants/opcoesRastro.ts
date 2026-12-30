@@ -4,6 +4,7 @@ import type {
   Detection,
   MarkColorMode,
   MarkSize,
+  PulseState,
   TargetSize,
   TraceBackground,
   TraceFormat,
@@ -62,6 +63,12 @@ export const TRACE_BACKGROUND_OPTIONS: SelectionOption<TraceBackground>[] = [
   { label: "P&B", name: "Preto e branco", value: "pb" },
   { label: "Escurecido", value: "escurecido" },
   { label: "Vazado", value: "vazado" },
+  { label: "Pulso", name: "Pulso, vazado com flash de vídeo", value: "pulso" },
+];
+
+export const PULSE_START_OPTIONS: SelectionOption<PulseState>[] = [
+  { label: "Vazado", name: "Começar em vazado", value: "vazado" },
+  { label: "Vídeo", name: "Começar em vídeo", value: "video" },
 ];
 
 export const MARK_COLOR_OPTIONS: SelectionOption<MarkColorMode>[] = [

@@ -16,6 +16,7 @@ interface FaixaDeCoresProps {
   onChange: (color: string) => void;
   leading?: React.ReactNode;
   action?: React.ReactNode;
+  hasHexField?: boolean;
 }
 
 const Swatches = styled(FaixaRolavel)`
@@ -74,6 +75,7 @@ const FaixaDeCores: React.FC<FaixaDeCoresProps> = ({
   onChange,
   leading,
   action,
+  hasHexField = true,
 }) => (
   <Grupo label={label} action={action}>
     <Layout>
@@ -97,9 +99,16 @@ const FaixaDeCores: React.FC<FaixaDeCoresProps> = ({
           );
         })}
       </Swatches>
-      <HexField>
-        <CampoHex key={label} label={label} value={value} onChange={onChange} />
-      </HexField>
+      {hasHexField && (
+        <HexField>
+          <CampoHex
+            key={label}
+            label={label}
+            value={value}
+            onChange={onChange}
+          />
+        </HexField>
+      )}
     </Layout>
   </Grupo>
 );

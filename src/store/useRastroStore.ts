@@ -9,6 +9,7 @@ import {
   type TraceScene,
   type TraceSettings,
 } from "../constants/rastro";
+import { fitPulse } from "../render/rastro/pulso";
 import { theme } from "../styles/theme";
 import type { ClipPlayer } from "../utils/clipe";
 
@@ -26,6 +27,7 @@ interface Analysis {
   targets: TargetSetup[];
   map: TraceMap;
   mediaColor: string | null;
+  mediaPalette: string[];
 }
 
 export interface RastroState extends TraceScene {
@@ -37,6 +39,7 @@ export interface RastroState extends TraceScene {
   requestedTime: { time: number } | null;
   clip: TraceClip | null;
   map: TraceMap | null;
+  mediaPalette: string[];
   processing: Processing | null;
   progress: number;
   isScrubbing: boolean;
@@ -65,6 +68,7 @@ export const useRastroStore = create<RastroState>((set, get) => ({
   clip: null,
   map: null,
   mediaColor: null,
+  mediaPalette: [],
   processing: null,
   progress: 0,
   isScrubbing: false,
@@ -77,6 +81,10 @@ export const useRastroStore = create<RastroState>((set, get) => ({
   hasLinks: false,
   background: "video",
   paperColor: theme.colors.ink,
+  pulseColor: theme.colors.background,
+  pulseInterval: 1500,
+  pulseFlash: 500,
+  pulseStart: "vazado",
   markColorMode: "fixo",
   markColor: theme.colors.cyan,
   font: "mono",
@@ -99,7 +107,8 @@ export const useRastroStore = create<RastroState>((set, get) => ({
     if (get().isScrubbing !== isScrubbing) set({ isScrubbing });
   },
   updateSettings: (settings) => {
-    if (get().processing === null) set(settings);
+    if (get().processing !== null) return;
+    set((state) => ({ ...settings, ...fitPulse({ ...state, ...settings }) }));
   },
   setAnalysis: (analysis, clip) => {
     const { clip: previous } = get();
@@ -143,6 +152,7 @@ export const useRastroStore = create<RastroState>((set, get) => ({
       requestedTime: null,
       map: null,
       mediaColor: null,
+      mediaPalette: [],
       processing: null,
       progress: 0,
       isScrubbing: false,
@@ -164,6 +174,10 @@ export const selectTraceScene = (state: RastroState): TraceScene => ({
   hasLinks: state.hasLinks,
   background: state.background,
   paperColor: state.paperColor,
+  pulseColor: state.pulseColor,
+  pulseInterval: state.pulseInterval,
+  pulseFlash: state.pulseFlash,
+  pulseStart: state.pulseStart,
   markColorMode: state.markColorMode,
   markColor: state.markColor,
   mediaColor: state.mediaColor,

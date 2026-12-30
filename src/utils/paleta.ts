@@ -122,8 +122,11 @@ const createCandidates = (tones: Tone[]): Candidate[] => {
     .filter(({ share }) => share >= MIN_SHARE);
 };
 
-const pickColors = (candidates: Candidate[]): string[] => {
-  const picked: Candidate[] = [];
+const pickColors = (
+  candidates: Candidate[],
+  initial: Candidate[] = [],
+): string[] => {
+  const picked = [...initial];
 
   const getScore = ({ lab, share }: Candidate) => {
     if (picked.length === 0) return share;
@@ -164,21 +167,36 @@ export const extractColors = (source: HTMLCanvasElement): string[] => {
   return pixels ? pickColors(createCandidates(groupTones(pixels))) : [];
 };
 
-export const extractMainColor = (source: HTMLCanvasElement): string | null => {
-  const pixels = samplePixels(source);
-  if (!pixels) return null;
-
-  let mainColor: string | null = null;
+const findMainColor = (candidates: Candidate[]): Candidate | null => {
+  let main: Candidate | null = null;
   let bestScore = 0;
-  for (const { hex, lab, share } of createCandidates(groupTones(pixels))) {
+  for (const candidate of candidates) {
+    const { lab, share } = candidate;
     const chroma = Math.hypot(lab[1], lab[2]);
     const score = Math.sqrt(share) * (0.08 + chroma);
     if (score > bestScore) {
-      mainColor = hex;
+      main = candidate;
       bestScore = score;
     }
   }
-  return mainColor;
+  return main;
+};
+
+export const extractMainColor = (source: HTMLCanvasElement): string | null => {
+  const pixels = samplePixels(source);
+  if (!pixels) return null;
+  return findMainColor(createCandidates(groupTones(pixels)))?.hex ?? null;
+};
+
+export const createPalette = (pixels: Uint8ClampedArray): string[] => {
+  const candidates = createCandidates(groupTones(pixels));
+  const main = findMainColor(candidates);
+  return main ? pickColors(candidates, [main]) : [];
+};
+
+export const extractPalette = (source: HTMLCanvasElement): string[] => {
+  const pixels = samplePixels(source);
+  return pixels ? createPalette(pixels) : [];
 };
 
 export const getAverageColor = (source: HTMLCanvasElement): string | null => {

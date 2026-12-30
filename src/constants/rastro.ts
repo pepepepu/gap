@@ -8,7 +8,9 @@ export type TargetSize = "P" | "M" | "G";
 export type TraceMark =
   "barras" | "colchetes" | "mira" | "indice" | "palavra" | "blocos";
 export type MarkSize = "objeto" | "fixo";
-export type TraceBackground = "video" | "pb" | "escurecido" | "vazado";
+export type TraceBackground =
+  "video" | "pb" | "escurecido" | "vazado" | "pulso";
+export type PulseState = "vazado" | "video";
 export type MarkColorMode = "fixo" | "midia" | "aleatorio";
 
 export interface TraceTarget {
@@ -55,6 +57,10 @@ export interface TraceSettings {
   hasLinks: boolean;
   background: TraceBackground;
   paperColor: string;
+  pulseColor: string;
+  pulseInterval: number;
+  pulseFlash: number;
+  pulseStart: PulseState;
   markColorMode: MarkColorMode;
   markColor: string;
   font: FontId;
@@ -95,6 +101,9 @@ export const SENSITIVITY_RANGE = { min: 0, max: 100, step: 5 };
 export const TARGET_RANGE = { min: 1, max: 24 };
 export const MAX_WORD = 16;
 export const DEFAULT_WORD = "gap";
+export const PULSE_STEP = 100;
+export const PULSE_INTERVAL_RANGE = { min: 500, max: 4000, step: PULSE_STEP };
+export const PULSE_FLASH_RANGE = { min: 100, max: 2000, step: PULSE_STEP };
 export const TRACE_FILE_NAME = "gap-rastro";
 
 const TRACE_YEAR = "2027";

@@ -11,6 +11,7 @@ import {
 import {
   createExampleMap,
   EXAMPLE_COLOR,
+  EXAMPLE_PALETTE,
   trackExampleTargets,
 } from "../render/rastro/exemplo";
 import {
@@ -34,7 +35,7 @@ import {
 } from "../utils/clipe";
 import { releaseCanvas } from "../utils/imagem";
 import { createFilmstrip, drawFilmstrip } from "../utils/miniaturas";
-import { extractMainColor } from "../utils/paleta";
+import { extractPalette } from "../utils/paleta";
 
 const OPEN_ERROR =
   "Este navegador não conseguiu abrir o vídeo. Tente um arquivo MP4 (H.264).";
@@ -121,11 +122,13 @@ const analyzeClip = async (
   await seekVideo(video, trim.start, signal);
   copyVideoFrame(player, frame);
   signal.throwIfAborted();
+  const mediaPalette = extractPalette(frame);
   return {
     detection,
     map,
     targets: isTarget ? markAsTracked(targets) : targets,
-    mediaColor: extractMainColor(frame),
+    mediaColor: mediaPalette[0] ?? null,
+    mediaPalette,
   };
 };
 
@@ -160,6 +163,7 @@ const showExampleMap = (
     targets,
     map,
     mediaColor: EXAMPLE_COLOR,
+    mediaPalette: EXAMPLE_PALETTE,
   });
 
 export const showExample = (detection = getState().detection) =>
@@ -263,6 +267,7 @@ export const changeDetection = async (detection: Detection) => {
       targets: targets.map(markAsChanged),
       map: EMPTY_MAP,
       mediaColor: state.mediaColor,
+      mediaPalette: state.mediaPalette,
     });
     return;
   }

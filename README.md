@@ -31,7 +31,7 @@ A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`,
  
 ## ⚡ 02. RECORTE & COMPOSIÇÃO // FUNCIONALIDADES
  
-A versão atual é a **2.4.2**. A capa abre quatro modos, cada um com seu delimitador e sua cor.
+A versão atual é a **2.4.3**. A capa abre quatro modos, cada um com seu delimitador e sua cor.
  
 ### `ga[■]p` Galeria
  
@@ -87,7 +87,9 @@ Os objetos em movimento de um vídeo viram os vãos da composição, em tela che
 * **Número Persistente:** Cada objeto mantém o mesmo número enquanto está em cena, mesmo se sumir por até dois quadros da análise ou cruzar com outro.
 * **Marcações:** Barras, colchetes, mira, índice numerado, letras de uma palavra ou blocos sólidos. O tamanho segue o objeto ou usa um módulo fixo.
 * **Ajuste Imediato:** Sensibilidade, quantidade de alvos, conexões entre vizinhos, cores e fundo mudam na hora, sem nova análise.
-* **Fundo:** Vídeo original, preto e branco, escurecido com a cor escolhida ou *Vazado*, em que a página inteira recebe a cor e o vídeo aparece só dentro dos vãos.
+* **Fundo:** Vídeo original, preto e branco, escurecido com a cor escolhida, *Vazado*, em que a página inteira recebe a cor e o vídeo aparece só dentro dos vãos, ou *Pulso*.
+* **Pulso:** Alterna em corte seco entre o Vazado e o vídeo em tela cheia. **A cada** define o ciclo, de 0,5 a 4 segundos, e **Duração do flash** vai de 0,1 a 2 segundos, sempre menor que o ciclo. **Começar em** inverte a ordem: vídeo cheio com cortes vazados. As conexões aparecem só com o vídeo aberto, e marcas e ficha ajustam o contraste em cada estado.
+* **Cor do Fundo:** Branco, off-white, grafite, paleta do gap[], código hexadecimal ou até cinco cores tiradas do primeiro quadro do trecho, no Vazado e no Pulso.
 * **Cor:** Marcas em cor fixa, na cor predominante do vídeo ou com uma cor para cada objeto.
 * **Formatos:** 9:16, 4:5 e 1:1. No 9:16, o botão **Guia Story** mostra a área segura só na prévia.
 * **Ficha Técnica:** `gap[] · 2027`, ou o nome que você escolher.
@@ -145,7 +147,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 247 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, vídeos na Retrospectiva com trecho e enquadramento por item, detecção, até 5 alvos com tremor e clarão, câmera na mão e desenho do Rastro, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 261 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, vídeos na Retrospectiva com trecho e enquadramento por item, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

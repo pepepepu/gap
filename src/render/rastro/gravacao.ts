@@ -71,6 +71,7 @@ export const createTraceRecipe = (
           map,
           scene,
           Math.max(0, pictureTime - start) * 1000,
+          time,
         );
       },
       prepareAttempt: async () => {

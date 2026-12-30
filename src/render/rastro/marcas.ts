@@ -350,8 +350,12 @@ export const getLinks = (
   return [...links.values()];
 };
 
-export const drawLinks = (context: CanvasRenderingContext2D, links: Link[]) => {
-  context.lineWidth = LINK_WIDTH;
+export const drawLinks = (
+  context: CanvasRenderingContext2D,
+  links: Link[],
+  extraWidth = 0,
+) => {
+  context.lineWidth = LINK_WIDTH + extraWidth;
   context.lineCap = "butt";
   links.forEach(({ fromX, fromY, toX, toY, color }) => {
     context.strokeStyle = color;
