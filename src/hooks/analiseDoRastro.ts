@@ -1,16 +1,17 @@
 import { clampTrim, FULL_TRIM, type Trim } from "../constants/clipe";
 import {
   MAX_ANCHORS,
-  TARGET_WINDOWS,
+  MAX_TARGETS,
   type Detection,
+  type TargetSetup,
   type TargetSize,
   type TraceAnchor,
   type TraceMap,
 } from "../constants/rastro";
 import {
   createExampleMap,
-  createExampleTargetMap,
   EXAMPLE_COLOR,
+  trackExampleTargets,
 } from "../render/rastro/exemplo";
 import {
   analyzeVideo,
@@ -18,7 +19,11 @@ import {
   type TargetReader,
 } from "../render/rastro/leitura";
 import { useLacunaStore } from "../store/useLacunaStore";
-import { useRastroStore, type TraceClip } from "../store/useRastroStore";
+import {
+  selectHasChanges,
+  useRastroStore,
+  type TraceClip,
+} from "../store/useRastroStore";
 import {
   copyVideoFrame,
   isVideoFile,
@@ -75,20 +80,19 @@ const runAnalysis = async (
 interface AnalysisRequest {
   trim: Trim;
   detection: Detection;
-  anchors: TraceAnchor[];
-  targetSize: TargetSize;
+  targets: TargetSetup[];
 }
 
-const trackAnchors = async (
-  { video }: ClipPlayer,
-  { trim, anchors, targetSize }: AnalysisRequest,
+const trackClipTargets = async (
+  player: ClipPlayer,
+  { trim, targets }: AnalysisRequest,
   signal: AbortSignal,
 ) => {
-  if (anchors.length === 0) return EMPTY_MAP;
-  const reader = targetReader?.isFor(video, trim)
+  if (targets.length === 0) return EMPTY_MAP;
+  const reader = targetReader?.isFor(player, trim)
     ? targetReader
-    : createTargetReader(video, trim);
-  const map = await reader.track(anchors, TARGET_WINDOWS[targetSize], {
+    : createTargetReader(player, trim);
+  const map = await reader.track(targets, {
     signal,
     onProgress: getState().setProgress,
   });
@@ -96,29 +100,31 @@ const trackAnchors = async (
   return map;
 };
 
+const markAsTracked = (targets: TargetSetup[]) =>
+  targets.map((target) => ({ ...target, isTracked: true }));
+
 const analyzeClip = async (
   player: ClipPlayer,
   request: AnalysisRequest,
   signal: AbortSignal,
 ) => {
   const { video, frame } = player;
-  const { trim, detection, anchors, targetSize } = request;
-  if (detection !== "alvo") releaseTargetReader();
-  const map =
-    detection === "alvo"
-      ? await trackAnchors(player, request, signal)
-      : await analyzeVideo(video, trim, detection, {
-          signal,
-          onProgress: getState().setProgress,
-        });
+  const { trim, detection, targets } = request;
+  const isTarget = detection === "alvo";
+  if (!isTarget) releaseTargetReader();
+  const map = isTarget
+    ? await trackClipTargets(player, request, signal)
+    : await analyzeVideo(player, trim, detection, {
+        signal,
+        onProgress: getState().setProgress,
+      });
   await seekVideo(video, trim.start, signal);
   copyVideoFrame(player, frame);
   signal.throwIfAborted();
   return {
     detection,
     map,
-    anchors,
-    targetSize,
+    targets: isTarget ? markAsTracked(targets) : targets,
     mediaColor: extractMainColor(frame),
   };
 };
@@ -144,29 +150,35 @@ const createClip = (
   };
 };
 
-const createExample = (
+const showExampleMap = (
   detection: Detection,
-  anchors: TraceAnchor[],
-  targetSize: TargetSize,
-) => {
-  if (detection !== "alvo") return createExampleMap(detection);
-  return anchors.length > 0
-    ? createExampleTargetMap(anchors, TARGET_WINDOWS[targetSize])
-    : EMPTY_MAP;
-};
-
-export const showExample = (
-  detection = getState().detection,
-  anchors: TraceAnchor[] = [],
-  targetSize = getState().targetSize,
+  targets: TargetSetup[],
+  map: TraceMap,
 ) =>
   getState().setAnalysis({
     detection,
-    anchors,
-    targetSize,
-    map: createExample(detection, anchors, targetSize),
+    targets,
+    map,
     mediaColor: EXAMPLE_COLOR,
   });
+
+export const showExample = (detection = getState().detection) =>
+  showExampleMap(
+    detection,
+    [],
+    detection === "alvo" ? EMPTY_MAP : createExampleMap(detection),
+  );
+
+const trackExample = (targets: TargetSetup[]) =>
+  runAnalysis(async (signal) => {
+    const map = await trackExampleTargets(
+      targets,
+      signal,
+      getState().setProgress,
+    );
+    signal.throwIfAborted();
+    showExampleMap("alvo", markAsTracked(targets), map);
+  }, ANALYSIS_ERROR);
 
 export const loadTraceVideo = (file: File) =>
   runAnalysis(async (signal) => {
@@ -174,10 +186,10 @@ export const loadTraceVideo = (file: File) =>
     const { player, duration } = await openPlayer(file, signal);
     try {
       const trim = clampTrim(duration, FULL_TRIM);
-      const { detection, targetSize, setAnalysis } = getState();
+      const { detection, setAnalysis } = getState();
       const analysis = await analyzeClip(
         player,
-        { trim, detection, targetSize, anchors: [] },
+        { trim, detection, targets: [] },
         signal,
       );
       releaseTargetReader();
@@ -195,14 +207,8 @@ const reanalyzeClip = (
 ) =>
   runAnalysis(
     async (signal) => {
-      const { detection, anchors, targetSize } = getState();
-      const request = {
-        trim: clip,
-        detection,
-        anchors,
-        targetSize,
-        ...changes,
-      };
+      const { detection, targets } = getState();
+      const request = { trim: clip, detection, targets, ...changes };
       const analysis = await analyzeClip(clip.player, request, signal);
       if (viewTime !== undefined) {
         await seekVideo(clip.player.video, viewTime, signal);
@@ -222,58 +228,123 @@ const reanalyzeClip = (
 const isInTrim = ({ start, length }: Trim, time: number) =>
   time >= start && time <= start + length;
 
+const markAsChanged = (target: TargetSetup) => ({
+  ...target,
+  isTracked: false,
+});
+
 export const applyTraceTrim = async (trim: Trim) => {
-  const { clip, anchors } = getState();
+  const state = getState();
+  const { clip } = state;
   if (!clip) return;
-  await reanalyzeClip(clip, {
-    trim,
-    anchors: anchors.filter(({ time }) => isInTrim(trim, time)),
-  });
+  const targets = state.targets
+    .map((target) => ({
+      ...target,
+      anchors: target.anchors.filter(({ time }) => isInTrim(trim, time)),
+    }))
+    .filter(({ anchors }) => anchors.length > 0);
+  if (state.detection === "alvo" && selectHasChanges(state)) {
+    const { start, length } = trim;
+    state.setTargets(targets.map(markAsChanged), EMPTY_MAP);
+    getState().setClip({ ...clip, start, length });
+    return;
+  }
+  await reanalyzeClip(clip, { trim, targets });
 };
 
 export const changeDetection = async (detection: Detection) => {
-  const { clip, processing, detection: previous, anchors } = getState();
-  if (processing !== null || detection === previous) return;
+  const state = getState();
+  const { clip, processing, targets } = state;
+  if (processing !== null || detection === state.detection) return;
+  if (detection === "alvo") {
+    releaseTargetReader();
+    state.setAnalysis({
+      detection,
+      targets: targets.map(markAsChanged),
+      map: EMPTY_MAP,
+      mediaColor: state.mediaColor,
+    });
+    return;
+  }
   if (clip) await reanalyzeClip(clip, { detection });
-  else showExample(detection, anchors);
+  else showExampleMap(detection, targets, createExampleMap(detection));
 };
 
-const updateTarget = async (
-  anchors: TraceAnchor[],
-  targetSize: TargetSize,
-  viewTime?: number,
-) => {
-  const { clip, processing, detection } = getState();
-  if (processing !== null || detection !== "alvo") return;
-  if (clip) await reanalyzeClip(clip, { anchors, targetSize }, viewTime);
-  else showExample(detection, anchors, targetSize);
-};
-
-export const markTarget = (anchor: TraceAnchor) => {
-  const { anchors, targetSize } = getState();
+const addAnchor = (anchors: TraceAnchor[], anchor: TraceAnchor) => {
   const others = anchors.filter(
     ({ time }) => Math.abs(time - anchor.time) > SAME_MOMENT,
   );
-  const updated = [...others.slice(1 - MAX_ANCHORS), anchor].sort(
+  return [...others.slice(1 - MAX_ANCHORS), anchor].sort(
     (first, second) => first.time - second.time,
   );
-  return updateTarget(updated, targetSize, anchor.time);
 };
 
-export const changeTargetSize = (targetSize: TargetSize) => {
-  const state = getState();
-  if (state.targetSize === targetSize) return;
-  if (state.anchors.length === 0) state.setTargetSize(targetSize);
-  else {
-    void updateTarget(
-      state.anchors,
-      targetSize,
-      state.clip?.player.video.currentTime,
-    );
+const findFreeId = (targets: TargetSetup[]) => {
+  for (let id = 1; id <= MAX_TARGETS; id += 1) {
+    if (targets.every((target) => target.id !== id)) return id;
   }
+  return null;
 };
 
-export const clearTarget = () => {
-  const { processing, setAnchors } = getState();
-  if (processing === null) setAnchors([], EMPTY_MAP);
+export const markTarget = (anchor: TraceAnchor) => {
+  const { targets, selectedTarget, targetSize, setTargets } = getState();
+  if (selectedTarget !== null) {
+    setTargets(
+      targets.map((target) =>
+        target.id === selectedTarget
+          ? markAsChanged({
+              ...target,
+              anchors: addAnchor(target.anchors, anchor),
+            })
+          : target,
+      ),
+    );
+    return;
+  }
+  const id = findFreeId(targets);
+  if (id === null) return;
+  const created = { id, size: targetSize, anchors: [anchor], isTracked: false };
+  setTargets(
+    [...targets, created].sort((first, second) => first.id - second.id),
+  );
+};
+
+export const changeTargetSize = (size: TargetSize) => {
+  const { targets, selectedTarget, setTargets, setTargetSize } = getState();
+  if (selectedTarget === null) {
+    setTargetSize(size);
+    return;
+  }
+  setTargets(
+    targets.map((target) =>
+      target.id === selectedTarget && target.size !== size
+        ? markAsChanged({ ...target, size })
+        : target,
+    ),
+  );
+};
+
+export const removeTarget = (id: number) => {
+  const { targets, map, setTargets } = getState();
+  setTargets(
+    targets.filter((target) => target.id !== id),
+    map && {
+      ...map,
+      samples: map.samples.map(({ time, targets: seen }) => ({
+        time,
+        targets: seen.filter((target) => target.id !== id),
+      })),
+    },
+  );
+};
+
+export const clearTargets = () => getState().setTargets([], EMPTY_MAP);
+
+export const trackMarkedTargets = async () => {
+  const { clip, targets, processing, detection, viewTime } = getState();
+  if (processing !== null || detection !== "alvo" || targets.length === 0) {
+    return;
+  }
+  if (clip) await reanalyzeClip(clip, {}, clip.start + viewTime);
+  else await trackExample(targets);
 };

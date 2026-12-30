@@ -31,7 +31,7 @@ A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`,
  
 ## ⚡ 02. RECORTE & COMPOSIÇÃO // FUNCIONALIDADES
  
-A versão atual é a **2.4.1**. A capa abre quatro modos, cada um com seu delimitador e sua cor.
+A versão atual é a **2.4.2**. A capa abre quatro modos, cada um com seu delimitador e sua cor.
  
 ### `ga[■]p` Galeria
  
@@ -72,7 +72,7 @@ Até 60 fotos e vídeos em cortes secos, em uma página 9:16 de 1080 × 1920. A 
 * **Grão:** A mesma textura da Galeria, de 0 a 100%, na prévia e no vídeo.
 * **Ficha Técnica:** Assina a página com `gap[] · 2026` ou com o nome que você escolher. No Dump, o ano dá lugar a `Dump`.
 * **Ritmo:** Vídeos de 10, 15 ou 20 segundos, com três velocidades, três ordens e quatro pausas na capa final. No vão único, todos os itens aparecem ao menos uma vez.
-* **Vídeo:** Gravação local e sem som, em MP4 (H.264) quando o navegador oferece suporte e em WebM nos demais.
+* **Vídeo:** Exportação local e sem som, quadro a quadro, a 30 quadros por segundo constantes em MP4 (H.264). Sem codificador direto no navegador, a gravação acontece em tempo real, em MP4 ou WebM.
  
 ### `ga/■/p` Rastro
  
@@ -80,7 +80,9 @@ Os objetos em movimento de um vídeo viram os vãos da composição, em tela che
  
 * **Vídeo:** Envio de um arquivo, sem som, com a mesma trilha de trecho da Galeria e até 15 segundos. Funciona melhor quando o objeto está nítido e destacado.
 * **Detecção:** *Movimento* acha o que se desloca, *Escuros* acha objetos escuros sobre fundo claro e *Claros* acha luzes sobre fundo escuro. O trecho é analisado no aparelho, com progresso e cancelamento, e só volta a ser analisado quando o trecho, o critério ou o alvo muda.
-* **Alvo:** Escolha *Alvo* e toque no objeto, com o vídeo pausado ou rodando. O rastreio segue só ele, para frente e para trás no trecho, pela cor e pela forma, e a marca some enquanto ele fica escondido. Se escapar, pause e toque de novo: cada toque vira um ponto de correção no instante exato. A janela P, M ou G define o tamanho da busca, e **Trocar alvo** recomeça.
+* **Até 5 Alvos:** Com *Alvo* ativo, toque em cada objeto. Cada toque deixa na hora uma marca numerada, de `01` a `05`, e **Rastrear** processa todos de uma vez. Os números ficam fixos e valem em Índice, Palavra, Conexões, Vazado e Aleatório.
+* **Correção por Alvo:** Selecione o número para mudar o tamanho inicial (P, M ou G), remover só ele ou marcar outro ponto. Use **Instante** para ir até o segundo em que ele escapou e toque de novo: os dois pontos são ligados pelos caminhos de ida e de volta.
+* **Rastreio Firme:** A busca recorta só a região do objeto na resolução original do vídeo, desconta o movimento da câmera e compara cor, luminância e contorno com o ponto que você tocou. Se um clarão ou outro objeto cobrir o alvo, a marca some e volta quando ele reaparece.
 * **Câmera na Mão:** *Movimento* compensa o tremor e as mudanças de luz antes de comparar os quadros. Manchas maiores que cerca de um quinto da cena, como nuvens, ficam de fora.
 * **Número Persistente:** Cada objeto mantém o mesmo número enquanto está em cena, mesmo se sumir por até dois quadros da análise ou cruzar com outro.
 * **Marcações:** Barras, colchetes, mira, índice numerado, letras de uma palavra ou blocos sólidos. O tamanho segue o objeto ou usa um módulo fixo.
@@ -89,7 +91,7 @@ Os objetos em movimento de um vídeo viram os vãos da composição, em tela che
 * **Cor:** Marcas em cor fixa, na cor predominante do vídeo ou com uma cor para cada objeto.
 * **Formatos:** 9:16, 4:5 e 1:1. No 9:16, o botão **Guia Story** mostra a área segura só na prévia.
 * **Ficha Técnica:** `gap[] · 2027`, ou o nome que você escolher.
-* **Exportação:** Vídeo de 30 quadros por segundo, sem som, em MP4 (H.264) quando o navegador oferece suporte e em WebM nos demais.
+* **Exportação:** MP4 (H.264) sem som, gerado quadro a quadro a 30 quadros por segundo constantes. O vídeo sai completo mesmo quando o aparelho demora mais para desenhar.
  
 ### Feito para o celular
  
@@ -108,7 +110,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 | **Randomizar** | Botão na barra inferior | Embaralha a posição dos recortes até surgir uma composição que você não teria planejado |
 | **Salvar a arte no iPhone** | Pressionar e segurar a arte exportada | A arte abre em tela cheia e vai para o app Fotos |
 | **Escolher o trecho do vídeo** | Arrastar as alças ou o meio da trilha | O trecho muda entre 1 e 15 segundos, ou entre 0,5 e 2,5 na Retrospectiva. No Rastro, soltar a trilha analisa o novo trecho; no teclado, as setas ajustam em passos de 0,1 s |
-| **Rastrear um objeto** | Tocar nele com *Alvo* ativo, no Rastro | O vídeo pausa e o trecho inteiro é rastreado a partir desse ponto |
+| **Rastrear objetos** | Tocar em até 5 com *Alvo* ativo e depois em Rastrear, no Rastro | O vídeo pausa, cada toque ganha um número e o trecho inteiro é rastreado de uma vez |
 | **Escolher a capa final** | Abrir a miniatura em Mídia e tocar em Capa | Ela fecha cada ciclo e recebe a pausa |
 | **Salvar o vídeo** | Exportar e depois Salvar ou Baixar | No celular abre o menu de compartilhamento; no computador, baixa o arquivo |
  
@@ -138,12 +140,12 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
  
 * **Core:** React 19 + TypeScript 6 + Vite 8
 * **Imagem:** Canvas 2D na prévia, no PNG e em cada quadro do vídeo
-* **Câmera & Vídeo:** MediaDevices, `captureStream` e MediaRecorder, nativos do navegador
+* **Câmera & Vídeo:** MediaDevices, WebCodecs com empacotador MP4 próprio e, como alternativa, `captureStream` e MediaRecorder
 * **Estado:** Zustand 5
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 239 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, vídeos na Retrospectiva com trecho e enquadramento por item, detecção, alvo, câmera na mão e desenho do Rastro, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 247 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, vídeos na Retrospectiva com trecho e enquadramento por item, detecção, até 5 alvos com tremor e clarão, câmera na mão e desenho do Rastro, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

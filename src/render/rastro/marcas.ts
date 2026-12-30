@@ -309,8 +309,11 @@ export interface Link {
 export const getLinks = (
   targets: MarkedTarget[],
   page: { width: number; height: number },
+  isUnlimited = false,
 ): Link[] => {
-  const reach = Math.hypot(page.width, page.height) * LINK_REACH;
+  const reach = isUnlimited
+    ? Infinity
+    : Math.hypot(page.width, page.height) * LINK_REACH;
   const links = new Map<string, Link>();
   targets.forEach((target) => {
     const from = getCenter(target.frame);

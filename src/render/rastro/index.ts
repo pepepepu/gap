@@ -136,7 +136,8 @@ export const drawTrace = (
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
   drawSurface(context, source, scene, page, cover, targets);
-  if (scene.hasLinks) drawLinks(context, getLinks(targets, page));
+  if (scene.hasLinks)
+    drawLinks(context, getLinks(targets, page, map.hasFixedOrder));
   targets.forEach((target) => drawMark(context, target, scene));
   if (scene.hasCaption) drawCaption(context, scene, page);
   drawPageGrain(

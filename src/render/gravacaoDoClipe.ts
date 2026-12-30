@@ -4,6 +4,7 @@ import { copyVideoFrame, seekVideo, type ClipPlayer } from "../utils/clipe";
 import { getWords } from "../utils/composicao";
 import { keepCanvasActive, type VideoRecipe } from "../utils/gravacao";
 import { releaseCanvas } from "../utils/imagem";
+import { createFrameFeed, type FrameFeed } from "../utils/quadros";
 import { drawComposition } from "./desenho";
 import { loadFonts } from "./fontes";
 import { getGeometry } from "./geometria";
@@ -34,14 +35,26 @@ export const createClipRecipe = (
       await loadFonts(font, getWords(text).join(" "));
       const frame = document.createElement("canvas");
       const layer = createPhotoLayer();
+      layer.isAnimated = true;
+      let feed: FrameFeed | null = null;
       let lastTime = -1;
       let isMeasured = false;
 
+      const drawPicture = (
+        target: CanvasRenderingContext2D,
+        picture: HTMLCanvasElement,
+      ) => {
+        publishFrame(picture);
+        target.setTransform(scale, 0, 0, scale, 0, 0);
+        drawComposition(target, composition, geometry, picture, layer);
+      };
       const drawCurrentFrame = (target: CanvasRenderingContext2D) => {
         copyVideoFrame(player, frame, MAX_FRAME_SIZE);
-        publishFrame(frame);
-        target.setTransform(scale, 0, 0, scale, 0, 0);
-        drawComposition(target, composition, geometry, frame, layer);
+        drawPicture(target, frame);
+      };
+      const releaseFeed = () => {
+        feed?.dispose();
+        feed = null;
       };
 
       const chooseQuality = () => {
@@ -63,7 +76,15 @@ export const createClipRecipe = (
       };
 
       return {
+        renderFrame: async (time) => {
+          feed ??= await createFrameFeed(player, start, signal);
+          const pictureTime = await feed.read(start + time / 1000);
+          if (pictureTime === lastTime) return;
+          lastTime = pictureTime;
+          drawPicture(context, feed.canvas);
+        },
         prepareAttempt: async () => {
+          releaseFeed();
           lastTime = -1;
           await seekVideo(video, start, signal);
           chooseQuality();
@@ -83,6 +104,7 @@ export const createClipRecipe = (
           drawCurrentFrame(context);
         },
         dispose: () => {
+          releaseFeed();
           video.pause();
           releasePhotoLayer(layer);
           releaseCanvas(frame);

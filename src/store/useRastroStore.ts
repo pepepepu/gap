@@ -3,8 +3,8 @@ import type { Trim } from "../constants/clipe";
 import {
   DEFAULT_WORD,
   type Detection,
+  type TargetSetup,
   type TargetSize,
-  type TraceAnchor,
   type TraceMap,
   type TraceScene,
   type TraceSettings,
@@ -23,16 +23,18 @@ export interface TraceClip extends Trim {
 
 interface Analysis {
   detection: Detection;
-  anchors: TraceAnchor[];
-  targetSize: TargetSize;
+  targets: TargetSetup[];
   map: TraceMap;
   mediaColor: string | null;
 }
 
-interface RastroState extends TraceScene {
+export interface RastroState extends TraceScene {
   detection: Detection;
-  anchors: TraceAnchor[];
+  targets: TargetSetup[];
+  selectedTarget: number | null;
   targetSize: TargetSize;
+  viewTime: number;
+  requestedTime: { time: number } | null;
   clip: TraceClip | null;
   map: TraceMap | null;
   processing: Processing | null;
@@ -44,15 +46,22 @@ interface RastroState extends TraceScene {
   setIsScrubbing: (isScrubbing: boolean) => void;
   updateSettings: (settings: Partial<TraceSettings>) => void;
   setAnalysis: (analysis: Analysis, clip?: TraceClip) => void;
+  setClip: (clip: TraceClip) => void;
   setTargetSize: (targetSize: TargetSize) => void;
-  setAnchors: (anchors: TraceAnchor[], map: TraceMap) => void;
+  setTargets: (targets: TargetSetup[], map?: TraceMap | null) => void;
+  selectTarget: (id: number | null) => void;
+  setViewTime: (time: number) => void;
+  requestTime: (time: number) => void;
   reset: () => void;
 }
 
 export const useRastroStore = create<RastroState>((set, get) => ({
   detection: "movimento",
-  anchors: [],
+  targets: [],
+  selectedTarget: null,
   targetSize: "M",
+  viewTime: 0,
+  requestedTime: null,
   clip: null,
   map: null,
   mediaColor: null,
@@ -94,22 +103,44 @@ export const useRastroStore = create<RastroState>((set, get) => ({
   },
   setAnalysis: (analysis, clip) => {
     const { clip: previous } = get();
-    set({ ...analysis, ...(clip && { clip }) });
+    set({
+      ...analysis,
+      ...(clip && { clip }),
+      ...(analysis.targets.length === 0 && { selectedTarget: null }),
+    });
     if (clip && previous && previous.player !== clip.player) {
       previous.dispose();
     }
   },
+  setClip: (clip) => set({ clip }),
   setTargetSize: (targetSize) => {
     if (get().processing === null) set({ targetSize });
   },
-  setAnchors: (anchors, map) => {
-    if (get().processing === null) set({ anchors, map });
+  setTargets: (targets, map = get().map) => {
+    const { processing, selectedTarget } = get();
+    if (processing !== null) return;
+    const isKept = targets.some(({ id }) => id === selectedTarget);
+    set({ targets, map, selectedTarget: isKept ? selectedTarget : null });
+  },
+  selectTarget: (selectedTarget) => {
+    if (get().processing === null) set({ selectedTarget });
+  },
+  setViewTime: (viewTime) => {
+    if (get().viewTime !== viewTime) set({ viewTime });
+  },
+  requestTime: (time) => {
+    if (get().processing === null) {
+      set({ requestedTime: { time }, viewTime: time });
+    }
   },
   reset: () => {
     const { clip } = get();
     set({
       clip: null,
-      anchors: [],
+      targets: [],
+      selectedTarget: null,
+      viewTime: 0,
+      requestedTime: null,
       map: null,
       mediaColor: null,
       processing: null,
@@ -119,6 +150,9 @@ export const useRastroStore = create<RastroState>((set, get) => ({
     clip?.dispose();
   },
 }));
+
+export const selectHasChanges = ({ detection, targets }: RastroState) =>
+  detection === "alvo" && targets.some(({ isTracked }) => !isTracked);
 
 export const selectTraceScene = (state: RastroState): TraceScene => ({
   format: state.format,

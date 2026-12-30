@@ -112,11 +112,12 @@ export const placeTargets = (
   page: { width: number; height: number },
 ): PlacedTarget[] => {
   const order = getOrders(map, sensitivity);
+  const { hasFixedOrder } = map;
   return getTargetsAt(map, timeMs)
     .filter(({ id }) => order.has(id))
     .map((target) => ({
       id: target.id,
-      order: order.get(target.id) ?? 0,
+      order: hasFixedOrder ? target.id - 1 : (order.get(target.id) ?? 0),
       score: target.score,
       area: {
         x: cover.x + target.x * cover.width,
@@ -136,6 +137,6 @@ export const placeTargets = (
       );
     })
     .sort((a, b) => b.score - a.score || a.id - b.id)
-    .slice(0, maxTargets)
+    .slice(0, hasFixedOrder ? undefined : maxTargets)
     .sort((a, b) => a.id - b.id);
 };

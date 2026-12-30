@@ -5,7 +5,7 @@ import {
   selectComposition,
   useLacunaStore,
 } from "../store/useLacunaStore";
-import { canRecordCanvas, UNSUPPORTED_VIDEO_NOTICE } from "../utils/gravacao";
+import { canExportVideo, UNSUPPORTED_VIDEO_NOTICE } from "../utils/gravacao";
 import { copyFrame } from "../utils/imagem";
 import { downloadFile, isIOS } from "../utils/exportacao";
 
@@ -22,7 +22,7 @@ export const useExportacao = () => {
     const state = useLacunaStore.getState();
     const player = selectClip(state)?.player;
     if (player && selectCanExport(state)) {
-      if (!canRecordCanvas()) {
+      if (!canExportVideo()) {
         setNotice(UNSUPPORTED_VIDEO_NOTICE);
         return;
       }

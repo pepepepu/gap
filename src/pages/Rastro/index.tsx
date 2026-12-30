@@ -19,19 +19,21 @@ import {
 import { useTelaAcesa } from "../../hooks/useTelaAcesa";
 import { releasePageGrain } from "../../render/retrospectiva/graoDaPagina";
 import { useLacunaStore } from "../../store/useLacunaStore";
-import { useRastroStore } from "../../store/useRastroStore";
-import {
-  canRecordCanvas,
-  UNSUPPORTED_VIDEO_NOTICE,
-} from "../../utils/gravacao";
+import { selectHasChanges, useRastroStore } from "../../store/useRastroStore";
+import { canExportVideo, UNSUPPORTED_VIDEO_NOTICE } from "../../utils/gravacao";
 
 const startExport = () => {
   const { setNotice } = useLacunaStore.getState();
-  if (!canRecordCanvas()) {
+  if (!canExportVideo()) {
     setNotice(UNSUPPORTED_VIDEO_NOTICE);
     return;
   }
-  if (useRastroStore.getState().startProcessing("video")) setNotice(null);
+  const state = useRastroStore.getState();
+  if (selectHasChanges(state)) {
+    setNotice("Há alvos sem rastreio. Toque em Rastrear antes de exportar.");
+    return;
+  }
+  if (state.startProcessing("video")) setNotice(null);
 };
 
 const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -45,7 +47,7 @@ export const Rastro: React.FC = () => {
   const processing = useRastroStore((state) => state.processing);
   const progress = useRastroStore((state) => state.progress);
   const isTarget = useRastroStore((state) => state.detection === "alvo");
-  const analysisLabel = isTarget ? "Rastreando alvo" : "Rastreando objetos";
+  const analysisLabel = isTarget ? "Rastreando alvos" : "Rastreando objetos";
   const isBusy = processing !== null;
   useTelaAcesa(processing === "analise");
 

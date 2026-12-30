@@ -17,7 +17,7 @@ const createRecipe = () => {
   if (!map) return null;
   const scene = selectTraceScene(state);
   return clip
-    ? createTraceRecipe(clip.player.video, clip, map, scene)
+    ? createTraceRecipe(clip.player, clip, map, scene)
     : createExampleRecipe(map, scene);
 };
 

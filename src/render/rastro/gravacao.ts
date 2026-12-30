@@ -6,8 +6,9 @@ import {
   type TraceMap,
   type TraceScene,
 } from "../../constants/rastro";
-import { seekVideo } from "../../utils/clipe";
+import { seekVideo, type ClipPlayer } from "../../utils/clipe";
 import { keepCanvasActive, type VideoRecipe } from "../../utils/gravacao";
+import { createFrameFeed, type FrameFeed } from "../../utils/quadros";
 import { loadFonts } from "../fontes";
 import { createExampleSource, EXAMPLE_DURATION } from "./exemplo";
 import { drawTrace } from "./index";
@@ -36,7 +37,7 @@ export const createExampleRecipe = (
 });
 
 export const createTraceRecipe = (
-  video: HTMLVideoElement,
+  player: ClipPlayer,
   { start, length }: Trim,
   map: TraceMap,
   scene: TraceScene,
@@ -46,15 +47,34 @@ export const createTraceRecipe = (
   getFileName: () => TRACE_FILE_NAME,
   open: async (context, signal) => {
     await loadFonts(scene.font, getSceneText(scene));
+    const { video } = player;
     const source = {
       image: video,
       width: video.videoWidth,
       height: video.videoHeight,
     };
     let lastTime = -1;
+    let feed: FrameFeed | null = null;
+    const releaseFeed = () => {
+      feed?.dispose();
+      feed = null;
+    };
 
     return {
+      renderFrame: async (time) => {
+        feed ??= await createFrameFeed(player, start, signal);
+        const { canvas } = feed;
+        const pictureTime = await feed.read(start + time / 1000);
+        drawTrace(
+          context,
+          { image: canvas, width: canvas.width, height: canvas.height },
+          map,
+          scene,
+          Math.max(0, pictureTime - start) * 1000,
+        );
+      },
       prepareAttempt: async () => {
+        releaseFeed();
         lastTime = -1;
         await seekVideo(video, start, signal);
       },
@@ -78,7 +98,10 @@ export const createTraceRecipe = (
           Math.max(0, time - start) * 1000,
         );
       },
-      dispose: () => video.pause(),
+      dispose: () => {
+        releaseFeed();
+        video.pause();
+      },
     };
   },
 });

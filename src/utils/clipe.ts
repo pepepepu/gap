@@ -4,7 +4,12 @@ import { createHiddenVideo } from "./video";
 
 const WAIT_LIMIT = 20000;
 const MAX_FRAME_SIZE = 1280;
-const SEEK_TOLERANCE = 0.001;
+const SEEK_TOLERANCE = 0.0005;
+const PRESENTATION_LIMIT = 80;
+const SHORT_LIMIT = 24;
+const MAX_MISSED_FRAMES = 3;
+
+const missedFrames = new WeakMap<HTMLVideoElement, number>();
 
 export interface ClipPlayer {
   video: HTMLVideoElement;
@@ -59,11 +64,42 @@ export const moveVideo = (video: HTMLVideoElement, time: number) => {
   video.currentTime = time;
 };
 
+const watchNextFrame = (video: HTMLVideoElement) => {
+  if (typeof video.requestVideoFrameCallback !== "function") return null;
+  let shownTime: number | null = null;
+  let resume: (() => void) | null = null;
+  const requestId = video.requestVideoFrameCallback((_, { mediaTime }) => {
+    shownTime = mediaTime;
+    missedFrames.delete(video);
+    resume?.();
+  });
+  return () =>
+    new Promise<number | null>((resolve) => {
+      if (shownTime !== null) {
+        resolve(shownTime);
+        return;
+      }
+      const missed = missedFrames.get(video) ?? 0;
+      const limit = window.setTimeout(
+        () => {
+          video.cancelVideoFrameCallback(requestId);
+          missedFrames.set(video, missed + 1);
+          resolve(null);
+        },
+        missed < MAX_MISSED_FRAMES ? PRESENTATION_LIMIT : SHORT_LIMIT,
+      );
+      resume = () => {
+        window.clearTimeout(limit);
+        resolve(shownTime);
+      };
+    });
+};
+
 export const seekVideo = async (
   video: HTMLVideoElement,
   time: number,
   signal: AbortSignal,
-) => {
+): Promise<number | null> => {
   if (!hasFrame(video)) {
     video.play().catch(() => undefined);
     await waitFor(
@@ -74,15 +110,16 @@ export const seekVideo = async (
     );
   }
   video.pause();
-  if (Math.abs(video.currentTime - time) > SEEK_TOLERANCE) {
-    moveVideo(video, time);
-  }
+  const isMoving = Math.abs(video.currentTime - time) > SEEK_TOLERANCE;
+  const presented = isMoving ? watchNextFrame(video) : null;
+  if (isMoving) moveVideo(video, time);
   await waitFor(
     video,
     ["seeked", "canplay"],
     () => !video.seeking && hasFrame(video),
     signal,
   );
+  return presented ? presented() : null;
 };
 
 export const copyVideoFrame = (

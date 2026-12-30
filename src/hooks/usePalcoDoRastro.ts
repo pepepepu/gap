@@ -9,11 +9,13 @@ import { useShallow } from "zustand/react/shallow";
 import {
   getTraceCaption,
   TRACE_SIZES,
+  type TargetSetup,
   type TraceMap,
   type TraceScene,
 } from "../constants/rastro";
 import { drawTrace } from "../render/rastro";
 import { toSourcePoint } from "../render/rastro/alvos";
+import { drawAnchors } from "../render/rastro/ancoras";
 import {
   createExampleSource,
   EXAMPLE_DURATION,
@@ -25,6 +27,7 @@ import {
   useRastroStore,
   type TraceClip,
 } from "../store/useRastroStore";
+import { moveVideo } from "../utils/clipe";
 import { playRange } from "../utils/reproducao";
 import { markTarget } from "./analiseDoRastro";
 import { useFontes } from "./useFontes";
@@ -32,10 +35,15 @@ import { useFontes } from "./useFontes";
 const FRAME_INTERVAL = 1000 / 30 - 4;
 
 interface Stage {
+  targets: TargetSetup[];
+  selectedTarget: number | null;
   scene: TraceScene;
   map: TraceMap;
   clip: TraceClip | null;
 }
+
+const NO_TARGETS: TargetSetup[] = [];
+const VIEW_TIME_STEP = 0.1;
 
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -46,6 +54,10 @@ export const usePalcoDoRastro = () => {
   const map = useRastroStore((state) => state.map);
   const isBusy = useRastroStore((state) => state.processing !== null);
   const isScrubbing = useRastroStore((state) => state.isScrubbing);
+  const isTarget = useRastroStore((state) => state.detection === "alvo");
+  const targets = useRastroStore((state) => state.targets);
+  const selectedTarget = useRastroStore((state) => state.selectedTarget);
+  const setViewTime = useRastroStore((state) => state.setViewTime);
   const { readyFont, version } = useFontes(
     scene.font,
     `${scene.word}${getTraceCaption(scene)}`,
@@ -58,6 +70,25 @@ export const usePalcoDoRastro = () => {
   const elapsedRef = useRef(0);
   const shownTimeRef = useRef(0);
   const player = clip?.player ?? null;
+
+  const finishDrawing = useCallback(
+    (
+      context: CanvasRenderingContext2D,
+      source: { width: number; height: number },
+      stage: Stage,
+      time: number,
+      viewTime: number,
+    ) => {
+      if (stage.targets.length > 0) {
+        const { scene, targets, selectedTarget } = stage;
+        drawAnchors(context, source, scene, targets, selectedTarget, time);
+      }
+      const rounded =
+        Math.round(Math.max(0, viewTime) / VIEW_TIME_STEP) * VIEW_TIME_STEP;
+      setViewTime(Number(rounded.toFixed(1)));
+    },
+    [setViewTime],
+  );
 
   const draw = useCallback(() => {
     const context = canvasRef.current?.getContext("2d");
@@ -75,6 +106,7 @@ export const usePalcoDoRastro = () => {
       shownTimeRef.current = video.currentTime;
       const time = (video.currentTime - stage.clip.start) * 1000;
       drawTrace(context, source, stage.map, stage.scene, time);
+      finishDrawing(context, source, stage, video.currentTime, time / 1000);
       return;
     }
     exampleRef.current ??= createExampleSource();
@@ -82,7 +114,9 @@ export const usePalcoDoRastro = () => {
     show(elapsedRef.current);
     shownTimeRef.current = elapsedRef.current / 1000;
     drawTrace(context, source, stage.map, stage.scene, elapsedRef.current);
-  }, []);
+    const time = elapsedRef.current / 1000;
+    finishDrawing(context, source, stage, time, time);
+  }, [finishDrawing]);
 
   useEffect(() => {
     if (player) return;
@@ -95,10 +129,43 @@ export const usePalcoDoRastro = () => {
   useLayoutEffect(() => {
     stageRef.current =
       map && readyFont && !isBusy
-        ? { scene: { ...scene, font: readyFont }, map, clip }
+        ? {
+            scene: { ...scene, font: readyFont },
+            map,
+            clip,
+            selectedTarget,
+            targets: isTarget ? targets : NO_TARGETS,
+          }
         : null;
     draw();
-  }, [scene, map, clip, isBusy, readyFont, version, draw]);
+  }, [
+    scene,
+    map,
+    clip,
+    isBusy,
+    readyFont,
+    version,
+    isTarget,
+    targets,
+    selectedTarget,
+    draw,
+  ]);
+
+  useEffect(
+    () =>
+      useRastroStore.subscribe(({ requestedTime, clip: current }, previous) => {
+        if (!requestedTime || requestedTime === previous.requestedTime) return;
+        const { time } = requestedTime;
+        setIsPlaying(false);
+        if (current) {
+          moveVideo(current.player.video, current.start + time);
+          return;
+        }
+        elapsedRef.current = Math.min(EXAMPLE_DURATION - 1, time * 1000);
+        draw();
+      }),
+    [draw],
+  );
 
   useEffect(() => {
     if (!player || isBusy) return;
@@ -141,7 +208,7 @@ export const usePalcoDoRastro = () => {
       : EXAMPLE_SIZE;
     const position = toSourcePoint(point, source, TRACE_SIZES[scene.format]);
     setIsPlaying(false);
-    void markTarget({ ...position, time: shownTimeRef.current });
+    markTarget({ ...position, time: shownTimeRef.current });
   };
 
   return {

@@ -19,6 +19,7 @@ export interface Signature {
   likelihood: Float32Array;
   brightness: number;
   template: Float32Array;
+  edges: Float32Array;
   recentTemplate: Float32Array;
   colorContrast: number;
   colorWeight: number;
@@ -48,25 +49,24 @@ const TEMPLATE_SCALE = 1.25;
 const MIN_DEVIATION = 2.5;
 const COLOR_WEIGHT_RANGE = { min: 0.2, max: 0.75 };
 const TEMPLATE_RATE = 0.06;
+const EDGE_WEIGHT = 0.3;
+const GAIN_RANGE = { min: 0.6, max: 1.6 };
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
-export const createFrameView = (
-  pixels: Uint8Array,
-  width: number,
-  height: number,
-): FrameView => {
-  let total = 0;
+export const getBrightness = (pixels: Uint8Array) => {
+  const counts = new Uint32Array(256);
   for (let offset = 0; offset < pixels.length; offset += CHANNELS) {
-    total += getPixelLuma(pixels, offset);
+    counts[getPixelLuma(pixels, offset)] += 1;
   }
-  return {
-    pixels,
-    width,
-    height,
-    brightness: Math.max(1, (total * CHANNELS) / pixels.length),
-  };
+  let remaining = pixels.length / CHANNELS / 2;
+  let level = 0;
+  while (level < 255 && remaining > counts[level]) {
+    remaining -= counts[level];
+    level += 1;
+  }
+  return Math.max(16, level);
 };
 
 const getColorBin = (pixels: Uint8Array, offset: number, gain: number) => {
@@ -322,6 +322,50 @@ const readTemplate = (
 };
 
 const scratch = new Float32Array(TEMPLATE_SIDE ** 2);
+const edgeScratch = new Float32Array(TEMPLATE_SIDE ** 2);
+
+const readEdges = (template: Float32Array, edges: Float32Array) => {
+  let total = 0;
+  const last = TEMPLATE_SIDE - 1;
+  edges.fill(0);
+  for (let row = 1; row < last; row += 1) {
+    for (let column = 1; column < last; column += 1) {
+      const index = row * TEMPLATE_SIDE + column;
+      const above = index - TEMPLATE_SIDE;
+      const below = index + TEMPLATE_SIDE;
+      const across =
+        template[above + 1] +
+        template[index + 1] * 2 +
+        template[below + 1] -
+        template[above - 1] -
+        template[index - 1] * 2 -
+        template[below - 1];
+      const down =
+        template[below - 1] +
+        template[below] * 2 +
+        template[below + 1] -
+        template[above - 1] -
+        template[above] * 2 -
+        template[above + 1];
+      const strength = Math.sqrt(across * across + down * down);
+      edges[index] = strength;
+      total += strength;
+    }
+  }
+  const average = total / (last - 1) ** 2;
+  let energy = 0;
+  for (let row = 1; row < last; row += 1) {
+    for (let column = 1; column < last; column += 1) {
+      const index = row * TEMPLATE_SIDE + column;
+      edges[index] -= average;
+      energy += edges[index] ** 2;
+    }
+  }
+  if (energy === 0) return edges;
+  const scale = 1 / Math.sqrt(energy);
+  for (let index = 0; index < edges.length; index += 1) edges[index] *= scale;
+  return edges;
+};
 
 const correlate = (first: Float32Array, second: Float32Array) => {
   let total = 0;
@@ -332,15 +376,18 @@ const correlate = (first: Float32Array, second: Float32Array) => {
 };
 
 export const compareTemplate = (
-  { template, recentTemplate }: Signature,
+  { template, edges, recentTemplate }: Signature,
   frame: FrameView,
   box: TargetBox,
+  isStrict: boolean,
 ) => {
   const current = readTemplate(frame, box, scratch);
-  return Math.max(
-    correlate(template, current),
-    correlate(recentTemplate, current),
-  );
+  const original = correlate(template, current);
+  const luminance = isStrict
+    ? original
+    : Math.max(original, correlate(recentTemplate, current));
+  const outline = correlate(edges, readEdges(current, edgeScratch));
+  return luminance * (1 - EDGE_WEIGHT) + outline * EDGE_WEIGHT;
 };
 
 export const learnTemplate = (
@@ -382,7 +429,11 @@ export const createColorMap = (
   const columns = right - left;
   const rows = bottom - top;
   const stride = columns + 1;
-  const gain = brightness / frame.brightness;
+  const gain = clamp(
+    brightness / frame.brightness,
+    GAIN_RANGE.min,
+    GAIN_RANGE.max,
+  );
   const values = new Float32Array(Math.max(0, columns * rows));
   const integral = new Float64Array(stride * (rows + 1));
   for (let row = 0; row < rows; row += 1) {
@@ -518,6 +569,7 @@ export const createSignature = (
     likelihood,
     brightness,
     template,
+    edges: readEdges(template, new Float32Array(TEMPLATE_SIDE ** 2)),
     recentTemplate: template.slice(),
     colorContrast,
     colorWeight: clamp(

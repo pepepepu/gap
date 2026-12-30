@@ -1,5 +1,10 @@
-const FRAME_RATE = 30;
-const BIT_RATE = 12000000;
+import {
+  BIT_RATE,
+  canEncodeVideo,
+  encodeCanvas,
+  FRAME_RATE,
+} from "./codificacao";
+
 const H264_TYPES = [
   "video/mp4;codecs=avc1.640028",
   "video/mp4;codecs=avc1.4D0028",
@@ -21,6 +26,7 @@ export const UNSUPPORTED_VIDEO_NOTICE =
 
 export interface FrameSource {
   drawFrame: (timeMs: number) => void;
+  renderFrame?: (timeMs: number) => Promise<void>;
   prepareAttempt?: () => Promise<void>;
   start?: () => Promise<void>;
   getElapsed?: () => number;
@@ -47,9 +53,11 @@ interface RecordingOptions extends FrameSource {
 export const keepCanvasActive = (context: CanvasRenderingContext2D) =>
   context.drawImage(context.canvas, 0, 0, 1, 1, 0, 0, 1, 1);
 
-export const canRecordCanvas = () =>
+const canRecordStream = () =>
   typeof MediaRecorder !== "undefined" &&
   typeof HTMLCanvasElement.prototype.captureStream === "function";
+
+export const canExportVideo = () => canEncodeVideo() || canRecordStream();
 
 const findSupportedType = (types: string[]) =>
   types.find((type) => MediaRecorder.isTypeSupported(type));
@@ -169,9 +177,7 @@ const recordWithType = (
     }
   });
 
-export const recordCanvas = async (
-  options: RecordingOptions,
-): Promise<Blob> => {
+const recordCanvas = async (options: RecordingOptions): Promise<Blob> => {
   let failure: unknown;
   for (const type of getVideoTypes()) {
     try {
@@ -183,4 +189,19 @@ export const recordCanvas = async (
     }
   }
   throw failure;
+};
+
+export const createVideo = async (options: RecordingOptions): Promise<Blob> => {
+  if (canEncodeVideo()) {
+    try {
+      return await encodeCanvas({
+        ...options,
+        renderFrame: options.renderFrame ?? options.drawFrame,
+      });
+    } catch (error) {
+      options.signal.throwIfAborted();
+      if (!canRecordStream()) throw error;
+    }
+  }
+  return recordCanvas(options);
 };

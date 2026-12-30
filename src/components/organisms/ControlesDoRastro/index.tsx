@@ -19,6 +19,7 @@ import {
 import { CAPTION_OPTIONS } from "../../../constants/opcoesRetrospectiva";
 import {
   DEFAULT_WORD,
+  MAX_TARGETS,
   MAX_WORD,
   SENSITIVITY_RANGE,
   TARGET_RANGE,
@@ -30,12 +31,21 @@ import {
 import {
   changeDetection,
   changeTargetSize,
-  clearTarget,
+  clearTargets,
+  removeTarget,
+  trackMarkedTargets,
 } from "../../../hooks/analiseDoRastro";
 import { useMobile } from "../../../hooks/useMobile";
 import { hasVisibleTargets } from "../../../render/rastro/alvos";
-import { useRastroStore } from "../../../store/useRastroStore";
+import { getTargetLabel } from "../../../render/rastro/ancoras";
+import { EXAMPLE_DURATION } from "../../../render/rastro/exemplo";
+import {
+  selectHasChanges,
+  useRastroStore,
+  type RastroState,
+} from "../../../store/useRastroStore";
 import { onMobile } from "../../../styles/mobile";
+import { formatSeconds } from "../../../utils/tempo";
 import { Button, Icone, Text } from "../../atoms";
 import {
   FaixaDeCores,
@@ -80,37 +90,146 @@ const AvisoSemObjeto: React.FC = () => {
   );
 };
 
+const NEW_TARGET = "novo";
+const MIN_LOSS = 4;
+
+const TargetActions = styled.div`
+  display: flex;
+  gap: 8px;
+
+  & > button {
+    flex: 1 1 auto;
+    padding: 0 8px;
+  }
+
+  ${onMobile} {
+    & > button {
+      font-size: 0.75rem;
+    }
+  }
+`;
+
+const findLoss = ({ map, targets }: RastroState) => {
+  if (!map || targets.some(({ isTracked }) => !isTracked)) return null;
+  for (const { id } of targets) {
+    let missing = 0;
+    for (const { time, targets: seen } of map.samples) {
+      missing = seen.some((target) => target.id === id) ? 0 : missing + 1;
+      if (missing === MIN_LOSS) {
+        const start = time - (MIN_LOSS - 1) * map.step;
+        return `${getTargetLabel(id)} some aos ${formatSeconds(start)}. Se ainda está em cena, selecione, vá até lá e toque nele.`;
+      }
+    }
+  }
+  return null;
+};
+
+const getTargetHint = (state: RastroState) => {
+  const { targets, selectedTarget } = state;
+  if (targets.length === 0) return "Toque em até 5 objetos no vídeo.";
+  if (selectedTarget !== null) {
+    return `Toque no vídeo para reposicionar o ${getTargetLabel(selectedTarget)} neste instante.`;
+  }
+  if (selectHasChanges(state)) {
+    return targets.length < MAX_TARGETS
+      ? "Marque outro objeto ou toque em Rastrear."
+      : "Toque em Rastrear.";
+  }
+  return findLoss(state) ?? "Se um alvo escapar, selecione e toque de novo.";
+};
+
 const ControleDoAlvo: React.FC = () => {
-  const targetSize = useRastroStore((state) => state.targetSize);
-  const anchorCount = useRastroStore((state) => state.anchors.length);
-  const isLost = useRastroStore(
-    ({ map }) =>
-      map !== null && map.samples.every(({ targets }) => targets.length === 0),
+  const targets = useRastroStore((state) => state.targets);
+  const selectedTarget = useRastroStore((state) => state.selectedTarget);
+  const selectTarget = useRastroStore((state) => state.selectTarget);
+  const nextSize = useRastroStore((state) => state.targetSize);
+  const viewTime = useRastroStore((state) => state.viewTime);
+  const requestTime = useRastroStore((state) => state.requestTime);
+  const length = useRastroStore(
+    (state) => state.clip?.length ?? EXAMPLE_DURATION / 1000,
   );
-  const hasTarget = anchorCount > 0;
+  const hasChanges = useRastroStore(selectHasChanges);
+  const hint = useRastroStore(getTargetHint);
+  const hasTargets = targets.length > 0;
+  const selected = targets.find(({ id }) => id === selectedTarget);
+  const isFull = targets.length === MAX_TARGETS;
+  const options = targets.map(({ id }) => ({
+    label: getTargetLabel(id),
+    name: `Alvo ${getTargetLabel(id)}`,
+    value: String(id),
+  }));
 
   return (
     <>
       <Text
         role="status"
         size="0.75rem"
-        weight={hasTarget && !isLost ? "400" : "700"}
+        weight={hasTargets ? "400" : "700"}
         style={{ lineHeight: 1.4 }}
       >
-        {!hasTarget && "Toque no objeto no vídeo para rastrear."}
-        {hasTarget &&
-          (isLost
-            ? "Alvo perdido. Mude a janela ou toque de novo no objeto."
-            : "Se o rastro escapar, pause e toque de novo no objeto.")}
+        {hasTargets && `${targets.length}/${MAX_TARGETS} · `}
+        {hint}
       </Text>
+      {hasTargets && (
+        <SelectionGroup
+          label="Alvos"
+          hideTitleOnMobile
+          value={selected ? String(selected.id) : NEW_TARGET}
+          onChange={(value) =>
+            selectTarget(
+              value === NEW_TARGET || value === String(selectedTarget)
+                ? null
+                : Number(value),
+            )
+          }
+          options={
+            isFull
+              ? options
+              : [
+                  ...options,
+                  { label: "+", name: "Novo alvo", value: NEW_TARGET },
+                ]
+          }
+          isStacked
+          optionMinWidth={44}
+        />
+      )}
+      <TargetActions>
+        <Button
+          variant={hasChanges ? "primary" : "secondary"}
+          disabled={!hasTargets}
+          onClick={() => void trackMarkedTargets()}
+        >
+          Rastrear
+        </Button>
+        {selected && (
+          <Button onClick={() => removeTarget(selected.id)}>
+            Remover {getTargetLabel(selected.id)}
+          </Button>
+        )}
+        {hasTargets && <Button onClick={clearTargets}>Limpar todos</Button>}
+      </TargetActions>
       <SelectionGroup
-        label="Janela do alvo"
-        value={targetSize}
+        label={
+          selected
+            ? `Tamanho do ${getTargetLabel(selected.id)}`
+            : "Tamanho do alvo"
+        }
+        value={selected?.size ?? nextSize}
         onChange={changeTargetSize}
         options={TARGET_SIZE_OPTIONS}
         isStacked
-        action={hasTarget && <Button onClick={clearTarget}>Trocar alvo</Button>}
         optionMinWidth={44}
+      />
+      <Slider
+        label="Instante"
+        value={Math.min(viewTime, length)}
+        displayValue={formatSeconds(viewTime * 1000)}
+        min={0}
+        max={length}
+        step={0.1}
+        onChange={requestTime}
+        isStacked
       />
     </>
   );
@@ -236,17 +355,15 @@ export const ControleRastro: React.FC = () => {
         options={MARK_SIZE_OPTIONS}
         isStacked
       />
+      <SelectionGroup
+        label="Conexões"
+        value={hasLinks ? "ligadas" : "desligadas"}
+        onChange={(value) => updateSettings({ hasLinks: value === "ligadas" })}
+        options={LINK_OPTIONS}
+        isStacked
+      />
       {!isTarget && (
         <>
-          <SelectionGroup
-            label="Conexões"
-            value={hasLinks ? "ligadas" : "desligadas"}
-            onChange={(value) =>
-              updateSettings({ hasLinks: value === "ligadas" })
-            }
-            options={LINK_OPTIONS}
-            isStacked
-          />
           <Slider
             label="Sensibilidade"
             value={sensitivity}

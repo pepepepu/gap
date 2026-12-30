@@ -32,8 +32,16 @@ export interface TraceSample {
   targets: TraceTarget[];
 }
 
+export interface TargetSetup {
+  id: number;
+  size: TargetSize;
+  anchors: TraceAnchor[];
+  isTracked: boolean;
+}
+
 export interface TraceMap {
   step: number;
+  hasFixedOrder?: boolean;
   samples: TraceSample[];
 }
 
@@ -75,7 +83,7 @@ export const TRACE_SIZES: Record<
 };
 
 export const ANALYSIS_SIZE = 176;
-export const TARGET_ANALYSIS_SIZE = 224;
+export const MAX_TARGETS = 5;
 export const MAX_ANCHORS = 24;
 export const TARGET_WINDOWS: Record<TargetSize, number> = {
   P: 0.05,

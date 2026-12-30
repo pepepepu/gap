@@ -20,10 +20,7 @@ import { useTemporada } from "../../hooks/useTemporada";
 import { releasePageGrain } from "../../render/retrospectiva/graoDaPagina";
 import { useLacunaStore } from "../../store/useLacunaStore";
 import { useRetrospectivaStore } from "../../store/useRetrospectivaStore";
-import {
-  canRecordCanvas,
-  UNSUPPORTED_VIDEO_NOTICE,
-} from "../../utils/gravacao";
+import { canExportVideo, UNSUPPORTED_VIDEO_NOTICE } from "../../utils/gravacao";
 
 export const Retrospectiva: React.FC = () => {
   const season = useTemporada();
@@ -54,7 +51,7 @@ export const Retrospectiva: React.FC = () => {
 
   const handleExport = () => {
     const { setNotice } = useLacunaStore.getState();
-    if (canRecordCanvas()) {
+    if (canExportVideo()) {
       if (useRetrospectivaStore.getState().startProcessing("video")) {
         setNotice(null);
       }

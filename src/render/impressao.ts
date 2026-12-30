@@ -27,6 +27,7 @@ export interface PhotoLayer {
   mask: ImageData | null;
   key: unknown[];
   isReduced: boolean;
+  isAnimated: boolean;
 }
 
 interface DotMask {
@@ -54,6 +55,7 @@ export const createPhotoLayer = (): PhotoLayer => ({
   mask: null,
   key: [],
   isReduced: false,
+  isAnimated: false,
 });
 
 export const releasePhotoLayer = (layer: PhotoLayer) => {
@@ -266,7 +268,7 @@ const createDotMask = (
       ? layer.mask
       : context.createImageData(canvas.width, canvas.height);
   if (canReuse) image.data.fill(0);
-  layer.mask = layer.isReduced ? image : null;
+  layer.mask = layer.isReduced || layer.isAnimated ? image : null;
   const mask: DotMask = {
     alpha: image.data,
     pixels: new Uint32Array(image.data.buffer),

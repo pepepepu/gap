@@ -1,15 +1,16 @@
 import {
-  TARGET_ANALYSIS_SIZE,
+  ANALYSIS_STEP,
   type AutomaticDetection,
-  type TraceAnchor,
+  type TargetSetup,
   type TraceMap,
   type TraceSource,
 } from "../../constants/rastro";
 import { releaseCanvas } from "../../utils/imagem";
-import { trackTarget } from "./alvo";
+import { trackTargets } from "./alvo";
 import { analyzeFrames, getAnalysisSize, getAnalysisTimes } from "./analise";
 import type { PixelFrames } from "./evidencia";
 import { copyPixels } from "./pixels";
+import { createPatchReader, getTargetRequests } from "./recortes";
 
 export const EXAMPLE_DURATION = 8000;
 export const EXAMPLE_COLOR = "#FF2A2A";
@@ -111,12 +112,8 @@ export const drawExample = (
   });
 };
 
-const readExample = (times: number[], longSide?: number): PixelFrames => {
-  const size = getAnalysisSize(
-    EXAMPLE_SIZE.width,
-    EXAMPLE_SIZE.height,
-    longSide,
-  );
+const readExample = (times: number[]): PixelFrames => {
+  const size = getAnalysisSize(EXAMPLE_SIZE.width, EXAMPLE_SIZE.height);
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
   canvas.height = size.height;
@@ -133,24 +130,6 @@ const readExample = (times: number[], longSide?: number): PixelFrames => {
 export const createExampleMap = (detection: AutomaticDetection): TraceMap =>
   analyzeFrames(readExample(getAnalysisTimes(EXAMPLE_DURATION)), detection);
 
-export const createExampleTargetMap = (
-  anchors: TraceAnchor[],
-  windowShare: number,
-): TraceMap => {
-  const times = anchors.map(({ time }) => time * 1000);
-  const seeds = readExample(times, TARGET_ANALYSIS_SIZE).frames;
-  return trackTarget({
-    ...readExample(getAnalysisTimes(EXAMPLE_DURATION), TARGET_ANALYSIS_SIZE),
-    seeds: anchors.map(({ x, y }, index) => ({
-      x,
-      y,
-      time: times[index],
-      pixels: seeds[index],
-    })),
-    windowShare,
-  });
-};
-
 export const createExampleSource = () => {
   const image = document.createElement("canvas");
   Object.assign(image, EXAMPLE_SIZE);
@@ -163,6 +142,42 @@ export const createExampleSource = () => {
     },
     dispose: () => releaseCanvas(image),
   };
+};
+
+export const trackExampleTargets = async (
+  targets: TargetSetup[],
+  signal: AbortSignal,
+  onProgress: (progress: number) => void,
+): Promise<TraceMap> => {
+  const { source, show, dispose } = createExampleSource();
+  const reader = createPatchReader(EXAMPLE_SIZE);
+  try {
+    return await trackTargets(
+      {
+        ...EXAMPLE_SIZE,
+        step: ANALYSIS_STEP,
+        count: getAnalysisTimes(EXAMPLE_DURATION).length,
+        open: async (time) => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          signal.throwIfAborted();
+          show(time);
+          return {
+            time,
+            read: (regions) =>
+              reader.read(regions, (context, { x, y, width, height }) =>
+                context.drawImage(source.image, x, y, width, height),
+              ),
+          };
+        },
+      },
+      getTargetRequests(targets, 0),
+      undefined,
+      onProgress,
+    );
+  } finally {
+    reader.dispose();
+    dispose();
+  }
 };
 
 export type ExampleSource = ReturnType<typeof createExampleSource>;

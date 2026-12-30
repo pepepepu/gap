@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { canShareFile, downloadFile, shareFile } from "../utils/exportacao";
-import { recordCanvas, type VideoRecipe } from "../utils/gravacao";
+import { createVideo, type VideoRecipe } from "../utils/gravacao";
 import { releaseCanvas } from "../utils/imagem";
 import { useTelaAcesa } from "./useTelaAcesa";
 
@@ -11,6 +11,8 @@ interface RecordedVideo {
   file: File;
   url: string;
 }
+
+const toEven = (value: number) => Math.floor(value / 2) * 2;
 
 const createFile = (video: Blob, name: string) =>
   new File([video], `${name}.${video.type === "video/mp4" ? "mp4" : "webm"}`, {
@@ -59,8 +61,8 @@ export const useExportacaoDeVideo = (
     };
 
     const record = async () => {
-      canvas.width = recipe.width;
-      canvas.height = recipe.height;
+      canvas.width = toEven(recipe.width);
+      canvas.height = toEven(recipe.height);
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Canvas indisponível");
 
@@ -71,7 +73,7 @@ export const useExportacaoDeVideo = (
       dispose = release;
       signal.throwIfAborted();
 
-      const recording = await recordCanvas({
+      const recording = await createVideo({
         ...source,
         canvas,
         duration,
