@@ -30,6 +30,7 @@ import { useFontes } from "./useFontes";
 import { useGestosDoCanvas } from "./useGestosDoCanvas";
 
 const TRANSITION_DURATION = 0.6;
+const SCRUB_LOOK = { print: "nenhum", grain: 0 } as const;
 
 interface Scene {
   composition: Composition;
@@ -109,7 +110,8 @@ export const useCanvasDaArte = (isPlaying: boolean) => {
   const isLive = useLacunaStore(
     (state) => state.liveMode === "live" || selectIsRecording(state),
   );
-  const isMoving = isLive || isPlaying;
+  const isScrubbing = useLacunaStore((state) => state.isScrubbing);
+  const isMoving = isLive || isPlaying || isScrubbing;
   const { text, font, format, orientation, order } = composition;
   const { readyFont, version } = useFontes(font, text);
   const example = useMemo(
@@ -145,7 +147,11 @@ export const useCanvasDaArte = (isPlaying: boolean) => {
   useLayoutEffect(() => {
     if (!source && layerRef.current) releasePhotoLayer(layerRef.current);
     sceneRef.current = {
-      composition: { ...composition, font: readyFont ?? font },
+      composition: {
+        ...composition,
+        font: readyFont ?? font,
+        ...(isScrubbing && SCRUB_LOOK),
+      },
       source,
       activeCutout,
       isReady: readyFont !== null && !isWaitingMedia,
@@ -160,6 +166,7 @@ export const useCanvasDaArte = (isPlaying: boolean) => {
     readyFont,
     version,
     isMoving,
+    isScrubbing,
     isWaitingMedia,
     draw,
   ]);

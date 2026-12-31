@@ -95,6 +95,7 @@ export const Rastro: React.FC = () => {
         exportLabel="Exportar vídeo"
         isBusy={isBusy}
         isExporting={isBusy}
+        isDialogOpen={processing === "video"}
         onExport={startExport}
         inputs={
           <input

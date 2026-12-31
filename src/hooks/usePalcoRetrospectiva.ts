@@ -12,6 +12,7 @@ import {
   type RetrospectiveScene,
 } from "../constants/retrospectiva";
 import type { Area } from "../render/geometria";
+import { subscribeToFrames } from "../render/quadro";
 import { drawFocusedPhoto, drawRetrospective } from "../render/retrospectiva";
 import { getVideoFrame } from "../render/retrospectiva/amostragem";
 import { getFinalTime, getFrameKey } from "../render/retrospectiva/tempo";
@@ -118,7 +119,11 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
     previousRef.current = { hasPhotos, coverId, layoutKey };
 
     if (!readyFont) return;
-    sceneRef.current = { ...scene, font: readyFont };
+    sceneRef.current = {
+      ...scene,
+      font: readyFont,
+      ...(scrub && { grain: 0 }),
+    };
     focusRef.current =
       focus && scrub ? { ...focus, source: scrub.frame, frames: null } : focus;
     draw(true);
@@ -138,6 +143,12 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
     version,
     draw,
   ]);
+
+  useEffect(
+    () =>
+      scrub ? subscribeToFrames(scrub.frame, () => draw(true)) : undefined,
+    [scrub, draw],
+  );
 
   useEffect(() => {
     if (!isPlaying || isSuspended || isScrubbing) return;

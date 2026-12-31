@@ -47,6 +47,7 @@ const RetakeButton = styled(Button)`
 export const MobileView: React.FC = () => {
   const isLive = useLacunaStore((state) => state.screen === "live");
   const isBusy = useLacunaStore(selectIsBusy);
+  const isDialogOpen = useLacunaStore((state) => state.processing === "video");
   const startLive = useLacunaStore((state) => state.startLive);
   const { isExporting, canExport, handleExport } = useExportacao();
 
@@ -84,6 +85,7 @@ export const MobileView: React.FC = () => {
             onClick={handleExport}
             disabled={isExporting || !canExport}
             aria-busy={isExporting}
+            style={{ visibility: isDialogOpen ? "hidden" : "visible" }}
           >
             {isExporting ? <Carregando /> : <Icone name="exportar" />}
           </Button>

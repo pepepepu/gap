@@ -55,7 +55,7 @@ const drawGray = (context: CanvasRenderingContext2D, page: Page) => {
   fillPage(context, page, "rgb(128, 128, 128)");
   context.globalCompositeOperation = "overlay";
   context.globalAlpha = GRAY_CONTRAST;
-  context.drawImage(context.canvas, 0, 0);
+  context.drawImage(context.canvas, 0, 0, page.width, page.height);
   context.globalAlpha = 1;
   context.globalCompositeOperation = "source-over";
 };
@@ -147,6 +147,33 @@ const drawMarkEdge = (
   context.restore();
 };
 
+export const getPageScale = (
+  { canvas }: CanvasRenderingContext2D,
+  page: Page,
+) => (canvas.width || page.width) / page.width;
+
+const preparePage = (context: CanvasRenderingContext2D, page: Page) => {
+  const scale = getPageScale(context, page);
+  context.setTransform(scale, 0, 0, scale, 0, 0);
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "source-over";
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = scale < 1 ? "medium" : "high";
+  return scale;
+};
+
+export const drawPlainFrame = (
+  context: CanvasRenderingContext2D,
+  source: TraceSource,
+  format: TraceScene["format"],
+) => {
+  const page = TRACE_SIZES[format];
+  context.save();
+  preparePage(context, page);
+  drawSource(context, source, getCoverArea(source, page));
+  context.restore();
+};
+
 export const drawTrace = (
   context: CanvasRenderingContext2D,
   source: TraceSource,
@@ -176,11 +203,7 @@ export const drawTrace = (
   );
 
   context.save();
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.globalAlpha = 1;
-  context.globalCompositeOperation = "source-over";
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
+  const scale = preparePage(context, page);
   drawSurface(context, source, scene, page, cover, targets);
   if (scene.hasLinks) {
     const links = getLinks(targets, page, map.hasFixedOrder);
@@ -196,6 +219,7 @@ export const drawTrace = (
     context,
     scene.grain,
     Math.max(0, Math.floor(timeMs / GRAIN_INTERVAL)),
+    scale,
   );
   context.restore();
 };

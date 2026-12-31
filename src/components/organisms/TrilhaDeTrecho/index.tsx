@@ -4,9 +4,10 @@ import {
   useTrilhaDeTrecho,
   type TrimTrackOptions,
 } from "../../../hooks/useTrilhaDeTrecho";
+import type { Trim } from "../../../constants/clipe";
 import { THUMBNAIL_COUNT } from "../../../utils/miniaturas";
 import { formatClock, formatSeconds } from "../../../utils/tempo";
-import type { TrimTarget } from "../../../utils/trilha";
+import { getTargetTime, type TrimTarget } from "../../../utils/trilha";
 
 const HANDLE_WIDTH = 14;
 
@@ -45,6 +46,7 @@ const Track = styled.div<{ $isDisabled: boolean; $isCompact: boolean }>`
 
 const Rail = styled.div`
   position: relative;
+  contain: layout style;
   height: 100%;
 `;
 
@@ -141,6 +143,8 @@ interface TrilhaDeTrechoProps extends TrimTrackOptions {
   children?: React.ReactNode;
 }
 
+const TARGETS: TrimTarget[] = ["janela", "inicio", "fim"];
+
 export const TrilhaDeTrecho: React.FC<TrilhaDeTrechoProps> = ({
   color,
   filmstrip,
@@ -150,21 +154,50 @@ export const TrilhaDeTrecho: React.FC<TrilhaDeTrechoProps> = ({
   ...options
 }) => {
   const railRef = useRef<HTMLDivElement>(null);
-  const { trackHandlers, getSliderProps } = useTrilhaDeTrecho(options, railRef);
-  const { clip, isDisabled } = options;
-  const { duration, start, length } = clip;
-  const left = `${(start / duration) * 100}%`;
-  const right = `${(1 - (start + length) / duration) * 100}%`;
-  const slider = (target: TrimTarget, label: string) =>
-    getSliderProps(target, label);
+  const beforeRef = useRef<HTMLDivElement>(null);
+  const afterRef = useRef<HTMLDivElement>(null);
+  const selectionRef = useRef<HTMLDivElement>(null);
+  const rangeRef = useRef<HTMLSpanElement>(null);
+  const lengthRef = useRef<HTMLSpanElement>(null);
+
+  const paint = (trim: Trim, duration: number) => {
+    const { start, length } = trim;
+    const end = start + length;
+    const left = `${(start / duration) * 100}%`;
+    const right = `${(1 - end / duration) * 100}%`;
+    const rail = railRef.current;
+    const selection = selectionRef.current;
+    if (!rail || !selection) return;
+    if (beforeRef.current) beforeRef.current.style.width = left;
+    if (afterRef.current) afterRef.current.style.width = right;
+    selection.style.left = left;
+    selection.style.right = right;
+    if (rangeRef.current) {
+      rangeRef.current.textContent = `${formatClock(start)} – ${formatClock(end)}`;
+    }
+    if (lengthRef.current) {
+      lengthRef.current.textContent = summary ?? formatSeconds(length * 1000);
+    }
+    TARGETS.forEach((target) => {
+      const time = getTargetTime(target, trim);
+      const slider = rail.querySelector(`[data-alvo="${target}"]`);
+      slider?.setAttribute("aria-valuenow", String(Number(time.toFixed(1))));
+      slider?.setAttribute("aria-valuetext", formatClock(time));
+    });
+  };
+
+  const { trackHandlers, getSliderProps } = useTrilhaDeTrecho(
+    options,
+    railRef,
+    paint,
+  );
+  const { isDisabled } = options;
 
   return (
     <Container $isCompact={isCompact}>
       <Readout>
-        <span>
-          {formatClock(start)} – {formatClock(start + length)}
-        </span>
-        <span>{summary ?? formatSeconds(length * 1000)}</span>
+        <span ref={rangeRef} />
+        <span ref={lengthRef} />
       </Readout>
       <Track
         $isDisabled={isDisabled}
@@ -176,20 +209,24 @@ export const TrilhaDeTrecho: React.FC<TrilhaDeTrechoProps> = ({
       >
         <Rail ref={railRef}>
           <Miniaturas canvas={filmstrip} />
-          <ShadeBefore style={{ width: left }} />
-          <ShadeAfter style={{ width: right }} />
+          <ShadeBefore ref={beforeRef} />
+          <ShadeAfter ref={afterRef} />
           {children}
           <Selection
+            ref={selectionRef}
             $color={color}
-            style={{ left, right }}
-            {...slider("janela", "Posição do trecho")}
+            {...getSliderProps("janela", "Posição do trecho")}
           >
             <Handle
               $color={color}
               $side="right"
-              {...slider("inicio", "Início")}
+              {...getSliderProps("inicio", "Início")}
             />
-            <Handle $color={color} $side="left" {...slider("fim", "Fim")} />
+            <Handle
+              $color={color}
+              $side="left"
+              {...getSliderProps("fim", "Fim")}
+            />
           </Selection>
         </Rail>
       </Track>

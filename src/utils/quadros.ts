@@ -1,3 +1,4 @@
+import { FRAME_RATE } from "./codificacao";
 import { seekVideo, type ClipPlayer } from "./clipe";
 import { releaseCanvas } from "./imagem";
 import { readVideoTrack, type MovieTrack } from "./leituraDeMp4";
@@ -21,6 +22,7 @@ export type FramePainter = (
 ) => void;
 
 export interface FrameReader {
+  times: number[];
   read: (time: number) => Promise<number>;
   paint: FramePainter;
   dispose: () => void;
@@ -28,6 +30,8 @@ export interface FrameReader {
 
 const MAX_FRAME_SIZE = 1920;
 const TIME_MARGIN = 0.001;
+const DEFAULT_INTERVAL = 1 / 60;
+const RATE_TOLERANCE = 0.02;
 const MAX_READY_FRAMES = 3;
 const MAX_DECODE_QUEUE = 4;
 const READ_WINDOW = 4 * 1024 * 1024;
@@ -35,6 +39,9 @@ const MAX_FRAME_DELAY = 0.12;
 const STALL_LIMIT = 6000;
 const CHECK_SIZE = 24;
 const MAX_CHECK_DIFFERENCE = 6;
+
+const getFrameTimes = ({ samples }: MovieTrack) =>
+  samples.map(({ time }) => time).sort((a, b) => a - b);
 
 const createSampleReader = (file: Blob) => {
   let start = 0;
@@ -50,12 +57,12 @@ const createSampleReader = (file: Blob) => {
 };
 
 const createDecodedReader = async (
+  track: MovieTrack,
   file: Blob,
   video: HTMLVideoElement,
   startTime: number,
   signal: AbortSignal,
 ): Promise<FrameReader> => {
-  const track: MovieTrack = await readVideoTrack(file);
   const { samples, rotation, codec, description } = track;
   const config: VideoDecoderConfig = {
     codec,
@@ -140,6 +147,7 @@ const createDecodedReader = async (
   let isDrained = false;
   const lastTime = Math.max(...samples.map(({ time }) => time));
   const reader: FrameReader = {
+    times: getFrameTimes(track),
     read: async (time) => {
       const target = (time + TIME_MARGIN) * 1e6;
       lastProgress = performance.now();
@@ -239,8 +247,10 @@ export const createVideoPainter =
 
 const createSoughtReader = (
   video: HTMLVideoElement,
+  times: number[],
   signal: AbortSignal,
 ): FrameReader => ({
+  times,
   read: async (time) => {
     const end = Math.max(0, video.duration - TIME_MARGIN);
     const target = Math.min(end, time + TIME_MARGIN);
@@ -255,16 +265,54 @@ const createSoughtReader = (
   dispose: () => video.pause(),
 });
 
+const getMeanInterval = (times: number[]) =>
+  times.length > 1
+    ? (times[times.length - 1] - times[0]) / (times.length - 1)
+    : DEFAULT_INTERVAL;
+
+export const createFrameClock = (
+  startTime: number,
+  firstFrameTime: number,
+  times: number[],
+) => {
+  const isNear =
+    firstFrameTime <= startTime && startTime - firstFrameTime < MAX_FRAME_DELAY;
+  const origin = isNear ? firstFrameTime : startTime;
+  const interval = getMeanInterval(times);
+  const middle = Math.min(interval, 1 / FRAME_RATE) / 2;
+  const first = times.findIndex(
+    (time) => Math.abs(time - firstFrameTime) < TIME_MARGIN,
+  );
+  const stride = Math.round(1 / (interval * FRAME_RATE));
+  const isLocked =
+    first >= 0 &&
+    stride > 0 &&
+    Math.abs(interval * stride * FRAME_RATE - 1) < RATE_TOLERANCE;
+
+  return (time: number) => {
+    const elapsed = time - startTime;
+    const expected = origin + elapsed;
+    const frame = Math.round(elapsed * FRAME_RATE);
+    const locked = isLocked ? times[first + frame * stride] : undefined;
+    return locked !== undefined && Math.abs(locked - expected) < 1 / FRAME_RATE
+      ? locked
+      : expected + middle;
+  };
+};
+
 export const createFrameReader = async (
   { video, file }: Pick<ClipPlayer, "video" | "file">,
   startTime: number,
   signal: AbortSignal,
 ): Promise<FrameReader> => {
-  let isDirect = typeof VideoDecoder === "function";
-  let reader = createSoughtReader(video, signal);
-  if (isDirect) {
+  const track = await readVideoTrack(file).catch(() => null);
+  signal.throwIfAborted();
+  const times = track ? getFrameTimes(track) : [];
+  let isDirect = track !== null && typeof VideoDecoder === "function";
+  let reader = createSoughtReader(video, times, signal);
+  if (track && isDirect) {
     try {
-      reader = await createDecodedReader(file, video, startTime, signal);
+      reader = await createDecodedReader(track, file, video, startTime, signal);
     } catch {
       signal.throwIfAborted();
       isDirect = false;
@@ -272,6 +320,7 @@ export const createFrameReader = async (
   }
 
   return {
+    times,
     read: async (time) => {
       try {
         return await reader.read(time);
@@ -280,7 +329,7 @@ export const createFrameReader = async (
         if (!isDirect) throw error;
         isDirect = false;
         reader.dispose();
-        reader = createSoughtReader(video, signal);
+        reader = createSoughtReader(video, times, signal);
         return reader.read(time);
       }
     },
@@ -308,10 +357,16 @@ export const createFrameFeed = async (
 
   const reader = await createFrameReader(player, startTime, signal);
   let shownTime = Number.NaN;
+  let getSourceTime: ((time: number) => number) | null = null;
   return {
     canvas,
     read: async (time) => {
-      const pictureTime = await reader.read(time);
+      getSourceTime ??= createFrameClock(
+        startTime,
+        await reader.read(startTime),
+        reader.times,
+      );
+      const pictureTime = await reader.read(getSourceTime(time));
       if (pictureTime !== shownTime) {
         shownTime = pictureTime;
         reader.paint(context, { x: 0, y: 0, width, height });

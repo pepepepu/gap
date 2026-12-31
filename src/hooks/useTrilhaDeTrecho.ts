@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   type KeyboardEvent,
   type PointerEvent,
@@ -11,7 +12,6 @@ import {
   type Trim,
   type TrimLimits,
 } from "../constants/clipe";
-import { formatClock } from "../utils/tempo";
 import {
   findTrimTarget,
   getTargetTime,
@@ -26,6 +26,8 @@ interface Gesture {
   target: TrimTarget;
   pointerId: number;
   offset: number;
+  left: number;
+  width: number;
 }
 
 type TrackEvent = PointerEvent<HTMLDivElement>;
@@ -35,8 +37,8 @@ export interface TrimTrackOptions {
   isDisabled: boolean;
   limits?: TrimLimits;
   windowReach?: number;
-  onMove: (trim: Trim, time: number) => void;
-  onRelease: () => void;
+  onScrub: (time: number) => void;
+  onRelease: (trim: Trim) => void | Promise<void>;
 }
 
 export const useTrilhaDeTrecho = (
@@ -45,24 +47,63 @@ export const useTrilhaDeTrecho = (
     isDisabled,
     limits,
     windowReach,
-    onMove,
+    onScrub,
     onRelease,
   }: TrimTrackOptions,
   railRef: RefObject<HTMLDivElement | null>,
+  paint: (trim: Trim, duration: number) => void,
 ) => {
   const gestureRef = useRef<Gesture | null>(null);
   const keyTimerRef = useRef<number | null>(null);
-  const { duration, start, length } = clip;
+  const draftRef = useRef<Trim | null>(null);
+  const pointerRef = useRef<number | null>(null);
+  const frameRef = useRef(0);
+  const clipRef = useRef(clip);
+  const { duration } = clip;
+
+  useLayoutEffect(() => {
+    clipRef.current = clip;
+    paint(draftRef.current ?? clip, clip.duration);
+  });
 
   const clearKeyTimer = () => {
     if (keyTimerRef.current !== null) window.clearTimeout(keyTimerRef.current);
     keyTimerRef.current = null;
   };
 
-  const release = () => {
+  const applyMove = (target: TrimTarget, time: number) => {
+    const current = draftRef.current ?? clipRef.current;
+    const trim = moveTrim(target, duration, current, time, limits);
+    const targetTime = getTargetTime(target, trim);
+    draftRef.current = trim;
+    paint(trim, duration);
+    onScrub(
+      target === "fim"
+        ? Math.max(trim.start, targetTime - LAST_FRAME)
+        : targetTime,
+    );
+  };
+
+  const applyPointer = () => {
+    const gesture = gestureRef.current;
+    const position = pointerRef.current;
+    pointerRef.current = null;
+    if (!gesture || position === null) return;
+    const time = ((position - gesture.left) / gesture.width) * duration;
+    applyMove(gesture.target, time - gesture.offset);
+  };
+
+  const release = async () => {
     clearKeyTimer();
+    cancelAnimationFrame(frameRef.current);
+    applyPointer();
     gestureRef.current = null;
-    onRelease();
+    const draft = draftRef.current;
+    if (!draft) return;
+    await onRelease(draft);
+    if (draftRef.current !== draft || gestureRef.current) return;
+    draftRef.current = null;
+    paint(clipRef.current, clipRef.current.duration);
   };
 
   useEffect(
@@ -70,43 +111,29 @@ export const useTrilhaDeTrecho = (
       if (keyTimerRef.current !== null) {
         window.clearTimeout(keyTimerRef.current);
       }
+      cancelAnimationFrame(frameRef.current);
       keyTimerRef.current = null;
       gestureRef.current = null;
     },
     [],
   );
 
-  const applyMove = (target: TrimTarget, time: number) => {
-    const trim = moveTrim(target, duration, { start, length }, time, limits);
-    const targetTime = getTargetTime(target, trim);
-    onMove(
-      trim,
-      target === "fim"
-        ? Math.max(trim.start, targetTime - LAST_FRAME)
-        : targetTime,
-    );
-  };
-
-  const getPosition = (event: TrackEvent) => {
-    const bounds = railRef.current?.getBoundingClientRect();
-    return bounds
-      ? { x: event.clientX - bounds.left, width: bounds.width }
-      : null;
-  };
-
   const handlePointerDown = (event: TrackEvent) => {
     if (isDisabled || event.button !== 0 || gestureRef.current) return;
-    const position = getPosition(event);
-    if (!position?.width) return;
+    const bounds = railRef.current?.getBoundingClientRect();
+    if (!bounds?.width) return;
 
     event.preventDefault();
     clearKeyTimer();
-    const time = (position.x / position.width) * duration;
+    const current = draftRef.current ?? clip;
+    const { left, width } = bounds;
+    const position = event.clientX - left;
+    const time = (position / width) * duration;
     const target = findTrimTarget(
-      position.x,
-      position.width,
+      position,
+      width,
       duration,
-      clip,
+      current,
       windowReach,
     );
     const slider = event.currentTarget.querySelector<HTMLElement>(
@@ -117,31 +144,34 @@ export const useTrilhaDeTrecho = (
     gestureRef.current = {
       target: target ?? "janela",
       pointerId: event.pointerId,
-      offset: target ? time - getTargetTime(target, clip) : length / 2,
+      offset: target
+        ? time - getTargetTime(target, current)
+        : current.length / 2,
+      left,
+      width,
     };
     applyMove(
       target ?? "janela",
-      target ? getTargetTime(target, clip) : time - length / 2,
+      target ? getTargetTime(target, current) : time - current.length / 2,
     );
   };
 
   const handlePointerMove = (event: TrackEvent) => {
-    const gesture = gestureRef.current;
-    if (gesture?.pointerId !== event.pointerId || isDisabled) return;
-    const position = getPosition(event);
-    if (!position?.width) return;
-    const time = (position.x / position.width) * duration;
-    applyMove(gesture.target, time - gesture.offset);
+    if (gestureRef.current?.pointerId !== event.pointerId || isDisabled) return;
+    if (pointerRef.current === null) {
+      frameRef.current = requestAnimationFrame(applyPointer);
+    }
+    pointerRef.current = event.clientX;
   };
 
   const handlePointerEnd = (event: TrackEvent) => {
-    if (gestureRef.current?.pointerId === event.pointerId) release();
+    if (gestureRef.current?.pointerId === event.pointerId) void release();
   };
 
   const handleKeyDown = (event: KeyboardEvent, target: TrimTarget) => {
     if (isDisabled) return;
     const step = event.shiftKey ? LARGE_TRIM_STEP : TRIM_STEP;
-    const time = getTargetTime(target, clip);
+    const time = getTargetTime(target, draftRef.current ?? clip);
     const times: Record<string, number> = {
       ArrowLeft: time - step,
       ArrowDown: time - step,
@@ -159,29 +189,27 @@ export const useTrilhaDeTrecho = (
     event.stopPropagation();
     applyMove(target, nextTime);
     clearKeyTimer();
-    keyTimerRef.current = window.setTimeout(release, KEY_SCRUB_DELAY);
+    keyTimerRef.current = window.setTimeout(
+      () => void release(),
+      KEY_SCRUB_DELAY,
+    );
   };
 
   const handleBlur = () => {
-    if (keyTimerRef.current !== null) release();
+    if (keyTimerRef.current !== null) void release();
   };
 
-  const getSliderProps = (target: TrimTarget, label: string) => {
-    const time = getTargetTime(target, clip);
-    return {
-      role: "slider",
-      tabIndex: isDisabled ? -1 : 0,
-      "data-alvo": target,
-      "aria-label": label,
-      "aria-valuemin": 0,
-      "aria-valuemax": Number(duration.toFixed(1)),
-      "aria-valuenow": Number(time.toFixed(1)),
-      "aria-valuetext": formatClock(time),
-      "aria-disabled": isDisabled,
-      onKeyDown: (event: KeyboardEvent) => handleKeyDown(event, target),
-      onBlur: handleBlur,
-    };
-  };
+  const getSliderProps = (target: TrimTarget, label: string) => ({
+    role: "slider",
+    tabIndex: isDisabled ? -1 : 0,
+    "data-alvo": target,
+    "aria-label": label,
+    "aria-valuemin": 0,
+    "aria-valuemax": Number(duration.toFixed(1)),
+    "aria-disabled": isDisabled,
+    onKeyDown: (event: KeyboardEvent) => handleKeyDown(event, target),
+    onBlur: handleBlur,
+  });
 
   return {
     getSliderProps,

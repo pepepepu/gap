@@ -1,24 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { isSameTrim, type Trim } from "../constants/clipe";
 import type { RetrospectivePhoto } from "../constants/retrospectiva";
+import { publishFrame } from "../render/quadro";
 import { useLacunaStore } from "../store/useLacunaStore";
 import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
 import { openPlayer, seekVideo, type ClipPlayer } from "../utils/clipe";
 import { releaseCanvas } from "../utils/imagem";
 import { createFilmstrip, drawFilmstrip } from "../utils/miniaturas";
-import { createScrubber, type Scrubber } from "../utils/varredura";
+import type { SeekQueue } from "../utils/filaDeBusca";
+import { createScrubber } from "../utils/varredura";
 import { cancelResample, resampleVideo } from "./reamostragem";
 
 const OPEN_ERROR = "Não foi possível abrir o vídeo para mudar o trecho.";
 
 interface TrimSession {
   player: ClipPlayer;
-  scrubber: Scrubber;
+  scrubber: SeekQueue;
   filmstrip: HTMLCanvasElement;
 }
 
-const showFrame = (frame: HTMLCanvasElement | null) =>
-  useRetrospectivaStore.getState().setScrubFrame(frame);
+const showFrame = (frame: HTMLCanvasElement | null) => {
+  const { scrub, setScrubFrame } = useRetrospectivaStore.getState();
+  if (frame && scrub?.frame === frame) publishFrame(frame);
+  else setScrubFrame(frame);
+};
 
 const openSession = async (
   file: Blob,
@@ -51,8 +56,6 @@ export const useTrechoDoVideo = (photo: RetrospectivePhoto) => {
   const { clip } = photo;
   const file = clip?.file ?? null;
   const [session, setSession] = useState<TrimSession | null>(null);
-  const [draft, setDraft] = useState<Trim | null>(null);
-  const draftRef = useRef<Trim | null>(null);
   const startRef = useRef(clip?.start ?? 0);
 
   useEffect(() => {
@@ -84,26 +87,15 @@ export const useTrechoDoVideo = (photo: RetrospectivePhoto) => {
     };
   }, [file]);
 
-  const updateDraft = (trim: Trim | null) => {
-    draftRef.current = trim;
-    setDraft(trim);
-  };
-
   return {
     isReady: session !== null,
     filmstrip: session?.filmstrip ?? null,
-    trim: draft ?? clip,
-    preview: (trim: Trim, time: number) => {
-      updateDraft(trim);
-      session?.scrubber.seek(time);
-    },
-    apply: async () => {
-      const trim = draftRef.current;
+    scrub: (time: number) => session?.scrubber.seek(time),
+    apply: async (trim: Trim) => {
       session?.scrubber.stop();
-      if (session && trim && !isSameTrim(trim, clip)) {
+      if (session && !isSameTrim(trim, clip)) {
         await resampleVideo(photo, session.player, trim);
       }
-      updateDraft(null);
       showFrame(null);
     },
   };

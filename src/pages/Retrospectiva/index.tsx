@@ -104,6 +104,7 @@ export const Retrospectiva: React.FC = () => {
         exportLabel="Exportar vídeo"
         isBusy={isBusy}
         isExporting={isExporting}
+        isDialogOpen={isExporting}
         onExport={handleExport}
         inputs={
           <>

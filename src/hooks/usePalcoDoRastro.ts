@@ -13,7 +13,7 @@ import {
   type TraceMap,
   type TraceScene,
 } from "../constants/rastro";
-import { drawTrace } from "../render/rastro";
+import { drawPlainFrame, drawTrace } from "../render/rastro";
 import { toSourcePoint } from "../render/rastro/alvos";
 import { drawAnchors } from "../render/rastro/ancoras";
 import {
@@ -28,6 +28,7 @@ import {
   type TraceClip,
 } from "../store/useRastroStore";
 import { moveVideo } from "../utils/clipe";
+import { fitPreview } from "../utils/previa";
 import { playRange } from "../utils/reproducao";
 import { markTarget } from "./analiseDoRastro";
 import { useFontes } from "./useFontes";
@@ -35,6 +36,7 @@ import { useFontes } from "./useFontes";
 const FRAME_INTERVAL = 1000 / 30 - 4;
 
 interface Stage {
+  isTarget: boolean;
   targets: TargetSetup[];
   selectedTarget: number | null;
   scene: TraceScene;
@@ -44,6 +46,11 @@ interface Stage {
 
 const NO_TARGETS: TargetSetup[] = [];
 const VIEW_TIME_STEP = 0.1;
+
+const readContainer = ({ parentElement }: HTMLCanvasElement) => ({
+  width: parentElement?.clientWidth ?? 0,
+  height: parentElement?.clientHeight ?? 0,
+});
 
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -69,6 +76,7 @@ export const usePalcoDoRastro = () => {
   const exampleRef = useRef<ExampleSource | null>(null);
   const elapsedRef = useRef(0);
   const shownTimeRef = useRef(0);
+  const containerRef = useRef<{ width: number; height: number } | null>(null);
   const player = clip?.player ?? null;
 
   const finishDrawing = useCallback(
@@ -83,6 +91,7 @@ export const usePalcoDoRastro = () => {
         const { scene, targets, selectedTarget } = stage;
         drawAnchors(context, source, scene, targets, selectedTarget, time);
       }
+      if (!stage.isTarget) return;
       const rounded =
         Math.round(Math.max(0, viewTime) / VIEW_TIME_STEP) * VIEW_TIME_STEP;
       setViewTime(Number(rounded.toFixed(1)));
@@ -90,33 +99,59 @@ export const usePalcoDoRastro = () => {
     [setViewTime],
   );
 
-  const draw = useCallback(() => {
-    const context = canvasRef.current?.getContext("2d");
-    const stage = stageRef.current;
-    if (!context || !stage) return;
+  const draw = useCallback(
+    (frameTime?: number) => {
+      const canvas = canvasRef.current;
+      const context = canvas?.getContext("2d");
+      const stage = stageRef.current;
+      if (!canvas || !context || !stage) return;
+      const { format } = stage.scene;
+      const container = (containerRef.current ??= readContainer(canvas));
+      fitPreview(canvas, TRACE_SIZES[format], container);
 
-    if (stage.clip) {
-      const { video } = stage.clip.player;
-      if (!video.videoWidth || video.seeking) return;
-      const source = {
-        image: video,
-        width: video.videoWidth,
-        height: video.videoHeight,
-      };
-      shownTimeRef.current = video.currentTime;
-      const time = (video.currentTime - stage.clip.start) * 1000;
-      drawTrace(context, source, stage.map, stage.scene, time);
-      finishDrawing(context, source, stage, video.currentTime, time / 1000);
-      return;
-    }
-    exampleRef.current ??= createExampleSource();
-    const { source, show } = exampleRef.current;
-    show(elapsedRef.current);
-    shownTimeRef.current = elapsedRef.current / 1000;
-    drawTrace(context, source, stage.map, stage.scene, elapsedRef.current);
-    const time = elapsedRef.current / 1000;
-    finishDrawing(context, source, stage, time, time);
-  }, [finishDrawing]);
+      if (stage.clip) {
+        const { video } = stage.clip.player;
+        if (!video.videoWidth || video.seeking) return;
+        const source = {
+          image: video,
+          width: video.videoWidth,
+          height: video.videoHeight,
+        };
+        if (useRastroStore.getState().isScrubbing) {
+          drawPlainFrame(context, source, format);
+          return;
+        }
+        const shownTime = Math.max(
+          stage.clip.start,
+          frameTime ?? video.currentTime,
+        );
+        shownTimeRef.current = shownTime;
+        const time = (shownTime - stage.clip.start) * 1000;
+        drawTrace(context, source, stage.map, stage.scene, time);
+        finishDrawing(context, source, stage, shownTime, time / 1000);
+        return;
+      }
+      exampleRef.current ??= createExampleSource();
+      const { source, show } = exampleRef.current;
+      show(elapsedRef.current);
+      shownTimeRef.current = elapsedRef.current / 1000;
+      drawTrace(context, source, stage.map, stage.scene, elapsedRef.current);
+      const time = elapsedRef.current / 1000;
+      finishDrawing(context, source, stage, time, time);
+    },
+    [finishDrawing],
+  );
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas?.parentElement) return;
+    const observer = new ResizeObserver(() => {
+      containerRef.current = readContainer(canvas);
+      draw();
+    });
+    observer.observe(canvas.parentElement);
+    return () => observer.disconnect();
+  }, [draw]);
 
   useEffect(() => {
     if (player) return;
@@ -134,6 +169,7 @@ export const usePalcoDoRastro = () => {
             map,
             clip,
             selectedTarget,
+            isTarget,
             targets: isTarget ? targets : NO_TARGETS,
           }
         : null;
@@ -143,6 +179,7 @@ export const usePalcoDoRastro = () => {
     map,
     clip,
     isBusy,
+    isScrubbing,
     readyFont,
     version,
     isTarget,
@@ -171,9 +208,10 @@ export const usePalcoDoRastro = () => {
     if (!player || isBusy) return;
     const { video } = player;
     const events = ["seeked", "pause"];
-    events.forEach((event) => video.addEventListener(event, draw));
+    const redraw = () => draw();
+    events.forEach((event) => video.addEventListener(event, redraw));
     return () =>
-      events.forEach((event) => video.removeEventListener(event, draw));
+      events.forEach((event) => video.removeEventListener(event, redraw));
   }, [player, isBusy, draw]);
 
   useEffect(() => {

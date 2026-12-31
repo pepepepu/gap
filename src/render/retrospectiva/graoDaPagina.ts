@@ -12,38 +12,61 @@ const SHIFTS = [
   { x: 17, y: 61 },
 ];
 
-let layer: HTMLCanvasElement | null = null;
+const layers = new Map<number, HTMLCanvasElement>();
 
-const createLayer = () => {
+const createLayer = (scale: number) => {
   const canvas = document.createElement("canvas");
-  canvas.width = VIDEO_SIZE.width + MARGIN;
-  canvas.height = VIDEO_SIZE.height + MARGIN;
+  canvas.width = Math.ceil((VIDEO_SIZE.width + MARGIN) * scale);
+  canvas.height = Math.ceil((VIDEO_SIZE.height + MARGIN) * scale);
   const context = canvas.getContext("2d");
   if (!context) return canvas;
 
-  const scale = VIDEO_SIZE.width / FORMAT_DIMENSIONS["9:16"].width;
-  context.scale(scale, scale);
-  drawGrain(context, FULL_GRAIN, canvas.width / scale, canvas.height / scale);
+  const pixel = (VIDEO_SIZE.width / FORMAT_DIMENSIONS["9:16"].width) * scale;
+  context.scale(pixel, pixel);
+  drawGrain(context, FULL_GRAIN, canvas.width / pixel, canvas.height / pixel);
   return canvas;
+};
+
+const getLayer = (scale: number) => {
+  const known = layers.get(scale);
+  if (known) return known;
+  layers.forEach((layer, key) => {
+    if (key === 1 || scale === 1) return;
+    releaseCanvas(layer);
+    layers.delete(key);
+  });
+  const created = createLayer(scale);
+  layers.set(scale, created);
+  return created;
 };
 
 export const drawPageGrain = (
   context: CanvasRenderingContext2D,
   grain: number,
   step: number,
+  scale = 1,
 ) => {
   if (grain <= 0) return;
 
-  layer ??= createLayer();
   const { width, height } = VIDEO_SIZE;
   const { x, y } = SHIFTS[step % SHIFTS.length];
   context.globalAlpha = grain / FULL_GRAIN;
-  context.drawImage(layer, x, y, width, height, 0, 0, width, height);
+  context.drawImage(
+    getLayer(scale),
+    Math.round(x * scale),
+    Math.round(y * scale),
+    width * scale,
+    height * scale,
+    0,
+    0,
+    width,
+    height,
+  );
   context.globalAlpha = 1;
 };
 
 export const releasePageGrain = () => {
-  if (layer) releaseCanvas(layer);
-  layer = null;
+  layers.forEach(releaseCanvas);
+  layers.clear();
   releaseGrain();
 };

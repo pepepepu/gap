@@ -1,12 +1,14 @@
 import { moveVideo } from "./clipe";
 
 const FRAME_INTERVAL = 1000 / 30 - 4;
+const MIN_MEDIA_STEP = 0.02;
+const CALLBACK_LIMIT = 250;
 
 export const START_TOLERANCE = 0.05;
 
 interface PlaybackOptions {
   getRange: () => { start: number; end: number };
-  onFrame: () => void;
+  onFrame: (mediaTime?: number) => void;
   onBlocked: () => void;
 }
 
@@ -18,6 +20,26 @@ export const playRange = (
   let lastDraw = 0;
   let lastTime = -1;
   let isActive = true;
+  let requestId = 0;
+  let lastMedia = -1;
+  const hasCallback = typeof video.requestVideoFrameCallback === "function";
+  let lastCallback = hasCallback ? performance.now() : -Infinity;
+
+  const isOutside = (time: number) => {
+    const { start, end } = getRange();
+    return time >= end || time < start - START_TOLERANCE;
+  };
+
+  const handleFrame: VideoFrameRequestCallback = (_, { mediaTime }) => {
+    if (!isActive) return;
+    requestId = video.requestVideoFrameCallback(handleFrame);
+    lastCallback = performance.now();
+    if (video.seeking || isOutside(mediaTime)) return;
+    const step = mediaTime - lastMedia;
+    if (step >= 0 && step < MIN_MEDIA_STEP) return;
+    lastMedia = mediaTime;
+    onFrame(mediaTime);
+  };
 
   const resume = () => {
     video.play().catch((error: unknown) => {
@@ -31,16 +53,12 @@ export const playRange = (
     animationId = requestAnimationFrame(tick);
     if (video.seeking) return;
 
-    const { start, end } = getRange();
-    const isOutside =
-      video.ended ||
-      video.currentTime >= end ||
-      video.currentTime < start - START_TOLERANCE;
-    if (isOutside) {
-      moveVideo(video, start);
+    if (video.ended || isOutside(video.currentTime)) {
+      moveVideo(video, getRange().start);
       if (video.paused) resume();
       return;
     }
+    if (performance.now() - lastCallback < CALLBACK_LIMIT) return;
     if (now - lastDraw < FRAME_INTERVAL || video.currentTime === lastTime) {
       return;
     }
@@ -54,11 +72,13 @@ export const playRange = (
   };
 
   resume();
+  if (hasCallback) requestId = video.requestVideoFrameCallback(handleFrame);
   animationId = requestAnimationFrame(tick);
   document.addEventListener("visibilitychange", handleVisibility);
   return () => {
     isActive = false;
     cancelAnimationFrame(animationId);
+    if (hasCallback) video.cancelVideoFrameCallback(requestId);
     document.removeEventListener("visibilitychange", handleVisibility);
     video.pause();
   };

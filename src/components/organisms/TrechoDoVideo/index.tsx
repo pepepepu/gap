@@ -16,15 +16,15 @@ interface TrechoDoVideoProps {
 
 export const TrechoDoVideo: React.FC<TrechoDoVideoProps> = ({ photo }) => {
   const isBusy = useRetrospectivaStore((state) => state.processing !== null);
-  const { isReady, filmstrip, trim, preview, apply } = useTrechoDoVideo(photo);
-  if (!photo.clip || !trim) return null;
+  const { isReady, filmstrip, scrub, apply } = useTrechoDoVideo(photo);
+  if (!photo.clip) return null;
 
   const { duration } = photo.clip;
   const isTooShort = duration <= SAMPLE_LIMITS.min;
 
   return (
     <TrilhaDeTrecho
-      clip={{ ...trim, duration }}
+      clip={photo.clip}
       color={RETROSPECTIVE_MODE.color}
       filmstrip={filmstrip}
       summary={isTooShort ? "Vídeo inteiro" : undefined}
@@ -32,8 +32,8 @@ export const TrechoDoVideo: React.FC<TrechoDoVideoProps> = ({ photo }) => {
       isDisabled={isBusy || !isReady || isTooShort}
       limits={SAMPLE_LIMITS}
       windowReach={WINDOW_REACH}
-      onMove={preview}
-      onRelease={() => void apply()}
+      onScrub={scrub}
+      onRelease={apply}
     />
   );
 };

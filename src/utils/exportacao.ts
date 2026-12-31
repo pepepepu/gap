@@ -16,7 +16,7 @@ export const isIOS = () =>
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 export const canShareFile = (file: File) =>
-  window.matchMedia("(pointer: coarse)").matches &&
+  isIOS() &&
   typeof navigator.share === "function" &&
   Boolean(navigator.canShare?.({ files: [file] }));
 

@@ -68,6 +68,7 @@ interface EstruturaDeModoProps {
   exportLabel: string;
   isBusy: boolean;
   isExporting: boolean;
+  isDialogOpen: boolean;
   onExport: () => void;
   inputs: React.ReactNode;
   children: React.ReactNode;
@@ -80,6 +81,7 @@ export const EstruturaDeModo: React.FC<EstruturaDeModoProps> = ({
   exportLabel,
   isBusy,
   isExporting,
+  isDialogOpen,
   onExport,
   inputs,
   children,
@@ -99,6 +101,7 @@ export const EstruturaDeModo: React.FC<EstruturaDeModoProps> = ({
             aria-label={exportLabel}
             title={exportLabel}
             disabled={isBusy}
+            style={{ visibility: isDialogOpen ? "hidden" : "visible" }}
             onClick={onExport}
           >
             <Icone name="exportar" />

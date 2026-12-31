@@ -25,9 +25,7 @@ export const useReproducaoDoClipe = () => {
   const player = clip?.player ?? null;
   const start = clip?.start ?? 0;
   const end = start + (clip?.length ?? 0);
-  const scrubTime = useLacunaStore((state) => state.scrubTime);
-  const isScrubbing = scrubTime !== null;
-  const target = scrubTime ?? start;
+  const isScrubbing = useLacunaStore((state) => state.isScrubbing);
   const [choice, setChoice] = useState<{
     player: ClipPlayer;
     isPlaying: boolean;
@@ -37,14 +35,12 @@ export const useReproducaoDoClipe = () => {
     (choice?.player === player ? choice.isPlaying : !prefersReducedMotion());
 
   const rangeRef = useRef({ start, end });
-  const targetRef = useRef(target);
   const requestedRef = useRef<number | null>(null);
   const colorsRef = useRef<{ player: ClipPlayer; start: number } | null>(null);
 
   useEffect(() => {
     rangeRef.current = { start, end };
-    targetRef.current = target;
-  }, [start, end, target]);
+  }, [start, end]);
 
   useEffect(() => {
     if (!player || isBusy) return;
@@ -55,8 +51,9 @@ export const useReproducaoDoClipe = () => {
     }
 
     const handleSeeked = () => {
+      if (useLacunaStore.getState().isScrubbing) return;
       showFrame(player);
-      const currentTarget = targetRef.current;
+      const { start: currentTarget } = rangeRef.current;
       const isAtTarget =
         Math.abs(video.currentTime - currentTarget) < TARGET_TOLERANCE;
       const isNewTarget = requestedRef.current !== currentTarget;
@@ -65,11 +62,10 @@ export const useReproducaoDoClipe = () => {
         moveVideo(video, currentTarget);
         return;
       }
-      const isScrubbing = useLacunaStore.getState().scrubTime !== null;
-      const { start: from } = rangeRef.current;
-      const isAtStart = Math.abs(video.currentTime - from) < START_TOLERANCE;
-      if (isAtStart && !isScrubbing && colorsRef.current?.start !== from) {
-        colorsRef.current = { player, start: from };
+      const isAtStart =
+        Math.abs(video.currentTime - currentTarget) < START_TOLERANCE;
+      if (isAtStart && colorsRef.current?.start !== currentTarget) {
+        colorsRef.current = { player, start: currentTarget };
         useLacunaStore.getState().setMediaColors(extractColors(player.frame));
       }
     };
@@ -79,12 +75,12 @@ export const useReproducaoDoClipe = () => {
   }, [player, isBusy]);
 
   useEffect(() => {
-    if (!player || isBusy || player.video.seeking) return;
-    if (Math.abs(player.video.currentTime - target) > TARGET_TOLERANCE) {
-      requestedRef.current = target;
-      moveVideo(player.video, target);
+    if (!player || isBusy || isScrubbing || player.video.seeking) return;
+    if (Math.abs(player.video.currentTime - start) > TARGET_TOLERANCE) {
+      requestedRef.current = start;
+      moveVideo(player.video, start);
     }
-  }, [player, isBusy, target]);
+  }, [player, isBusy, isScrubbing, start]);
 
   useEffect(() => {
     if (!player || isBusy || isScrubbing || !isPlaying) return;

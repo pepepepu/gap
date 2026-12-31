@@ -80,7 +80,7 @@ interface LacunaState extends Composition {
   recordingTime: number;
   captureKind: CaptureKind;
   filmstrip: Filmstrip | null;
-  scrubTime: number | null;
+  isScrubbing: boolean;
   cameraFacing: CameraFacing;
   canSwitchCamera: boolean;
   inactiveComposition: Composition;
@@ -130,7 +130,7 @@ interface LacunaState extends Composition {
   setRecordingTime: (recordingTime: number) => void;
   setCaptureKind: (captureKind: CaptureKind) => void;
   setFilmstrip: (filmstrip: Filmstrip | null) => void;
-  setScrubTime: (scrubTime: number | null) => void;
+  setIsScrubbing: (isScrubbing: boolean) => void;
   switchCamera: () => void;
   setProcessing: (processing: Processing) => void;
   setIsExporting: (status: boolean) => void;
@@ -187,7 +187,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
   ...LIVE_OFF,
   captureKind: "foto",
   filmstrip: null,
-  scrubTime: null,
+  isScrubbing: false,
   cameraFacing: "user",
   inactiveComposition: createComposition(),
   draftStatus: "checking",
@@ -211,7 +211,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
         isConfirmingExit: false,
         exportedArt: null,
         processing: null,
-        scrubTime: null,
+        isScrubbing: false,
         ...LIVE_OFF,
         ...suspendClip(state),
         ...(isLive && { liveMode: "opening" }),
@@ -337,7 +337,8 @@ export const useLacunaStore = create<LacunaState>((set) => ({
       selectIsRecording(state) ? {} : { captureKind, notice: null },
     ),
   setFilmstrip: (filmstrip) => set({ filmstrip }),
-  setScrubTime: (scrubTime) => set({ scrubTime }),
+  setIsScrubbing: (isScrubbing) =>
+    set((state) => (state.isScrubbing === isScrubbing ? {} : { isScrubbing })),
   switchCamera: () =>
     set((state) =>
       selectIsRecording(state)
@@ -348,7 +349,7 @@ export const useLacunaStore = create<LacunaState>((set) => ({
             notice: null,
           },
     ),
-  setProcessing: (processing) => set({ processing, scrubTime: null }),
+  setProcessing: (processing) => set({ processing, isScrubbing: false }),
   setIsExporting: (status) => set({ isExporting: status }),
   setExportedArt: (exportedArt) => set({ exportedArt }),
   setNotice: (notice) => set({ notice }),

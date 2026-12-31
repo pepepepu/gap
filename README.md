@@ -46,7 +46,7 @@ Envie uma foto ou um vídeo e monte a página no editor completo. Antes disso, u
 * **Estilos Prontos:** *Zine*, *Capa*, *Minimal* e *CMYK* mudam o visual sem tocar na foto, no texto ou no enquadramento.
 * **Formatos:** 1:1, 9:16 e 16:9, na vertical ou na horizontal, com o texto ou a imagem primeiro.
 * **Vídeo:** Trechos de 1 a 15 segundos, sem som. Ao importar, o editor abre direto em **Trecho**, com a janela nos primeiros 15 segundos ou no vídeo inteiro, se ele for menor. O movimento aparece na área principal e dentro dos vãos, com os mesmos recortes, cores e efeitos.
-* **Trilha de Trecho:** Uma tira de miniaturas mostra o vídeo inteiro. Arraste as alças para mudar o início e o fim, ou o meio para deslizar o trecho. A arte acompanha o quadro durante o gesto.
+* **Trilha de Trecho:** Uma tira de miniaturas mostra o vídeo inteiro. Arraste as alças para mudar o início e o fim, ou o meio para deslizar o trecho. A arte acompanha o quadro durante o gesto, sem os efeitos de impressão e grão, que voltam ao soltar.
 * **Exportação:** PNG em alta resolução para foto e MP4 ou WebM para vídeo, gerados pelo mesmo desenho da prévia.
 * **Rascunho:** Foto ou vídeo (até 100 MB) e ajustes ficam guardados no próprio aparelho e voltam ao reabrir a Galeria. **Apagar rascunho** remove tudo e volta ao início.
  
@@ -72,7 +72,7 @@ Até 60 fotos e vídeos em cortes secos, em uma página 9:16 de 1080 × 1920. A 
 * **Grão:** A mesma textura da Galeria, de 0 a 100%, na prévia e no vídeo.
 * **Ficha Técnica:** Assina a página com `gap[] · 2026` ou com o nome que você escolher. No Dump, o ano dá lugar a `Dump`.
 * **Ritmo:** Vídeos de 10, 15 ou 20 segundos, com três velocidades, três ordens e quatro pausas na capa final. No vão único, todos os itens aparecem ao menos uma vez.
-* **Vídeo:** Exportação local e sem som, quadro a quadro, a 30 quadros por segundo constantes em MP4 (H.264). Sem codificador direto no navegador, a gravação acontece em tempo real, em MP4 ou WebM.
+* **Vídeo:** Exportação local e sem som, quadro a quadro, a 30 quadros por segundo constantes em MP4 (H.264). Sem codificador direto no navegador, a gravação acontece em tempo real, em MP4 ou WebM. No Rastro, ela sai com 720 px de largura para manter o ritmo.
  
 ### `ga/■/p` Rastro
  
@@ -147,7 +147,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 261 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, vídeos na Retrospectiva com trecho e enquadramento por item, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 273 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, fila de busca da trilha, botão único de exportar, vídeos na Retrospectiva com trecho e enquadramento por item, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

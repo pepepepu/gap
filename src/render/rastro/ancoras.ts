@@ -7,6 +7,7 @@ import {
 import { theme } from "../../styles/theme";
 import { getArtFont } from "../desenho";
 import { getCoverArea } from "./alvos";
+import { getPageScale } from "./index";
 
 const LINE_WIDTH = 4;
 const PLATE = { width: 60, height: 44 };
@@ -34,7 +35,8 @@ export const drawAnchors = (
   const { ink, background, cyan } = theme.colors;
 
   context.save();
-  context.setTransform(1, 0, 0, 1, 0, 0);
+  const scale = getPageScale(context, page);
+  context.setTransform(scale, 0, 0, scale, 0, 0);
   context.font = getArtFont(font, LABEL_SIZE);
   context.textAlign = "center";
   context.textBaseline = "alphabetic";

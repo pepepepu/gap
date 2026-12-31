@@ -110,6 +110,9 @@ export const seekVideo = async (
     );
   }
   video.pause();
+  if (video.seeking) {
+    await waitFor(video, ["seeked"], () => !video.seeking, signal);
+  }
   const isMoving = Math.abs(video.currentTime - time) > SEEK_TOLERANCE;
   const presented = isMoving ? watchNextFrame(video) : null;
   if (isMoving) moveVideo(video, time);

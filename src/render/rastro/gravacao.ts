@@ -13,6 +13,8 @@ import { loadFonts } from "../fontes";
 import { createExampleSource, EXAMPLE_DURATION } from "./exemplo";
 import { drawTrace } from "./index";
 
+const LIVE_SCALE = 2 / 3;
+
 const getSceneText = (scene: TraceScene) =>
   `${scene.word}${getTraceCaption(scene)}0123456789`;
 
@@ -60,6 +62,22 @@ export const createTraceRecipe = (
       feed = null;
     };
 
+    const drawLive = () =>
+      drawTrace(
+        context,
+        source,
+        map,
+        scene,
+        Math.max(0, video.currentTime - start) * 1000,
+      );
+
+    const reduceSize = () => {
+      const { canvas } = context;
+      const { width, height } = TRACE_SIZES[scene.format];
+      canvas.width = width * LIVE_SCALE;
+      canvas.height = height * LIVE_SCALE;
+    };
+
     return {
       renderFrame: async (time) => {
         feed ??= await createFrameFeed(player, start, signal);
@@ -78,6 +96,7 @@ export const createTraceRecipe = (
         releaseFeed();
         lastTime = -1;
         await seekVideo(video, start, signal);
+        reduceSize();
       },
       start: () => video.play(),
       getElapsed: () =>
@@ -91,13 +110,7 @@ export const createTraceRecipe = (
           return;
         }
         lastTime = time;
-        drawTrace(
-          context,
-          source,
-          map,
-          scene,
-          Math.max(0, time - start) * 1000,
-        );
+        drawLive();
       },
       dispose: () => {
         releaseFeed();

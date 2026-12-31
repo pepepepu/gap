@@ -1,6 +1,7 @@
 export * from "./Aviso";
 export * from "./BarraDeCaptura";
 export * from "./BotaoDeReproducao";
+export * from "./BotaoDeSalvar";
 export * from "./CanvasArte";
 export * from "./CarregamentoDeMidia";
 export * from "./ConfirmacaoDaGaleria";

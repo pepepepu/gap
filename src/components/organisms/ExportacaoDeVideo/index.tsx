@@ -5,6 +5,7 @@ import type { VideoRecipe } from "../../../utils/gravacao";
 import { isInstagram } from "../../../utils/navegador";
 import { formatSeconds } from "../../../utils/tempo";
 import { BarraDeProgresso, Button, Carregando, Icone, Text } from "../../atoms";
+import { BotaoDeSalvar } from "../BotaoDeSalvar";
 
 interface ExportacaoDeVideoProps extends React.PropsWithChildren {
   recipe: VideoRecipe;
@@ -175,22 +176,11 @@ export const ExportacaoDeVideo: React.FC<ExportacaoDeVideoProps> = ({
       {video ? (
         <Actions>
           <Button onClick={onClose}>Fechar</Button>
-          {canShare ? (
-            <>
-              <Button isSquare aria-label="Baixar" onClick={download}>
-                <Icone name="baixar" size="1.1rem" />
-              </Button>
-              <Button variant="primary" onClick={() => void share()}>
-                <Icone name="exportar" size="1.1rem" />
-                Salvar
-              </Button>
-            </>
-          ) : (
-            <Button variant="primary" onClick={download}>
-              <Icone name="baixar" size="1.1rem" />
-              Baixar
-            </Button>
-          )}
+          <BotaoDeSalvar
+            canShare={canShare}
+            onDownload={download}
+            onShare={() => void share()}
+          />
         </Actions>
       ) : (
         <Button fullWidth onClick={onClose}>

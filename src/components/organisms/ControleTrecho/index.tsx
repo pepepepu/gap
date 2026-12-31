@@ -6,7 +6,10 @@ import {
   selectIsBusy,
   useLacunaStore,
 } from "../../../store/useLacunaStore";
+import { publishFrame } from "../../../render/quadro";
 import type { ClipPlayer, VideoClip } from "../../../utils/clipe";
+import type { SeekQueue } from "../../../utils/filaDeBusca";
+import { createScrubber } from "../../../utils/varredura";
 import { TrilhaDeTrecho } from "../TrilhaDeTrecho";
 
 const Playhead = styled.div`
@@ -53,21 +56,29 @@ const Agulha: React.FC<AgulhaProps> = ({ player, clip }) => {
   return <Playhead ref={playheadRef} data-agulha="" />;
 };
 
-const stopScrub = () => useLacunaStore.getState().setScrubTime(null);
-
 export const ControleTrecho: React.FC = () => {
   const clip = useLacunaStore(selectClip);
   const isBusy = useLacunaStore(selectIsBusy);
   const isLive = useLacunaStore((state) => state.screen === "live");
-  const isScrubbing = useLacunaStore((state) => state.scrubTime !== null);
+  const isScrubbing = useLacunaStore((state) => state.isScrubbing);
   const setTrim = useLacunaStore((state) => state.setTrim);
-  const setScrubTime = useLacunaStore((state) => state.setScrubTime);
+  const setIsScrubbing = useLacunaStore((state) => state.setIsScrubbing);
+  const queueRef = useRef<SeekQueue | null>(null);
   const player = clip?.player ?? null;
   const filmstrip = useLacunaStore((state) =>
     state.filmstrip?.player === player ? state.filmstrip?.canvas : null,
   );
 
-  useEffect(() => stopScrub, []);
+  useEffect(() => {
+    if (!player) return;
+    const queue = createScrubber(player, publishFrame);
+    queueRef.current = queue;
+    return () => {
+      queue.dispose();
+      queueRef.current = null;
+      setIsScrubbing(false);
+    };
+  }, [player, setIsScrubbing]);
 
   if (!clip) return null;
   const isDisabled = isBusy || player === null;
@@ -78,11 +89,15 @@ export const ControleTrecho: React.FC = () => {
       color={(isLive ? LIVE_MODE : GALLERY_MODE).color}
       filmstrip={filmstrip ?? null}
       isDisabled={isDisabled}
-      onMove={(trim, time) => {
-        setTrim(trim);
-        setScrubTime(time);
+      onScrub={(time) => {
+        setIsScrubbing(true);
+        queueRef.current?.seek(time);
       }}
-      onRelease={stopScrub}
+      onRelease={(trim) => {
+        queueRef.current?.stop();
+        setTrim(trim);
+        setIsScrubbing(false);
+      }}
     >
       {player && !isDisabled && !isScrubbing && (
         <Agulha player={player} clip={clip} />
