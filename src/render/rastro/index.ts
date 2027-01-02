@@ -9,8 +9,7 @@ import {
 import { STORY_MARGINS } from "../../constants/retrospectiva";
 import { getArtFont } from "../desenho";
 import type { Area } from "../geometria";
-import { getReadableColor } from "../../utils/cor";
-import { ensureVisible, getTextColor } from "../retrospectiva/cores";
+import { getTextColor } from "../retrospectiva/cores";
 import { drawPageGrain } from "../retrospectiva/graoDaPagina";
 import { getCoverArea, placeTargets } from "./alvos";
 import {
@@ -19,7 +18,6 @@ import {
   getFrameArea,
   getLinks,
   getMarkColor,
-  type Link,
   type MarkedTarget,
 } from "./marcas";
 import { getPulseState } from "./pulso";
@@ -30,8 +28,6 @@ const GRAIN_INTERVAL = 200;
 const CAPTION_SIZE = 30;
 const CAPTION_PADDING = 14;
 const CAPTION_MARGIN = 56;
-const EDGE = 4;
-const LINK_EDGE = 2;
 
 type Page = { width: number; height: number };
 
@@ -125,26 +121,16 @@ const applyPulse = (scene: TraceScene, state: PulseState): TraceScene => ({
   hasLinks: scene.hasLinks && state === "video",
 });
 
-const drawLinkEdges = (context: CanvasRenderingContext2D, links: Link[]) =>
-  drawLinks(
-    context,
-    links.map((link) => ({ ...link, color: getReadableColor(link.color) })),
-    LINK_EDGE,
-  );
-
-const drawMarkEdge = (
-  context: CanvasRenderingContext2D,
-  target: MarkedTarget,
-  scene: TraceScene,
-) => {
-  context.save();
-  context.translate(EDGE, EDGE);
-  drawMark(
-    context,
-    { ...target, color: getReadableColor(target.color) },
-    scene,
-  );
-  context.restore();
+const snapArea = ({ x, y, width, height }: Area, scale: number): Area => {
+  const snap = (value: number) => Math.round(value * scale) / scale;
+  const left = snap(x);
+  const top = snap(y);
+  return {
+    x: left,
+    y: top,
+    width: snap(x + width) - left,
+    height: snap(y + height) - top,
+  };
 };
 
 export const getPageScale = (
@@ -185,35 +171,24 @@ export const drawTrace = (
   const pulse =
     settings.background === "pulso" ? getPulseState(clockMs, settings) : null;
   const scene = pulse ? applyPulse(settings, pulse) : settings;
-  const { paperColor } = scene;
-  const getColor = (id: number) => {
-    const color = getMarkColor(scene, id);
-    return pulse === "vazado"
-      ? ensureVisible(color, paperColor, getTextColor(paperColor))
-      : color;
-  };
+  const scale = getPageScale(context, TRACE_SIZES[scene.format]);
   const page = TRACE_SIZES[scene.format];
   const cover = getCoverArea(source, page);
   const targets = placeTargets(map, timeMs, scene, cover, page).map(
     (target): MarkedTarget => ({
       ...target,
-      frame: getFrameArea(target.area, scene.markSize),
-      color: getColor(target.id),
+      frame: snapArea(getFrameArea(target.area, scene.markSize), scale),
+      color: getMarkColor(settings, target.id),
     }),
   );
 
   context.save();
-  const scale = preparePage(context, page);
+  preparePage(context, page);
   drawSurface(context, source, scene, page, cover, targets);
   if (scene.hasLinks) {
-    const links = getLinks(targets, page, map.hasFixedOrder);
-    if (pulse === "video") drawLinkEdges(context, links);
-    drawLinks(context, links);
+    drawLinks(context, getLinks(targets, page, map.hasFixedOrder));
   }
-  targets.forEach((target) => {
-    if (pulse === "video") drawMarkEdge(context, target, scene);
-    drawMark(context, target, scene);
-  });
+  targets.forEach((target) => drawMark(context, target, scene));
   if (scene.hasCaption) drawCaption(context, scene, page);
   drawPageGrain(
     context,

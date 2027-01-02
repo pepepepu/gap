@@ -5,6 +5,7 @@ import {
   type Detection,
   type TargetSetup,
   type TargetSize,
+  type TraceFocus,
   type TraceMap,
   type TraceScene,
   type TraceSettings,
@@ -18,6 +19,7 @@ type Processing = "analise" | "video";
 
 export interface TraceMedia extends Trim {
   player: ClipPlayer;
+  focus?: TraceFocus;
 }
 
 export interface TraceClip extends TraceMedia {

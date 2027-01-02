@@ -2,6 +2,7 @@ import { TRACE_MODE } from "../../constants/modos";
 import {
   TARGET_WINDOWS,
   TRACE_SIZES,
+  type SourceFrame,
   type TargetSetup,
   type TraceScene,
 } from "../../constants/rastro";
@@ -25,7 +26,7 @@ const findNearest = ({ anchors }: TargetSetup, time: number) =>
 
 export const drawAnchors = (
   context: CanvasRenderingContext2D,
-  source: { width: number; height: number },
+  source: SourceFrame,
   { format, font }: Pick<TraceScene, "format" | "font">,
   targets: TargetSetup[],
   selectedTarget: number | null,

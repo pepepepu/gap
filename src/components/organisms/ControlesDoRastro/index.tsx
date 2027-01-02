@@ -61,7 +61,7 @@ import { TrechoDoRastro } from "../TrechoDoRastro";
 
 const VideoRow = styled.div`
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) 176px;
   gap: 8px;
 `;
 
@@ -70,6 +70,12 @@ const LoadButton = styled(Button)`
     gap: 6px;
     padding: 0 4px;
     font-size: 0.75rem;
+  }
+`;
+
+const LongLabel = styled.span`
+  @media (max-width: 359px) {
+    display: none;
   }
 `;
 
@@ -254,11 +260,15 @@ export const ControleVideoDoRastro: React.FC<ControleVideoDoRastroProps> = ({
   const loadButton = (
     <LoadButton
       fullWidth
+      aria-label={clip ? "Trocar vídeo" : "Carregar vídeo"}
       variant={clip ? "secondary" : "primary"}
       onClick={openFilePicker}
     >
       <Icone name="filme" size="1.1rem" />
-      {clip ? "Trocar vídeo" : "Carregar vídeo"}
+      <span>
+        {clip ? "Trocar" : "Carregar"}
+        <LongLabel> vídeo</LongLabel>
+      </span>
     </LoadButton>
   );
   const note = (

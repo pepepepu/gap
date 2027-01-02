@@ -8,9 +8,14 @@ import { changeDetection, openExample } from "../../hooks/analiseDoRastro";
 import { useRastroStore, type TraceClip } from "../../store/useRastroStore";
 import type { ClipPlayer } from "../../utils/clipe";
 import { getCoverArea, getTargetsAt, placeTargets } from "./alvos";
-import { EXAMPLE_DURATION, EXAMPLE_MAP, EXAMPLE_SIZE } from "./exemplo";
+import {
+  EXAMPLE_DURATION,
+  EXAMPLE_FOCUS,
+  EXAMPLE_MAP,
+  EXAMPLE_SIZE,
+} from "./exemplo";
 
-const FORMATS: TraceFormat[] = ["9:16", "4:5", "1:1"];
+const FORMATS: TraceFormat[] = ["9:16", "4:5", "1:1", "16:9"];
 const SCENE = { sensitivity: 60, maxTargets: 12 };
 const { getState } = useRastroStore;
 
@@ -60,10 +65,13 @@ describe("vídeo de exemplo do Rastro", () => {
 
   it.each(FORMATS)("mostra alvos o tempo todo em %s", (format) => {
     const page = TRACE_SIZES[format];
-    const cover = getCoverArea(EXAMPLE_SIZE, page);
+    const cover = getCoverArea(
+      { ...EXAMPLE_SIZE, focusY: EXAMPLE_FOCUS[format] },
+      page,
+    );
     for (let time = 0; time < EXAMPLE_DURATION; time += 100) {
       const placed = placeTargets(EXAMPLE_MAP, time, SCENE, cover, page);
-      expect(placed.length).toBeGreaterThan(0);
+      expect(placed.map(({ id }) => id)).toContain(1);
     }
   });
 });

@@ -8,15 +8,17 @@ import type { Area } from "../../../render/geometria";
 import { onMobile } from "../../../styles/mobile";
 import { Button } from "../../atoms";
 
-const Stage = styled.div`
+const Stage = styled.div<{ $hasClearControls: boolean }>`
   position: absolute;
-  inset: 48px;
+  inset: ${({ $hasClearControls }) =>
+    $hasClearControls ? "48px 76px" : "48px"};
   display: flex;
   align-items: center;
   justify-content: center;
 
   ${onMobile} {
-    inset: 12px;
+    inset: ${({ $hasClearControls }) =>
+      $hasClearControls ? "12px 12px 64px" : "12px"};
   }
 `;
 
@@ -78,6 +80,7 @@ interface PalcoProps {
   size: { width: number; height: number };
   label: string;
   overlay?: React.ReactNode;
+  hasClearControls?: boolean;
   onPick?: (point: { x: number; y: number }) => void;
   children?: React.ReactNode;
 }
@@ -90,6 +93,7 @@ export const Palco: React.FC<PalcoProps> = ({
   size,
   label,
   overlay,
+  hasClearControls = false,
   onPick,
   children,
 }) => {
@@ -123,7 +127,7 @@ export const Palco: React.FC<PalcoProps> = ({
         data-gestos={isEnabled}
         {...handlers}
       >
-        <Stage>
+        <Stage $hasClearControls={hasClearControls}>
           <Canvas
             ref={canvasRef}
             width={size.width}

@@ -18,6 +18,7 @@ export const TRACE_FORMAT_OPTIONS: SelectionOption<TraceFormat>[] = [
   { label: "9:16", name: "9:16, Story", value: "9:16" },
   { label: "4:5", name: "4:5, Feed", value: "4:5" },
   { label: "1:1", name: "1:1, Quadrado", value: "1:1" },
+  { label: "16:9", name: "16:9, Paisagem", value: "16:9" },
 ];
 
 export const DETECTION_OPTIONS: SelectionOption<Detection>[] = [

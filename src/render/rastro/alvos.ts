@@ -1,4 +1,9 @@
-import type { TraceMap, TraceScene, TraceTarget } from "../../constants/rastro";
+import type {
+  SourceFrame,
+  TraceMap,
+  TraceScene,
+  TraceTarget,
+} from "../../constants/rastro";
 import type { Area } from "../geometria";
 
 const MAX_THRESHOLD = 0.85;
@@ -49,7 +54,7 @@ export const getTargetsAt = (
 };
 
 export const getCoverArea = (
-  source: { width: number; height: number },
+  source: SourceFrame,
   page: { width: number; height: number },
 ): Area => {
   const scale = Math.max(
@@ -60,7 +65,13 @@ export const getCoverArea = (
   const height = source.height * scale;
   return {
     x: (page.width - width) / 2,
-    y: (page.height - height) / 2,
+    y: Math.min(
+      0,
+      Math.max(
+        page.height - height,
+        page.height / 2 - height * (source.focusY ?? 0.5),
+      ),
+    ),
     width,
     height,
   };
@@ -68,7 +79,7 @@ export const getCoverArea = (
 
 export const toSourcePoint = (
   point: { x: number; y: number },
-  source: { width: number; height: number },
+  source: SourceFrame,
   page: { width: number; height: number },
 ) => {
   const cover = getCoverArea(source, page);

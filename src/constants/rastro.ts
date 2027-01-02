@@ -1,7 +1,7 @@
 import type { FontId } from "./composicao";
 import { DEFAULT_CAPTION_NAME } from "./retrospectiva";
 
-export type TraceFormat = "9:16" | "4:5" | "1:1";
+export type TraceFormat = "9:16" | "4:5" | "1:1" | "16:9";
 export type Detection = "movimento" | "escuros" | "claros" | "alvo";
 export type AutomaticDetection = Exclude<Detection, "alvo">;
 export type TargetSize = "P" | "M" | "G";
@@ -73,10 +73,16 @@ export interface TraceScene extends TraceSettings {
   mediaColor: string | null;
 }
 
-export interface TraceSource {
-  image: CanvasImageSource;
+export type TraceFocus = Partial<Record<TraceFormat, number>>;
+
+export interface SourceFrame {
   width: number;
   height: number;
+  focusY?: number;
+}
+
+export interface TraceSource extends SourceFrame {
+  image: CanvasImageSource;
 }
 
 export const TRACE_SIZES: Record<
@@ -86,6 +92,7 @@ export const TRACE_SIZES: Record<
   "9:16": { width: 1080, height: 1920 },
   "4:5": { width: 1080, height: 1350 },
   "1:1": { width: 1080, height: 1080 },
+  "16:9": { width: 1920, height: 1080 },
 };
 
 export const ANALYSIS_SIZE = 176;

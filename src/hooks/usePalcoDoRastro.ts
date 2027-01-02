@@ -9,6 +9,7 @@ import { useShallow } from "zustand/react/shallow";
 import {
   getTraceCaption,
   TRACE_SIZES,
+  type SourceFrame,
   type TargetSetup,
   type TraceMap,
   type TraceScene,
@@ -91,7 +92,7 @@ export const usePalcoDoRastro = () => {
   const finishDrawing = useCallback(
     (
       context: CanvasRenderingContext2D,
-      source: { width: number; height: number },
+      source: SourceFrame,
       stage: Stage,
       time: number,
       viewTime: number,
@@ -122,7 +123,7 @@ export const usePalcoDoRastro = () => {
         fillStage(context);
         return;
       }
-      const { player, start } = stage.media;
+      const { player, start, focus } = stage.media;
       const { video } = player;
       if (video.seeking) return;
       if (!hasPicture(video)) {
@@ -133,6 +134,7 @@ export const usePalcoDoRastro = () => {
         image: video,
         width: video.videoWidth,
         height: video.videoHeight,
+        focusY: focus?.[format],
       };
       if (useRastroStore.getState().isScrubbing) {
         drawPlainFrame(context, source, format);
@@ -230,7 +232,11 @@ export const usePalcoDoRastro = () => {
   const pickTarget = (point: { x: number; y: number }) => {
     const video = player?.video;
     const source = video
-      ? { width: video.videoWidth, height: video.videoHeight }
+      ? {
+          width: video.videoWidth,
+          height: video.videoHeight,
+          focusY: media?.focus?.[scene.format],
+        }
       : EXAMPLE_SIZE;
     const position = toSourcePoint(point, source, TRACE_SIZES[scene.format]);
     setIsPlaying(false);

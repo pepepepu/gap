@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { PulseState, TraceMap, TraceScene } from "../../constants/rastro";
+import type {
+  PulseState,
+  TraceMap,
+  TraceMark,
+  TraceScene,
+} from "../../constants/rastro";
 import { selectTraceScene, useRastroStore } from "../../store/useRastroStore";
 import { createContext } from "../../testes/contexto";
 import { getContrast } from "../../utils/cor";
@@ -175,7 +180,7 @@ describe("desenho do Pulso", () => {
     expect(getPage(draw({}, 1000, 999).calls)).toBeDefined();
   });
 
-  it("mantém a ficha e as marcas legíveis sobre qualquer papel", () => {
+  it("mantém a ficha legível sobre qualquer papel", () => {
     ["#FFFFFF", "#F2F2EC", "#141416", "#00AEEF", "#FFD600", "#808080"].forEach(
       (pulseColor) => {
         const { calls } = draw({ pulseColor, mark: "mira" }, 500);
@@ -183,28 +188,95 @@ describe("desenho do Pulso", () => {
         expect(
           getContrast(String(caption?.[1]), pulseColor),
         ).toBeGreaterThanOrEqual(4.5);
-        const marks = calls.filter(
-          ([key, , , , , width]) =>
-            key === "fillRect" && (width === 28 || width === 4),
-        );
-        expect(marks.length).toBeGreaterThan(0);
-        marks.forEach(([, color]) =>
-          expect(getContrast(String(color), pulseColor)).toBeGreaterThanOrEqual(
-            3,
-          ),
-        );
       },
     );
   });
 
-  it("dá borda de contraste às marcas sobre o vídeo", () => {
-    const { calls } = draw({ mark: "mira", hasCaption: false }, 1200);
-    const colors = new Set(
-      calls.filter(([key]) => key === "fillRect").map(([, color]) => color),
-    );
-    expect(colors.size).toBe(2);
-    const [first, second] = [...colors].map(String);
-    expect(getContrast(first, second)).toBeGreaterThan(4.5);
+  const PAPER = "#F2F2EC";
+  const INK = "#141416";
+  const PHASES: [string, Partial<TraceScene>, number][] = [
+    ["Pulso vazado", { background: "pulso", pulseColor: PAPER }, 500],
+    ["Pulso no flash", { background: "pulso", pulseColor: PAPER }, 1200],
+    ["Vazado", { background: "vazado", paperColor: PAPER }, 500],
+  ];
+  const MARKS: TraceMark[] = [
+    "barras",
+    "colchetes",
+    "mira",
+    "indice",
+    "palavra",
+    "blocos",
+  ];
+  const getColors = (calls: unknown[][]) => {
+    const painted = calls.flatMap(([key, fill, stroke]) => {
+      if (key === "fillRect" || key === "fill" || key === "fillText") {
+        return [fill];
+      }
+      return key === "stroke" ? [stroke] : [];
+    });
+    return new Set(painted);
+  };
+
+  describe.each(PHASES)("cor das marcas em %s", (_, settings, time) => {
+    it.each(MARKS)("usa só a cor escolhida em %s", (mark) => {
+      ["#F5C400", "#00AEEF"].forEach((markColor) => {
+        const { calls } = draw(
+          { ...settings, mark, markColor, hasCaption: false, hasLinks: true },
+          time,
+        );
+        const colors = getColors(calls);
+        expect(colors).toContain(markColor);
+        [markColor, PAPER, INK].forEach((color) => colors.delete(color));
+        expect([...colors]).toEqual([]);
+      });
+    });
+
+    it("desenha cada marca uma única vez, sem contorno nem sombra", () => {
+      const { calls } = draw(
+        { ...settings, mark: "mira", hasCaption: false },
+        time,
+      );
+      const marks = calls.filter(
+        ([key, , , , , width]) => key === "fillRect" && width === 28,
+      );
+      expect(marks).toHaveLength(2);
+      marks.forEach(([, color]) => expect(color).toBe("#F5C400"));
+    });
+  });
+
+  it("escreve em grafite sobre a etiqueta amarela e em claro sobre a escura", () => {
+    PHASES.forEach(([, settings, time]) => {
+      const getText = (markColor: string) =>
+        draw(
+          { ...settings, mark: "indice", markColor, hasCaption: false },
+          time,
+        ).calls.find(([key]) => key === "fillText")?.[1];
+      expect(getText("#F5C400")).toBe(INK);
+      expect(getText(INK)).toBe("#FAFAF7");
+    });
+  });
+
+  it("não troca a cor sorteada nem a da mídia entre as fases", () => {
+    (["aleatorio", "midia"] as const).forEach((markColorMode) => {
+      const [paper, flash] = [500, 1200].map((time) =>
+        draw(
+          {
+            markColorMode,
+            mediaColor: "#9AB3C5",
+            pulseColor: "#F5C400",
+            mark: "mira",
+            hasCaption: false,
+          },
+          time,
+        )
+          .calls.filter(
+            ([key, , , , , width]) => key === "fillRect" && width === 28,
+          )
+          .map(([, color]) => color),
+      );
+      expect(paper).toEqual(flash);
+      if (markColorMode === "midia") expect(paper[0]).toBe("#9AB3C5");
+    });
   });
 });
 

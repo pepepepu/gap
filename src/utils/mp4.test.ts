@@ -92,6 +92,11 @@ describe("ritmo da exportação", () => {
   it("escolhe o nível conforme o tamanho", () => {
     expect(getCodecs(1080, 1920)[0]).toBe("avc1.4D0028");
     expect(getCodecs(1080, 1080)[0]).toBe("avc1.4D0028");
+    expect(getCodecs(1920, 1080)).toEqual([
+      "avc1.4D0028",
+      "avc1.42E028",
+      "avc1.640028",
+    ]);
     expect(getCodecs(2160, 2160)[0]).toBe("avc1.4D0032");
   });
 });

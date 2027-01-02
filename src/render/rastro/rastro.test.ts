@@ -457,6 +457,42 @@ describe("alvos na página", () => {
     });
   });
 
+  it("enquadra e converte o toque em 16:9", () => {
+    const wide = TRACE_SIZES["16:9"];
+    expect(wide).toEqual({ width: 1920, height: 1080 });
+    const square = { width: 1000, height: 1000 };
+    expect(getCoverArea(square, wide)).toEqual({
+      x: 0,
+      y: -420,
+      width: 1920,
+      height: 1920,
+    });
+    expect(toSourcePoint({ x: 960, y: 540 }, square, wide)).toEqual({
+      x: 0.5,
+      y: 0.5,
+    });
+    expect(toSourcePoint({ x: 480, y: 60 }, square, wide)).toEqual({
+      x: 0.25,
+      y: 0.25,
+    });
+    expect(
+      toSourcePoint({ x: 480, y: 270 }, { width: 3840, height: 2160 }, wide),
+    ).toEqual({ x: 0.25, y: 0.25 });
+  });
+
+  it("desloca o enquadramento sem abrir borda e mantém o toque exato", () => {
+    const wide = TRACE_SIZES["16:9"];
+    [0, 0.42, 1].forEach((focusY) => {
+      const source = { width: 540, height: 960, focusY };
+      const cover = getCoverArea(source, wide);
+      expect(cover.y).toBeLessThanOrEqual(0);
+      expect(cover.y + cover.height).toBeGreaterThanOrEqual(wide.height);
+      const touched = toSourcePoint({ x: 1440, y: 270 }, source, wide);
+      expect(touched.x).toBeCloseTo(0.75);
+      expect(cover.y + touched.y * cover.height).toBeCloseTo(270);
+    });
+  });
+
   it("deixa de fora alvos cortados pelo enquadramento", () => {
     const wide = { width: 1920, height: 1080 };
     const targets = placeTargets(

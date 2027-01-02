@@ -8,7 +8,6 @@ import {
 import { getContrast, getReadableColor } from "../../utils/cor";
 import { getArtFont } from "../desenho";
 import type { Area } from "../geometria";
-import { ensureVisible, getTextColor } from "../retrospectiva/cores";
 import {
   drawDelimiter,
   getSymbolAdvance,
@@ -61,29 +60,34 @@ export const getFrameArea = (
   };
 };
 
+const getPaper = ({
+  background,
+  paperColor,
+  pulseColor,
+}: Pick<TraceScene, "background" | "paperColor" | "pulseColor">) => {
+  if (background === "pulso") return pulseColor;
+  return background === "vazado" ? paperColor : null;
+};
+
 export const getMarkColor = (
-  {
-    markColorMode,
-    markColor,
-    mediaColor,
-    background,
-    paperColor,
-  }: Pick<
+  scene: Pick<
     TraceScene,
-    "markColorMode" | "markColor" | "mediaColor" | "background" | "paperColor"
+    | "markColorMode"
+    | "markColor"
+    | "mediaColor"
+    | "background"
+    | "paperColor"
+    | "pulseColor"
   >,
   id: number,
 ) => {
-  const isOnPaper = background === "vazado";
-  if (markColorMode === "midia" && mediaColor) {
-    return isOnPaper
-      ? ensureVisible(mediaColor, paperColor, getTextColor(paperColor))
-      : mediaColor;
-  }
+  const { markColorMode, markColor, mediaColor } = scene;
+  if (markColorMode === "midia" && mediaColor) return mediaColor;
   if (markColorMode === "aleatorio") {
-    const colors = isOnPaper
+    const paper = getPaper(scene);
+    const colors = paper
       ? RANDOM_COLORS.filter(
-          (color) => getContrast(color, paperColor) >= MIN_BRAND_CONTRAST,
+          (color) => getContrast(color, paper) >= MIN_BRAND_CONTRAST,
         )
       : RANDOM_COLORS;
     return colors[(id - 1) % colors.length];
@@ -351,12 +355,8 @@ export const getLinks = (
   return [...links.values()];
 };
 
-export const drawLinks = (
-  context: CanvasRenderingContext2D,
-  links: Link[],
-  extraWidth = 0,
-) => {
-  context.lineWidth = LINK_WIDTH + extraWidth;
+export const drawLinks = (context: CanvasRenderingContext2D, links: Link[]) => {
+  context.lineWidth = LINK_WIDTH;
   context.lineCap = "butt";
   links.forEach(({ fromX, fromY, toX, toY, color }) => {
     context.strokeStyle = color;

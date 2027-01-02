@@ -1,5 +1,6 @@
 import {
   ANALYSIS_STEP,
+  type TraceFocus,
   type TraceMap,
   type TraceSample,
 } from "../../constants/rastro";
@@ -8,6 +9,7 @@ import { EXAMPLE_TRACKS } from "./mapaDeExemplo";
 export const EXAMPLE_URL = `${import.meta.env.BASE_URL}rastro-demo.mp4`;
 export const EXAMPLE_DURATION = 3800;
 export const EXAMPLE_SIZE = { width: 540, height: 960 };
+export const EXAMPLE_FOCUS: TraceFocus = { "16:9": 0.38 };
 export const EXAMPLE_PALETTE = [
   "#9AB3C5",
   "#375B75",

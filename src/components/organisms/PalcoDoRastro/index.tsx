@@ -37,6 +37,7 @@ export const PalcoDoRastro: React.FC = () => {
       size={size}
       label={isExample ? "Prévia do rastro: exemplo" : "Prévia do rastro"}
       overlay={format === "9:16" && hasGuide && <GuiaStory />}
+      hasClearControls={format === "16:9"}
       onPick={canPick ? pickTarget : undefined}
     >
       {format === "9:16" && (

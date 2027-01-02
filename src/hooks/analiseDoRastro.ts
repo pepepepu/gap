@@ -10,6 +10,7 @@ import {
 } from "../constants/rastro";
 import {
   EXAMPLE_DURATION,
+  EXAMPLE_FOCUS,
   EXAMPLE_MAP,
   EXAMPLE_PALETTE,
   EXAMPLE_URL,
@@ -178,7 +179,7 @@ export const openExample = async (signal: AbortSignal) => {
       return;
     }
     const length = Math.min(duration, EXAMPLE_DURATION / 1000);
-    getState().setExample({ player, start: 0, length });
+    getState().setExample({ player, start: 0, length, focus: EXAMPLE_FOCUS });
   } catch {
     return;
   }

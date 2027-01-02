@@ -3,6 +3,7 @@ import {
   getTraceCaption,
   TRACE_FILE_NAME,
   TRACE_SIZES,
+  type TraceFocus,
   type TraceMap,
   type TraceScene,
 } from "../../constants/rastro";
@@ -19,7 +20,7 @@ const getSceneText = (scene: TraceScene) =>
 
 export const createTraceRecipe = (
   player: ClipPlayer,
-  { start, length }: Trim,
+  { start, length, focus }: Trim & { focus?: TraceFocus },
   map: TraceMap,
   scene: TraceScene,
 ): VideoRecipe => ({
@@ -29,7 +30,9 @@ export const createTraceRecipe = (
   open: async (context, signal) => {
     await loadFonts(scene.font, getSceneText(scene));
     const { video } = player;
+    const focusY = focus?.[scene.format];
     const source = {
+      focusY,
       image: video,
       width: video.videoWidth,
       height: video.videoHeight,
@@ -64,7 +67,12 @@ export const createTraceRecipe = (
         const pictureTime = await feed.read(start + time / 1000);
         drawTrace(
           context,
-          { image: canvas, width: canvas.width, height: canvas.height },
+          {
+            image: canvas,
+            width: canvas.width,
+            height: canvas.height,
+            focusY,
+          },
           map,
           scene,
           Math.max(0, pictureTime - start) * 1000,
