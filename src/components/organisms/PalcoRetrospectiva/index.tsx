@@ -3,8 +3,11 @@ import { VIDEO_SIZE } from "../../../constants/retrospectiva";
 import type { FramingTarget } from "../../../hooks/useGestosDaMidia";
 import { usePalcoRetrospectiva } from "../../../hooks/usePalcoRetrospectiva";
 import { useTemporada } from "../../../hooks/useTemporada";
+import type { Point } from "../../../render/geometria";
+import { findDayAt } from "../../../render/retrospectiva/calendario";
 import {
   selectFocusedPhoto,
+  selectScene,
   useRetrospectivaStore,
 } from "../../../store/useRetrospectivaStore";
 import { Icone } from "../../atoms";
@@ -22,10 +25,12 @@ const FRAMING_TARGET: FramingTarget = {
 
 interface PalcoRetrospectivaProps {
   isSuspended: boolean;
+  onOpenPhoto: () => void;
 }
 
 export const PalcoRetrospectiva: React.FC<PalcoRetrospectivaProps> = ({
   isSuspended,
+  onOpenPhoto,
 }) => {
   const season = useTemporada();
   const { canvasRef, gapRef, isPlaying, canPlay, togglePlayback } =
@@ -35,6 +40,21 @@ export const PalcoRetrospectiva: React.FC<PalcoRetrospectivaProps> = ({
   );
   const leftText = useRetrospectivaStore((state) => state.leftText);
   const rightText = useRetrospectivaStore((state) => state.rightText);
+  const canPick = useRetrospectivaStore(
+    ({ model, photos, processing, focusId }) =>
+      model === "calendar" &&
+      photos.length > 0 &&
+      processing === null &&
+      focusId === null,
+  );
+  const openDay = (point: Point) => {
+    const state = getState();
+    const day = findDayAt(selectScene(state), point);
+    const photo = state.photos.find((item) => day !== null && item.day === day);
+    if (!photo) return;
+    state.setFocus(photo.id);
+    onOpenPhoto();
+  };
   const label = isPlaying ? "Pausar" : "Reproduzir";
 
   return (
@@ -43,6 +63,7 @@ export const PalcoRetrospectiva: React.FC<PalcoRetrospectivaProps> = ({
       gapRef={gapRef}
       target={FRAMING_TARGET}
       isEnabled={canFrame}
+      onPick={canPick ? openDay : undefined}
       size={VIDEO_SIZE}
       label={`${season.previewLabel}: ${leftText} ${rightText}`}
     >

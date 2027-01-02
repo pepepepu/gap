@@ -13,6 +13,7 @@ export interface ModelFrame {
   step: number;
   steps: number;
   stepDuration: number;
+  paper: string;
   textColor: string;
   plate: string | null;
   paintImage: ImagePainter;

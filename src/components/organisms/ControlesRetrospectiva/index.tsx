@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { useShallow } from "zustand/react/shallow";
 import { FONT_OPTIONS } from "../../../constants/opcoes";
 import {
+  CALENDAR_RHYTHM_OPTIONS,
   CAPTION_OPTIONS,
   CHOREOGRAPHY_OPTIONS,
   COLOR_MODE_OPTIONS,
@@ -47,6 +48,7 @@ import {
   SelectionGroup,
   Slider,
 } from "../../molecules";
+import { ControleDoMes } from "../ControleDoCalendario";
 import { ControleImagemDeFundo } from "../ControleImagemDeFundo";
 
 interface ControleEstiloRetrospectivaProps {
@@ -120,17 +122,20 @@ export const ControleModelo: React.FC = () => {
   const gridSize = useRetrospectivaStore((state) => state.gridSize);
   const choreography = useRetrospectivaStore((state) => state.choreography);
   const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
+  const setModel = useRetrospectivaStore((state) => state.setModel);
 
   return (
     <>
       <SelectionGroup
         label="Modelo"
         value={model}
-        onChange={(value) => updateSettings({ model: value })}
+        onChange={setModel}
         options={MODEL_OPTIONS}
         isStacked
+        hideIconsOnMobile
       />
-      {model === "single" ? (
+      {model === "calendar" && <ControleDoMes />}
+      {model === "single" && (
         <SelectionGroup
           label="Proporção do vão"
           mobileLabel="Proporção"
@@ -140,7 +145,8 @@ export const ControleModelo: React.FC = () => {
           isStacked
           hideIconsOnMobile
         />
-      ) : (
+      )}
+      {model === "grid" && (
         <>
           <SelectionGroup
             label="Quantidade de vãos"
@@ -397,7 +403,8 @@ export const ControleRitmo: React.FC = () => {
   const scene = useRetrospectivaStore(useShallow(selectScene));
   const updateSettings = useRetrospectivaStore((state) => state.updateSettings);
   const shuffleSeed = useRetrospectivaStore((state) => state.shuffleSeed);
-  const { duration, pace, order, coverPause } = scene;
+  const { duration, pace, order, coverPause, calendarRhythm } = scene;
+  const isCalendar = scene.model === "calendar";
 
   const changeOrder = (value: PhotoOrder) => {
     if (value === "aleatoria" && order === "aleatoria") shuffleSeed();
@@ -414,7 +421,7 @@ export const ControleRitmo: React.FC = () => {
         aside={
           <Duration aria-label="Duração do vídeo">
             {formatSeconds(obterDuracaoCicloMs(scene))} · {getImageCount(scene)}{" "}
-            frames
+            {isCalendar ? "dias" : "frames"}
           </Duration>
         }
         isStacked
@@ -428,25 +435,36 @@ export const ControleRitmo: React.FC = () => {
           isStacked
           hideIconsOnMobile
         />
-        <SelectionGroup
-          label="Ordem"
-          value={order}
-          onChange={changeOrder}
-          options={
-            order === "aleatoria" ? SHUFFLED_ORDER_OPTIONS : ORDER_OPTIONS
-          }
-          action={
-            !isMobile &&
-            order === "aleatoria" && (
-              <Button onClick={shuffleSeed}>
-                <Icone name="embaralhar" size="1.1rem" />
-                Sortear
-              </Button>
-            )
-          }
-          isStacked
-          hideLabelsOnMobile
-        />
+        {isCalendar ? (
+          <SelectionGroup
+            label="Animação"
+            value={calendarRhythm}
+            onChange={(value) => updateSettings({ calendarRhythm: value })}
+            options={CALENDAR_RHYTHM_OPTIONS}
+            isStacked
+            hideIconsOnMobile
+          />
+        ) : (
+          <SelectionGroup
+            label="Ordem"
+            value={order}
+            onChange={changeOrder}
+            options={
+              order === "aleatoria" ? SHUFFLED_ORDER_OPTIONS : ORDER_OPTIONS
+            }
+            action={
+              !isMobile &&
+              order === "aleatoria" && (
+                <Button onClick={shuffleSeed}>
+                  <Icone name="embaralhar" size="1.1rem" />
+                  Sortear
+                </Button>
+              )
+            }
+            isStacked
+            hideLabelsOnMobile
+          />
+        )}
       </RhythmRow>
       <SelectionGroup
         label="Pausa na capa"

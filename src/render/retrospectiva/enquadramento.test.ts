@@ -246,6 +246,7 @@ describe("enquadramento no lote", () => {
     getState().addPhoto({
       ...createSample(),
       name: "video.mp4",
+      lastModified: 0,
       clip: { file: new Blob(["video"]), duration: 9, start: 0, length: 2.5 },
     });
     getState().finishProcessing("importacao");

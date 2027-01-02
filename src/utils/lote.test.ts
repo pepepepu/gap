@@ -82,6 +82,7 @@ describe("liberação dos quadros", () => {
     );
     getState().addPhoto({
       name: "video.mp4",
+      lastModified: 0,
       source: frames[12],
       frames,
       clip: null,

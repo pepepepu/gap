@@ -1,5 +1,6 @@
-import React, { memo, useLayoutEffect, useMemo, useState } from "react";
+import React, { memo, useEffect, useMemo, useRef } from "react";
 import styled from "styled-components";
+import { getDayLabel } from "../../../constants/calendario";
 import { createPhotoSwatches } from "../../../constants/cores";
 import { SYMBOL_COLORS } from "../../../constants/opcoesRetrospectiva";
 import {
@@ -16,6 +17,7 @@ import { getReadableColor } from "../../../utils/cor";
 import { extractColors } from "../../../utils/paleta";
 import { Button, Icone, MiniaturaDeFoto, Text } from "../../atoms";
 import { FaixaDeCores } from "../../molecules";
+import { ControleDoDia } from "../ControleDoCalendario";
 import { EnquadramentoDaMidia } from "../EnquadramentoDaMidia";
 import { TrechoDoVideo } from "../TrechoDoVideo";
 
@@ -29,6 +31,7 @@ interface MiniaturaProps {
   photo: RetrospectivePhoto;
   position: number;
   isCover: boolean;
+  hasDay: boolean;
   onOpen: (id: number) => void;
 }
 
@@ -95,6 +98,11 @@ const CoverLabel = styled.span`
   font-weight: 600;
 `;
 
+const DayLabel = styled(CoverLabel)`
+  background-color: ${({ theme }) => theme.colors.background};
+  color: ${({ theme }) => theme.colors.ink};
+`;
+
 const VideoLabel = styled.span`
   position: absolute;
   top: 0;
@@ -152,16 +160,19 @@ const RestoreButton = styled.button`
 
 const getKind = ({ frames }: RetrospectivePhoto) => (frames ? "Vídeo" : "Foto");
 
+const getDayName = ({ day }: RetrospectivePhoto) =>
+  day === null ? "Sem dia" : `Dia ${getDayLabel(day)}`;
+
 const getTarget = (photo: RetrospectivePhoto, position: number) =>
   `${photo.frames ? "do vídeo" : "da foto"} ${position}`;
 
 const Miniatura = memo<MiniaturaProps>(
-  ({ photo, position, isCover, onOpen }) => (
+  ({ photo, position, isCover, hasDay, onOpen }) => (
     <Item>
       <OpenButton
         type="button"
         $isCover={isCover}
-        aria-label={`Opções ${getTarget(photo, position)}${isCover ? ", capa final" : ""}`}
+        aria-label={`Opções ${getTarget(photo, position)}${hasDay ? `, ${getDayName(photo)}` : ""}${isCover ? ", capa final" : ""}`}
         title={photo.name}
         onClick={() => onOpen(photo.id)}
       >
@@ -177,7 +188,8 @@ const Miniatura = memo<MiniaturaProps>(
         <ColorLabel $color={photo.color}>
           <Icone name="ajustar" size="18px" />
         </ColorLabel>
-        {isCover && <CoverLabel>Capa</CoverLabel>}
+        {hasDay && <DayLabel>{getDayName(photo)}</DayLabel>}
+        {isCover && !hasDay && <CoverLabel>Capa</CoverLabel>}
       </OpenButton>
     </Item>
   ),
@@ -204,11 +216,15 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
     [photo.originalColor, photo.source],
   );
 
-  useLayoutEffect(() => {
-    const { setFocus } = useRetrospectivaStore.getState();
-    setFocus(photo.id);
-    return () => setFocus(null);
-  }, [photo.id]);
+  const isCalendar = useRetrospectivaStore(
+    (state) => state.model === "calendar",
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(
+    () => containerRef.current?.scrollIntoView({ block: "nearest" }),
+    [],
+  );
 
   const handleRemove = () => {
     onClose();
@@ -216,11 +232,15 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
   };
 
   return (
-    <Container role="group" aria-label={`Opções ${getTarget(photo, position)}`}>
+    <Container
+      ref={containerRef}
+      role="group"
+      aria-label={`Opções ${getTarget(photo, position)}`}
+    >
       <Toolbar>
         <ActionButton onClick={onClose}>
           <Icone name="voltar" size="1rem" />
-          {getKind(photo)} {position}
+          {isCalendar ? getDayName(photo) : `${getKind(photo)} ${position}`}
         </ActionButton>
         <ActionButton
           variant={isCover ? "primary" : "secondary"}
@@ -241,6 +261,7 @@ const OpcoesDaFoto: React.FC<OpcoesDaFotoProps> = ({
         ratio={focusRatio}
         onChange={(framing) => setFraming(photo.id, framing)}
       />
+      {isCalendar && <ControleDoDia photo={photo} />}
       {photo.clip && <TrechoDoVideo photo={photo} />}
       <FaixaDeCores
         label={`Cor ${getTarget(photo, position)}`}
@@ -269,7 +290,18 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
   const photos = useRetrospectivaStore((state) => state.photos);
   const coverId = useRetrospectivaStore(selectCoverId);
   const clearPhotos = useRetrospectivaStore((state) => state.clearPhotos);
-  const [openPhotoId, setOpenPhotoId] = useState<number | null>(null);
+  const openPhotoId = useRetrospectivaStore((state) => state.focusId);
+  const setOpenPhotoId = useRetrospectivaStore((state) => state.setFocus);
+  const isCalendar = useRetrospectivaStore(
+    (state) => state.model === "calendar",
+  );
+  const listed = photos.map((photo, index) => ({ photo, position: index + 1 }));
+  if (isCalendar) {
+    listed.sort(
+      (first, second) =>
+        (first.photo.day ?? Infinity) - (second.photo.day ?? Infinity),
+    );
+  }
   const openIndex = photos.findIndex(({ id }) => id === openPhotoId);
   const isFull = photos.length >= MAX_PHOTOS;
 
@@ -301,17 +333,18 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
       </Toolbar>
       <Text size="0.75rem" color="muted" style={{ lineHeight: 1.4 }}>
         {photos.length > 0
-          ? `${photos.length}/${MAX_PHOTOS} · Toque na miniatura para enquadrar, mudar a cor ou definir a capa.`
+          ? `${photos.length}/${MAX_PHOTOS} · Toque na miniatura${isCalendar ? " ou no dia do calendário para trocar o dia," : " para"} enquadrar, mudar a cor ou definir a capa.`
           : `Até ${MAX_PHOTOS} fotos e vídeos (no máximo ${MAX_VIDEOS} vídeos). De cada vídeo entram até ${SAMPLE_LENGTH.toLocaleString("pt-BR")}s, sem som, no trecho que você escolher. O último item vira a capa final.`}
       </Text>
       {photos.length > 0 && (
         <Grid>
-          {photos.map((photo, index) => (
+          {listed.map(({ photo, position }) => (
             <Miniatura
               key={photo.id}
               photo={photo}
-              position={index + 1}
+              position={position}
               isCover={photo.id === coverId}
+              hasDay={isCalendar}
               onOpen={setOpenPhotoId}
             />
           ))}

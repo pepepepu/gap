@@ -18,6 +18,9 @@ export const getSampleTimes = ({ start, length }: Trim) => {
 export const getVideoTick = (timeMs: number) =>
   Math.floor(Math.max(0, timeMs) / FRAME_DURATION + PRECISION);
 
+export const getVideoStart = (timeMs: number) =>
+  getVideoTick(timeMs) * FRAME_DURATION;
+
 export const getVideoFrame = (timeMs: number, frames: number) =>
   getVideoTick(timeMs) % frames;
 

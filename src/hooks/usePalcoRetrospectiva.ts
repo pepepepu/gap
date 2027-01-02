@@ -40,6 +40,8 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
     duration,
     pace,
     coverPause,
+    calendarMonth,
+    calendarRhythm,
   } = scene;
   const { readyFont, version } = useFontes(
     font,
@@ -71,7 +73,15 @@ export const usePalcoRetrospectiva = (isSuspended: boolean) => {
   const frameRef = useRef("");
   const isScrubbing = scrub !== null;
   const hasPhotos = photos.length > 0;
-  const layoutKey = [model, choreography, duration, pace, coverPause].join();
+  const layoutKey = [
+    model,
+    choreography,
+    calendarMonth,
+    calendarRhythm,
+    duration,
+    pace,
+    coverPause,
+  ].join();
   const previousRef = useRef({ hasPhotos, coverId, layoutKey });
 
   const draw = useCallback((isForced: boolean) => {

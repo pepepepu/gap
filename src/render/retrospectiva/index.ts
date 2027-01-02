@@ -7,6 +7,7 @@ import {
 } from "../../constants/retrospectiva";
 import type { Area } from "../geometria";
 import { theme } from "../../styles/theme";
+import { drawCalendar, drawFocusedDay } from "./calendario";
 import { getPaperColor, getSymbolColor } from "./cores";
 import { drawBackground, getSurface } from "./fundo";
 import { drawPageGrain } from "./graoDaPagina";
@@ -27,6 +28,7 @@ export { obterDuracaoCicloMs } from "./tempo";
 const RENDERERS: Record<Model, ModelRenderer> = {
   single: drawSingleGap,
   grid: drawGrid,
+  calendar: drawCalendar,
 };
 
 const CAPTION_SIZE = 30;
@@ -93,11 +95,14 @@ const drawPage = (
   drawModel(context, {
     ...moment,
     scene,
+    paper,
     textColor,
     plate,
     paintImage,
     getColor: (image, position) =>
-      getSymbolColor(scene, paper, symbolText, image, position),
+      scene.model === "calendar" && plate
+        ? getSymbolColor(scene, plate, textColor, image, position)
+        : getSymbolColor(scene, paper, symbolText, image, position),
   });
 
   if (scene.hasCaption) drawCaption(context, scene, textColor, plate);
@@ -126,6 +131,7 @@ export const drawRetrospective = (
 const FOCUS_RENDERERS: Record<Model, ModelRenderer> = {
   single: drawSingleGap,
   grid: drawFocusedCell,
+  calendar: drawFocusedDay,
 };
 
 const FOCUS_MOMENT: Moment = {

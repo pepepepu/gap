@@ -45,7 +45,12 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const addVideo = async () => {
   const sample = await createVideoSample(file, 720, signal);
   getState().startProcessing("importacao");
-  getState().addPhoto({ name: "video.mp4", ...sample, color: "#111111" });
+  getState().addPhoto({
+    name: "video.mp4",
+    lastModified: 0,
+    ...sample,
+    color: "#111111",
+  });
   getState().finishProcessing("importacao");
   return getState().photos[getState().photos.length - 1];
 };

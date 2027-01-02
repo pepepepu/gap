@@ -1,3 +1,4 @@
+import { MIN_CALENDAR_MONTH } from "../constants/calendario";
 import {
   DEFAULT_FRAMING,
   type RetrospectivePhoto,
@@ -20,6 +21,9 @@ const createPhotos = (
     framing: DEFAULT_FRAMING,
     color: "#141416",
     originalColor: "#141416",
+    lastModified: 0,
+    day: index + 1,
+    hasOwnDay: false,
   }));
 
 export const createScene = (
@@ -31,6 +35,8 @@ export const createScene = (
   gapRatio: "retrato",
   gridSize: "9",
   choreography: "cascata",
+  calendarMonth: MIN_CALENDAR_MONTH,
+  calendarRhythm: "cascata",
   photos: createPhotos(photoCount, videoIds),
   coverId: null,
   background: null,

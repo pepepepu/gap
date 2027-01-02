@@ -14,7 +14,8 @@ export const createRetrospectiveRecipe = (
 ): VideoRecipe => ({
   ...VIDEO_SIZE,
   duration: obterDuracaoCicloMs(scene),
-  getFileName: () => getSeason().fileName,
+  getFileName: () =>
+    scene.model === "calendar" ? "gap-calendario" : getSeason().fileName,
   open: async (context) => {
     await loadFonts(
       scene.font,

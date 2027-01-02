@@ -4,18 +4,30 @@ import {
   MAX_PHOTOS,
   type BackgroundImage,
   type Framing,
+  type Model,
   type RetrospectivePhoto,
   type RetrospectiveScene,
   type RetrospectiveSettings,
 } from "../constants/retrospectiva";
+import {
+  clampCalendarMonth,
+  getMaxCalendarMonth,
+  getMonthDays,
+  getMonthTexts,
+} from "../constants/calendario";
 import type { Trim } from "../constants/clipe";
 import { getSeason, type Season } from "../constants/temporada";
+import { getCoverIndex } from "../render/retrospectiva/tempo";
 import { theme } from "../styles/theme";
+import { assignDays, changeDay, moveToMonth } from "../utils/diasDoCalendario";
 import { releaseCanvas } from "../utils/imagem";
 
 export type Processing = "importacao" | "fundo" | "trecho" | "video";
 
-type NewPhoto = Omit<RetrospectivePhoto, "id" | "originalColor" | "framing">;
+type NewPhoto = Omit<
+  RetrospectivePhoto,
+  "id" | "originalColor" | "framing" | "day" | "hasOwnDay"
+>;
 
 interface NewSample {
   source: HTMLCanvasElement;
@@ -26,6 +38,11 @@ interface NewSample {
 }
 
 interface RetrospectivaState extends RetrospectiveScene {
+  isMonthChosen: boolean;
+  setModel: (model: Model) => void;
+  setCalendarMonth: (month: number) => void;
+  placePhotos: () => void;
+  setPhotoDay: (id: number, day: number) => void;
   processing: Processing | null;
   scrub: { frame: HTMLCanvasElement } | null;
   setScrubFrame: (frame: HTMLCanvasElement | null) => void;
@@ -66,6 +83,48 @@ const renewSeasonTexts = (
   if (season === textSeason || !isUntouched) return {};
   textSeason = season;
   return getSeasonTexts(season);
+};
+
+type SideTexts = Pick<RetrospectiveSettings, "leftText" | "rightText">;
+
+const hasTexts = (state: SideTexts, { leftText, rightText }: SideTexts) =>
+  state.leftText === leftText && state.rightText === rightText;
+
+const isAutomaticText = (state: RetrospectiveSettings) =>
+  hasTexts(
+    state,
+    state.model === "calendar"
+      ? getMonthTexts(state.calendarMonth)
+      : textSeason,
+  );
+
+const suggestTexts = (
+  state: RetrospectiveSettings,
+  model: Model,
+  month: number,
+) => {
+  if (!isAutomaticText(state)) return {};
+  return model === "calendar"
+    ? getMonthTexts(month)
+    : getSeasonTexts(textSeason);
+};
+
+const openMonth = (
+  state: RetrospectiveScene & { isMonthChosen: boolean },
+  model: Model,
+) => {
+  const calendarMonth = state.isMonthChosen
+    ? clampCalendarMonth(state.calendarMonth)
+    : getMaxCalendarMonth();
+  return {
+    model,
+    calendarMonth,
+    photos:
+      calendarMonth === state.calendarMonth
+        ? state.photos
+        : moveToMonth(state.photos, calendarMonth),
+    ...suggestTexts(state, model, calendarMonth),
+  };
 };
 
 const releasePhotos = (
@@ -120,7 +179,11 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
       processing: null,
       scrub: null,
       focusId: null,
-      ...renewSeasonTexts(state),
+      isMonthChosen: false,
+      calendarMonth: getMaxCalendarMonth(),
+      ...(state.model === "calendar"
+        ? suggestTexts(state, state.model, getMaxCalendarMonth())
+        : renewSeasonTexts(state)),
     }));
     releasePhotos(photos);
     releaseBackground(background);
@@ -129,6 +192,9 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
   gapRatio: "retrato",
   gridSize: "9",
   choreography: "cascata",
+  calendarMonth: getMaxCalendarMonth(),
+  calendarRhythm: "cascata",
+  isMonthChosen: false,
   photos: [],
   coverId: null,
   background: null,
@@ -151,6 +217,33 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
   updateSettings: (settings) => {
     if (get().processing === null) set(settings);
   },
+  setModel: (model) => {
+    const state = get();
+    if (state.processing === null) set(openMonth(state, model));
+  },
+  setCalendarMonth: (month) => {
+    const state = get();
+    const calendarMonth = clampCalendarMonth(month);
+    if (state.processing !== null || calendarMonth === state.calendarMonth) {
+      return;
+    }
+    set({
+      calendarMonth,
+      isMonthChosen: true,
+      photos: moveToMonth(state.photos, calendarMonth),
+      ...suggestTexts(state, state.model, calendarMonth),
+    });
+  },
+  placePhotos: () =>
+    set(({ photos, calendarMonth }) => ({
+      photos: assignDays(photos, calendarMonth),
+    })),
+  setPhotoDay: (id, day) => {
+    const { photos, processing, calendarMonth } = get();
+    const isInMonth = day >= 1 && day <= getMonthDays(calendarMonth);
+    if (processing !== null || !isInMonth) return;
+    set({ photos: changeDay(photos, id, day) });
+  },
   shuffleSeed: () => {
     if (get().processing !== null) return;
     set({ seed: Math.floor(Math.random() * 1000000) });
@@ -167,6 +260,8 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
       id: lastPhotoId,
       originalColor: newPhoto.color,
       framing: DEFAULT_FRAMING,
+      day: null,
+      hasOwnDay: false,
     };
     set((state) => ({ photos: [...state.photos, photo] }));
   },
@@ -215,7 +310,10 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
     if (get().processing !== null) return;
     const removed = get().photos.filter((photo) => photo.id === id);
     set((state) => {
-      const photos = state.photos.filter((photo) => photo.id !== id);
+      const photos = assignDays(
+        state.photos.filter((photo) => photo.id !== id),
+        state.calendarMonth,
+      );
       return {
         photos,
         coverId: state.coverId === id ? null : state.coverId,
@@ -253,6 +351,8 @@ export const selectScene = (state: RetrospectivaState): RetrospectiveScene => ({
   gapRatio: state.gapRatio,
   gridSize: state.gridSize,
   choreography: state.choreography,
+  calendarMonth: state.calendarMonth,
+  calendarRhythm: state.calendarRhythm,
   photos: state.photos,
   coverId: state.coverId,
   background: state.background,
@@ -275,8 +375,8 @@ export const selectScene = (state: RetrospectivaState): RetrospectiveScene => ({
   grain: state.grain,
 });
 
-export const selectCoverId = ({ photos, coverId }: RetrospectivaState) =>
-  coverId ?? photos.at(-1)?.id ?? null;
+export const selectCoverId = (state: RetrospectivaState) =>
+  state.photos[getCoverIndex(state)]?.id ?? null;
 
 export const selectFocusedPhoto = ({ photos, focusId }: RetrospectivaState) =>
   photos.find(({ id }) => id === focusId) ?? null;

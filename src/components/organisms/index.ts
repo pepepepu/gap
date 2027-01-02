@@ -15,6 +15,7 @@ export * from "./Controles";
 export * from "./ControlesDoRastro";
 export * from "./ControlesRetrospectiva";
 export * from "./EnquadramentoDaMidia";
+export * from "./ControleDoCalendario";
 export * from "./EstruturaDeModo";
 export * from "./EtiquetaDeExemplo";
 export * from "./ExportacaoDaRetrospectiva";

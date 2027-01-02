@@ -7,6 +7,11 @@ import {
 import { shuffle } from "../../utils/aleatorio";
 import { countVideos, getVideoTick, isVideo } from "./amostragem";
 import { getMinCascadeSteps, getMinPulseSteps } from "./coreografia";
+import {
+  getCalendarDays,
+  getCalendarSequence,
+  getMinCalendarSteps,
+} from "./ritmoDoCalendario";
 import { createHeldSequence, getRunStart } from "./sequencia";
 
 interface Timeline {
@@ -19,15 +24,31 @@ type Cadence = Record<Pace, number>;
 const SINGLE_CADENCE: Cadence = { lento: 420, medio: 190, rapido: 110 };
 const CASCADE_CADENCE: Cadence = { lento: 300, medio: 180, rapido: 100 };
 const PULSE_CADENCE: Cadence = { lento: 640, medio: 400, rapido: 240 };
+const CALENDAR_CASCADE_CADENCE: Cadence = {
+  lento: 1200,
+  medio: 750,
+  rapido: 400,
+};
 const MIN_VIDEO_TIME = 1000;
 const MIN_PHOTO_TIME = 100;
 const MAX_VIDEO_STEP = 200;
 const PACE_RATIO: Cadence = { lento: 1, medio: 0.7, rapido: 0.5 };
 
-export const getImageCount = ({ photos }: RetrospectiveScene) =>
-  photos.length || PLACEHOLDER_BLOCKS.length;
+export const getImageCount = (scene: RetrospectiveScene) =>
+  scene.model === "calendar"
+    ? getCalendarDays(scene).length
+    : scene.photos.length || PLACEHOLDER_BLOCKS.length;
+
+const getCalendarCover = (scene: RetrospectiveScene) => {
+  const days = getCalendarDays(scene);
+  const chosen = days.find(
+    ({ image }) => scene.photos[image]?.id === scene.coverId,
+  );
+  return (chosen ?? days.at(-1))?.image ?? 0;
+};
 
 export const getCoverIndex = (scene: RetrospectiveScene) => {
+  if (scene.model === "calendar") return getCalendarCover(scene);
   const index = scene.photos.findIndex(({ id }) => id === scene.coverId);
   return index >= 0 ? index : getImageCount(scene) - 1;
 };
@@ -76,6 +97,15 @@ const getVideoHold = (
 
 const getStepCount = (scene: RetrospectiveScene): number => {
   const active = getActiveDuration(scene);
+  if (scene.model === "calendar") {
+    const minSteps = getMinCalendarSteps(scene);
+    const cadence =
+      scene.calendarRhythm === "cascata"
+        ? CALENDAR_CASCADE_CADENCE
+        : PULSE_CADENCE;
+    const target = getStepDuration(scene, minSteps, cadence);
+    return Math.max(minSteps, Math.round(active / target));
+  }
   const images = getImageCount(scene);
   if (scene.model === "single") {
     const target = getSingleStepDuration(scene, active, images);
@@ -146,6 +176,10 @@ const createOrder = (scene: RetrospectiveScene): number[] => {
 };
 
 export const getSequence = (scene: RetrospectiveScene): number[] => {
+  if (scene.model === "calendar") {
+    const { steps } = getTimeline(scene);
+    return getCalendarSequence(scene, steps, getCoverIndex(scene));
+  }
   const images = getImageCount(scene);
   if (scene.model === "grid") {
     const order = createOrder(scene);
@@ -188,7 +222,7 @@ export const getFrameKey = (scene: RetrospectiveScene, timeMs: number) => {
   if (countVideos(scene) === 0) return `${step}`;
 
   const time = timeMs % obterDuracaoCicloMs(scene);
-  if (scene.model === "grid") return `${step}-${getVideoTick(time)}`;
+  if (scene.model !== "single") return `${step}-${getVideoTick(time)}`;
   const sequence = getSequence(scene);
   if (!isVideo(scene, sequence[step])) return `${step}`;
   const start = getRunStart(sequence, step) * getTimeline(scene).stepDuration;

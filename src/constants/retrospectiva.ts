@@ -2,12 +2,13 @@ import type { Trim, TrimLimits } from "./clipe";
 import type { FontId } from "./composicao";
 import { getSeason } from "./temporada";
 
-export type Model = "single" | "grid";
+export type Model = "single" | "grid" | "calendar";
 export type GapSymbol = "[]" | "{}" | "**" | "()" | "//" | "nenhum";
 export type Pace = "rapido" | "medio" | "lento";
 export type GapRatio = "compacto" | "quadrado" | "retrato";
 export type GridSize = "6" | "9" | "12";
 export type Choreography = "cascata" | "pulso";
+export type CalendarRhythm = "cascata" | "pulsando";
 export type ColorMode = "fixo" | "foto" | "aleatorio";
 export type PaperMode = ColorMode | "imagem";
 export type Veil = "claro" | "escuro" | "nenhum";
@@ -35,6 +36,9 @@ export interface RetrospectivePhoto {
   framing: Framing;
   color: string;
   originalColor: string;
+  lastModified: number;
+  day: number | null;
+  hasOwnDay: boolean;
 }
 
 export interface BackgroundImage {
@@ -48,6 +52,8 @@ export interface RetrospectiveSettings {
   gapRatio: GapRatio;
   gridSize: GridSize;
   choreography: Choreography;
+  calendarMonth: number;
+  calendarRhythm: CalendarRhythm;
   leftText: string;
   rightText: string;
   symbol: GapSymbol;

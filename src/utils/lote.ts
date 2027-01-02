@@ -2,7 +2,9 @@ import {
   MAX_PHOTOS,
   MAX_VIDEOS,
   type RetrospectivePhoto,
+  type RetrospectiveScene,
 } from "../constants/retrospectiva";
+import { getMonthDays } from "../constants/calendario";
 import { isVideoFile } from "./clipe";
 
 const VIDEO_WEIGHT = 8;
@@ -45,6 +47,17 @@ export const selectFiles = (files: File[], items: Item[]) => {
 
 const describe = (count: number, one: string, many: string) =>
   count === 0 ? [] : [count === 1 ? `1 ${one}` : `${count} ${many}`];
+
+export const getCalendarNotice = ({
+  model,
+  calendarMonth,
+  photos,
+}: Pick<RetrospectiveScene, "model" | "calendarMonth" | "photos">) => {
+  const left = photos.filter(({ day }) => day === null).length;
+  if (model !== "calendar" || left === 0) return null;
+  const [text] = describe(left, "item ficou", "itens ficaram");
+  return `O mês tem ${getMonthDays(calendarMonth)} dias: ${text} fora do calendário.`;
+};
 
 export const getImportNotice = (
   { excessItems, excessVideos }: { excessItems: number; excessVideos: number },

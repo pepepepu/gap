@@ -9,6 +9,7 @@ import { isHeic } from "../utils/heic";
 import { extractMainColor } from "../utils/paleta";
 import { createPhotoSource, releaseCanvas } from "../utils/imagem";
 import {
+  getCalendarNotice,
   getImportNotice,
   getItemSize,
   selectFiles,
@@ -47,7 +48,9 @@ export const useImportacaoDeFotos = () => {
   const cancelImport = () => {
     controllerRef.current?.abort();
     setProgress(null);
-    useRetrospectivaStore.getState().finishProcessing("importacao");
+    const { placePhotos, finishProcessing } = useRetrospectivaStore.getState();
+    placePhotos();
+    finishProcessing("importacao");
   };
 
   useEffect(() => () => controllerRef.current?.abort(), []);
@@ -80,6 +83,7 @@ export const useImportacaoDeFotos = () => {
           getState().addPhoto({
             name: file.name,
             ...media,
+            lastModified: file.lastModified,
             color: extractMainColor(media.source) ?? theme.colors.ink,
           });
         } catch {
@@ -87,7 +91,12 @@ export const useImportacaoDeFotos = () => {
           countFailure(failures, file);
         }
       }
-      setNotice(getImportNotice(excess, failures));
+      getState().placePhotos();
+      setNotice(
+        [getImportNotice(excess, failures), getCalendarNotice(getState())]
+          .filter(Boolean)
+          .join(" ") || null,
+      );
     } finally {
       if (!signal.aborted) {
         setProgress(null);

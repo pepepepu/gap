@@ -4,6 +4,7 @@ import { GALLERY_MODE, LIVE_MODE, RETROSPECTIVE_MODE } from "./modos";
 import type { SelectionOption } from "./opcoes";
 import {
   BRAND_COLORS,
+  type CalendarRhythm,
   type Choreography,
   type ColorMode,
   type CoverPause,
@@ -38,6 +39,7 @@ export const SYMBOL_OPTIONS: SelectionOption<GapSymbol>[] = [
 export const MODEL_OPTIONS: SelectionOption<Model>[] = [
   { label: "Vão único", value: "single", icon: "vaoUnico" },
   { label: "Múltiplos vãos", value: "grid", icon: "multiplosVaos" },
+  { label: "Calendário", value: "calendar", icon: "calendario" },
 ];
 
 export const RATIO_OPTIONS: SelectionOption<GapRatio>[] = [
@@ -55,6 +57,11 @@ export const GRID_OPTIONS: SelectionOption<GridSize>[] = [
 export const CHOREOGRAPHY_OPTIONS: SelectionOption<Choreography>[] = [
   { label: "Cascata", value: "cascata", icon: "cascata" },
   { label: "Pulso", value: "pulso", icon: "pulso" },
+];
+
+export const CALENDAR_RHYTHM_OPTIONS: SelectionOption<CalendarRhythm>[] = [
+  { label: "Cascata", value: "cascata", icon: "cascata" },
+  { label: "Pulsando", value: "pulsando", icon: "pulso" },
 ];
 
 export const COLOR_MODE_OPTIONS: SelectionOption<ColorMode>[] = [

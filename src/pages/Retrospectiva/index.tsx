@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ControleEstiloRetrospectiva,
   ControleModelo,
@@ -22,6 +22,8 @@ import { useLacunaStore } from "../../store/useLacunaStore";
 import { useRetrospectivaStore } from "../../store/useRetrospectivaStore";
 import { canExportVideo, UNSUPPORTED_VIDEO_NOTICE } from "../../utils/gravacao";
 
+const MEDIA_TAB = "midia";
+
 export const Retrospectiva: React.FC = () => {
   const season = useTemporada();
   const { inputRef, handleFiles, progress, openFilePicker, cancelImport } =
@@ -33,6 +35,7 @@ export const Retrospectiva: React.FC = () => {
     ...backgroundLoader
   } = useImagemDeFundo();
   const processing = useRetrospectivaStore((state) => state.processing);
+  const [selectedTab, setSelectedTab] = useState("modelo");
   const isBusy = processing !== null;
   const isExporting = processing === "video";
   useTelaAcesa(processing === "importacao");
@@ -60,6 +63,11 @@ export const Retrospectiva: React.FC = () => {
     setNotice(UNSUPPORTED_VIDEO_NOTICE);
   };
 
+  const selectTab = (id: string) => {
+    if (id !== MEDIA_TAB) useRetrospectivaStore.getState().setFocus(null);
+    setSelectedTab(id);
+  };
+
   const tabs: Aba[] = [
     {
       id: "modelo",
@@ -68,7 +76,7 @@ export const Retrospectiva: React.FC = () => {
       content: <ControleModelo />,
     },
     {
-      id: "midia",
+      id: MEDIA_TAB,
       label: "Mídia",
       icon: "fotos",
       content: <GerenciadorDeFotos openFilePicker={openFilePicker} />,
@@ -100,6 +108,8 @@ export const Retrospectiva: React.FC = () => {
       <EstruturaDeModo
         mode={getRetrospectiveMode(season)}
         tabs={tabs}
+        selectedTab={selectedTab}
+        onSelectTab={selectTab}
         toolsLabel={season.toolsLabel}
         exportLabel="Exportar vídeo"
         isBusy={isBusy}
@@ -108,7 +118,6 @@ export const Retrospectiva: React.FC = () => {
         onExport={handleExport}
         inputs={
           <>
-            {" "}
             <input
               ref={inputRef}
               type="file"
@@ -131,7 +140,10 @@ export const Retrospectiva: React.FC = () => {
           </>
         }
       >
-        <PalcoRetrospectiva isSuspended={isBusy} />
+        <PalcoRetrospectiva
+          isSuspended={isBusy}
+          onOpenPhoto={() => setSelectedTab(MEDIA_TAB)}
+        />
         {processing === "importacao" && (
           <Processamento
             label="Preparando mídia"

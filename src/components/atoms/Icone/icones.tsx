@@ -27,6 +27,7 @@ import {
   PiPaintBucketFill,
   PiPulseBold,
   PiStairsBold,
+  PiCalendarBlankFill,
   PiTable,
   PiDotsNineBold,
   PiDotsSixBold,
@@ -124,6 +125,7 @@ export type IconName =
   | "seisVaos"
   | "compacto"
   | "multiplosVaos"
+  | "calendario"
   | "vaoUnico"
   | "modelo"
   | "pausar"
@@ -182,6 +184,7 @@ export const ICONS: Record<IconName, ReactNode> = {
   modelo: <PiLayoutFill size={24} />,
   vaoUnico: <PiSquareFill size={24} />,
   multiplosVaos: <PiGridNineFill size={24} />,
+  calendario: <PiCalendarBlankFill size={24} />,
   compacto: <PiArrowsInBold size={24} />,
   seisVaos: <PiDotsSixBold size={24} />,
   noveVaos: <PiDotsNineBold size={24} />,

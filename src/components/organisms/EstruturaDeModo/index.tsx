@@ -64,6 +64,8 @@ const Tools = styled.aside`
 interface EstruturaDeModoProps {
   mode: Mode;
   tabs: Aba[];
+  selectedTab?: string;
+  onSelectTab?: (id: string) => void;
   toolsLabel: string;
   exportLabel: string;
   isBusy: boolean;
@@ -77,6 +79,8 @@ interface EstruturaDeModoProps {
 export const EstruturaDeModo: React.FC<EstruturaDeModoProps> = ({
   mode,
   tabs,
+  selectedTab,
+  onSelectTab,
   toolsLabel,
   exportLabel,
   isBusy,
@@ -143,8 +147,8 @@ export const EstruturaDeModo: React.FC<EstruturaDeModoProps> = ({
             <Abas
               label={toolsLabel}
               tabs={tabs}
-              activeId={activeTab}
-              onSelect={setActiveTab}
+              activeId={selectedTab ?? activeTab}
+              onSelect={onSelectTab ?? setActiveTab}
               isDense
             />
           </ControlesBloqueaveis>

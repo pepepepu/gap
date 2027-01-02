@@ -31,7 +31,7 @@ A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`,
  
 ## ⚡ 02. RECORTE & COMPOSIÇÃO // FUNCIONALIDADES
  
-A versão atual é a **2.4.3**. A capa abre quatro modos, cada um com seu delimitador e sua cor.
+A versão atual é a **2.5.0**. A capa abre quatro modos, cada um com seu delimitador e sua cor.
  
 ### `ga[■]p` Galeria
  
@@ -66,6 +66,8 @@ Até 60 fotos e vídeos em cortes secos, em uma página 9:16 de 1080 × 1920. A 
 * **Prévia e Enquadramento por Item:** Abrir uma miniatura isola a foto ou o vídeo no palco. Arraste para mover, use dois dedos, a roda do mouse ou os botões para aproximar até 3× e **Centralizar** para voltar. O enquadramento vale em todos os modelos e no vídeo exportado, sem bordas vazias.
 * **Vão Único:** As fotos se revezam entre dois textos, em proporção compacta, 1:1 ou 3:4. Cada vídeo fica cerca de 1 segundo em cena quando o tamanho do lote permite.
 * **Múltiplos Vãos:** Grades de 6, 9 ou 12 vãos, com entrada em *Cascata* ou *Pulso*. O texto ocupa até duas linhas, sempre justificadas na largura da grade. Os vídeos rodam em todos os vãos em que aparecem.
+* **Calendário:** O mês inteiro em uma página, de domingo a sábado, a partir de janeiro de 2027 e até o mês vigente. Cada arquivo vai para o dia em que foi salvo, quando a data é do mês escolhido, ou para o próximo dia livre. Toque em um dia preenchido para trocar a data, enquadrar ou mudar o trecho; escolher um dia ocupado troca os dois de lugar. O delimitador fica só no título, que sugere o mês e o ano até você escrever outro texto.
+* **Cascata e Pulsando:** No Calendário, *Cascata* revela os dias em ordem e *Pulsando* alterna foto e número em corte seco. As duas terminam com o mês completo.
 * **Símbolos:** Colchetes, chaves, asteriscos, parênteses, barras ou nenhum, com os vãos limpos.
 * **Cores Dinâmicas:** Fundo e símbolos podem ser fixos, seguir a cor de cada foto ou alternar em ordem sorteada. A cor de cada foto pode ser trocada à mão.
 * **Imagem de Fundo:** Envie uma imagem ou use uma das fotos, com véu claro, escuro ou nenhum. O texto mantém contraste mínimo de 4,5:1.
@@ -113,6 +115,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 | **Salvar a arte no iPhone** | Pressionar e segurar a arte exportada | A arte abre em tela cheia e vai para o app Fotos |
 | **Escolher o trecho do vídeo** | Arrastar as alças ou o meio da trilha | O trecho muda entre 1 e 15 segundos, ou entre 0,5 e 2,5 na Retrospectiva. No Rastro, soltar a trilha analisa o novo trecho; no teclado, as setas ajustam em passos de 0,1 s |
 | **Rastrear objetos** | Tocar em até 5 com *Alvo* ativo e depois em Rastrear, no Rastro | O vídeo pausa, cada toque ganha um número e o trecho inteiro é rastreado de uma vez |
+| **Trocar o dia no Calendário** | Tocar no dia no palco, ou na miniatura em Mídia, e escolher de 01 a 31 | O item muda de dia; se o dia estiver ocupado, os dois trocam de lugar |
 | **Escolher a capa final** | Abrir a miniatura em Mídia e tocar em Capa | Ela fecha cada ciclo e recebe a pausa |
 | **Salvar o vídeo** | Exportar e depois Salvar ou Baixar | No celular abre o menu de compartilhamento; no computador, baixa o arquivo |
  
@@ -147,7 +150,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 273 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, fila de busca da trilha, botão único de exportar, vídeos na Retrospectiva com trecho e enquadramento por item, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 315 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, fila de busca da trilha, botão único de exportar, vídeos na Retrospectiva com trecho e enquadramento por item, dias, datas e animações do Calendário, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  
