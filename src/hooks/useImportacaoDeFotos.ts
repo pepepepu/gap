@@ -9,8 +9,8 @@ import { isHeic } from "../utils/heic";
 import { extractMainColor } from "../utils/paleta";
 import { createPhotoSource, releaseCanvas } from "../utils/imagem";
 import {
-  getCalendarNotice,
   getImportNotice,
+  getItemLimit,
   getItemSize,
   selectFiles,
   type ImportFailures,
@@ -60,7 +60,12 @@ export const useImportacaoDeFotos = () => {
     if (!getState().startProcessing("importacao")) return;
 
     const { setNotice } = useLacunaStore.getState();
-    const { accepted, ...excess } = selectFiles(files, getState().photos);
+    const limit = getItemLimit(getState());
+    const { accepted, ...excess } = selectFiles(
+      files,
+      getState().photos,
+      limit,
+    );
     const failures: ImportFailures = { images: 0, heics: 0, videos: 0 };
     const controller = new AbortController();
     const { signal } = controller;
@@ -92,11 +97,7 @@ export const useImportacaoDeFotos = () => {
         }
       }
       getState().placePhotos();
-      setNotice(
-        [getImportNotice(excess, failures), getCalendarNotice(getState())]
-          .filter(Boolean)
-          .join(" ") || null,
-      );
+      setNotice(getImportNotice(excess, failures, limit));
     } finally {
       if (!signal.aborted) {
         setProgress(null);

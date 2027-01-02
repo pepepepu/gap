@@ -66,7 +66,7 @@ Até 60 fotos e vídeos em cortes secos, em uma página 9:16 de 1080 × 1920. A 
 * **Prévia e Enquadramento por Item:** Abrir uma miniatura isola a foto ou o vídeo no palco. Arraste para mover, use dois dedos, a roda do mouse ou os botões para aproximar até 3× e **Centralizar** para voltar. O enquadramento vale em todos os modelos e no vídeo exportado, sem bordas vazias.
 * **Vão Único:** As fotos se revezam entre dois textos, em proporção compacta, 1:1 ou 3:4. Cada vídeo fica cerca de 1 segundo em cena quando o tamanho do lote permite.
 * **Múltiplos Vãos:** Grades de 6, 9 ou 12 vãos, com entrada em *Cascata* ou *Pulso*. O texto ocupa até duas linhas, sempre justificadas na largura da grade. Os vídeos rodam em todos os vãos em que aparecem.
-* **Calendário:** O mês inteiro em uma página, de domingo a sábado, a partir de janeiro de 2027 e até o mês vigente. Cada arquivo vai para o dia em que foi salvo, quando a data é do mês escolhido, ou para o próximo dia livre. Toque em um dia preenchido para trocar a data, enquadrar ou mudar o trecho; escolher um dia ocupado troca os dois de lugar. O delimitador fica só no título, que sugere o mês e o ano até você escrever outro texto.
+* **Calendário:** O mês inteiro em uma página, de domingo a sábado, a partir de janeiro de 2027 e até o mês vigente. Cada arquivo vai para o dia em que foi salvo, quando a data é do mês escolhido, ou para o próximo dia livre. O limite acompanha os dias do mês, de 28 a 31 itens, e o que passar dele ao trocar para um mês menor fica guardado na lista. Toque em um dia preenchido para trocar a data, enquadrar ou mudar o trecho; escolher um dia ocupado troca os dois de lugar. O delimitador fica só no título, que sugere o mês e o ano até você escrever outro texto.
 * **Cascata e Pulsando:** No Calendário, *Cascata* revela os dias em ordem e *Pulsando* alterna foto e número em corte seco. As duas terminam com o mês completo.
 * **Símbolos:** Colchetes, chaves, asteriscos, parênteses, barras ou nenhum, com os vãos limpos.
 * **Cores Dinâmicas:** Fundo e símbolos podem ser fixos, seguir a cor de cada foto ou alternar em ordem sorteada. A cor de cada foto pode ser trocada à mão.
@@ -150,7 +150,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 315 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, fila de busca da trilha, botão único de exportar, vídeos na Retrospectiva com trecho e enquadramento por item, dias, datas e animações do Calendário, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 330 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, fila de busca da trilha, botão único de exportar, vídeos na Retrospectiva com trecho e enquadramento por item, dias, datas e animações do Calendário, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

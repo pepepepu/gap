@@ -1,14 +1,14 @@
 import React, { memo, useEffect, useMemo, useRef } from "react";
 import styled from "styled-components";
 import { getDayLabel } from "../../../constants/calendario";
+import {
+  getCalendarNotice,
+  getItemLimit,
+  getMediaHint,
+} from "../../../utils/lote";
 import { createPhotoSwatches } from "../../../constants/cores";
 import { SYMBOL_COLORS } from "../../../constants/opcoesRetrospectiva";
-import {
-  MAX_PHOTOS,
-  MAX_VIDEOS,
-  SAMPLE_LENGTH,
-  type RetrospectivePhoto,
-} from "../../../constants/retrospectiva";
+import { type RetrospectivePhoto } from "../../../constants/retrospectiva";
 import {
   selectCoverId,
   useRetrospectivaStore,
@@ -292,9 +292,9 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
   const clearPhotos = useRetrospectivaStore((state) => state.clearPhotos);
   const openPhotoId = useRetrospectivaStore((state) => state.focusId);
   const setOpenPhotoId = useRetrospectivaStore((state) => state.setFocus);
-  const isCalendar = useRetrospectivaStore(
-    (state) => state.model === "calendar",
-  );
+  const model = useRetrospectivaStore((state) => state.model);
+  const calendarMonth = useRetrospectivaStore((state) => state.calendarMonth);
+  const isCalendar = model === "calendar";
   const listed = photos.map((photo, index) => ({ photo, position: index + 1 }));
   if (isCalendar) {
     listed.sort(
@@ -303,7 +303,8 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
     );
   }
   const openIndex = photos.findIndex(({ id }) => id === openPhotoId);
-  const isFull = photos.length >= MAX_PHOTOS;
+  const limit = getItemLimit({ model, calendarMonth });
+  const isFull = photos.length >= limit;
 
   if (openIndex >= 0) {
     return (
@@ -333,8 +334,13 @@ export const GerenciadorDeFotos: React.FC<GerenciadorDeFotosProps> = ({
       </Toolbar>
       <Text size="0.75rem" color="muted" style={{ lineHeight: 1.4 }}>
         {photos.length > 0
-          ? `${photos.length}/${MAX_PHOTOS} · Toque na miniatura${isCalendar ? " ou no dia do calendário para trocar o dia," : " para"} enquadrar, mudar a cor ou definir a capa.`
-          : `Até ${MAX_PHOTOS} fotos e vídeos (no máximo ${MAX_VIDEOS} vídeos). De cada vídeo entram até ${SAMPLE_LENGTH.toLocaleString("pt-BR")}s, sem som, no trecho que você escolher. O último item vira a capa final.`}
+          ? [
+              `${photos.length}/${limit} · Toque na miniatura${isCalendar ? " ou no dia do calendário para trocar o dia," : " para"} enquadrar, mudar a cor ou definir a capa.`,
+              getCalendarNotice({ model, calendarMonth, photos }),
+            ]
+              .filter(Boolean)
+              .join(" ")
+          : getMediaHint({ model, calendarMonth })}
       </Text>
       {photos.length > 0 && (
         <Grid>

@@ -1,7 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRetrospectivaStore } from "../store/useRetrospectivaStore";
 import { createFrames } from "../testes/cena";
-import { getImportNotice, getItemSize, selectFiles } from "./lote";
+import { MIN_CALENDAR_MONTH, toMonthIndex } from "../constants/calendario";
+import { MAX_PHOTOS } from "../constants/retrospectiva";
+import {
+  getImportNotice,
+  getItemLimit,
+  getItemSize,
+  getMediaHint,
+  selectFiles,
+} from "./lote";
 
 const createFiles = (type: string, count: number) =>
   Array.from(
@@ -19,7 +27,7 @@ describe("limites do lote", () => {
       ...createFiles("image/jpeg", 2),
       ...createFiles("video/mp4", 2),
     ];
-    expect(selectFiles(files, [])).toEqual({
+    expect(selectFiles(files, [], MAX_PHOTOS)).toEqual({
       accepted: files,
       ...NO_EXCESS,
     });
@@ -33,6 +41,7 @@ describe("limites do lote", () => {
     const { accepted, excessVideos } = selectFiles(
       files,
       Array.from({ length: 6 }, () => video),
+      MAX_PHOTOS,
     );
     expect(accepted).toHaveLength(5);
     expect(excessVideos).toBe(2);
@@ -40,7 +49,7 @@ describe("limites do lote", () => {
 
   it("limita a 60 itens", () => {
     const items = Array.from({ length: 58 }, () => photo);
-    const result = selectFiles(createFiles("image/png", 5), items);
+    const result = selectFiles(createFiles("image/png", 5), items, MAX_PHOTOS);
     expect(result.accepted).toHaveLength(2);
     expect(result.excessItems).toBe(3);
   });
@@ -58,7 +67,7 @@ describe("limites do lote", () => {
 
 describe("avisos da importação", () => {
   it("fica em silêncio quando tudo dá certo", () => {
-    expect(getImportNotice(NO_EXCESS, NO_FAILURES)).toBeNull();
+    expect(getImportNotice(NO_EXCESS, NO_FAILURES, MAX_PHOTOS)).toBeNull();
   });
 
   it("separa limite, vídeo e HEIC", () => {
@@ -66,9 +75,80 @@ describe("avisos da importação", () => {
       getImportNotice(
         { excessItems: 0, excessVideos: 2 },
         { images: 0, heics: 1, videos: 1 },
+        MAX_PHOTOS,
       ),
     ).toBe(
       "O limite é de 8 vídeos: 2 ficaram de fora. 1 foto está em HEIC, que este navegador não abre. Envie em JPG ou use o Safari. 1 vídeo não pôde ser aberto. Tente MP4 (H.264).",
+    );
+  });
+});
+
+describe.each([
+  ["fevereiro de 2027", toMonthIndex(2027, 1), 28],
+  ["fevereiro de 2028", toMonthIndex(2028, 1), 29],
+  ["abril de 2027", toMonthIndex(2027, 3), 30],
+  ["janeiro de 2027", MIN_CALENDAR_MONTH, 31],
+])("limite do Calendário em %s", (_, calendarMonth, days) => {
+  const { getState } = useRetrospectivaStore;
+  const limits = { model: "calendar", calendarMonth } as const;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    getState().setModel("single");
+    getState().reset();
+  });
+
+  it("mostra os dias do mês no texto", () => {
+    expect(getMediaHint(limits)).toBe(
+      `Até ${days} fotos e vídeos (no máximo 8 vídeos). De cada vídeo entram até 2,5s, sem som, no trecho que você escolher. Cada item preenche um dia do mês.`,
+    );
+  });
+
+  it("aceita um item por dia e avisa o excesso", () => {
+    const { accepted, ...excess } = selectFiles(
+      createFiles("image/png", days + 2),
+      [],
+      getItemLimit(limits),
+    );
+    expect(accepted).toHaveLength(days);
+    expect(getImportNotice(excess, NO_FAILURES, days)).toBe(
+      `O limite é de ${days} itens: 2 ficaram de fora.`,
+    );
+    const crowded = Array.from({ length: 31 }, () => photo);
+    expect(
+      selectFiles(createFiles("image/png", 3), crowded, days).accepted,
+    ).toHaveLength(0);
+  });
+
+  it("vale também na entrada de cada item", () => {
+    vi.useFakeTimers({ now: new Date(2028, 11, 1) });
+    getState().setModel("calendar");
+    getState().setCalendarMonth(calendarMonth);
+    getState().startProcessing("importacao");
+    for (let index = 0; index < 35; index += 1) {
+      getState().addPhoto({
+        name: `${index}.png`,
+        lastModified: 0,
+        source: createFrames(1)[0],
+        frames: null,
+        clip: null,
+        color: "#141416",
+      });
+    }
+    getState().placePhotos();
+    getState().finishProcessing("importacao");
+    expect(getState().photos.map(({ day }) => day)).toEqual(
+      Array.from({ length: days }, (__, index) => index + 1),
+    );
+  });
+});
+
+describe("limite dos outros modelos", () => {
+  it.each(["single", "grid"] as const)("segue em 60 itens em %s", (model) => {
+    const limits = { model, calendarMonth: toMonthIndex(2027, 1) };
+    expect(getItemLimit(limits)).toBe(60);
+    expect(getMediaHint(limits)).toBe(
+      "Até 60 fotos e vídeos (no máximo 8 vídeos). De cada vídeo entram até 2,5s, sem som, no trecho que você escolher. O último item vira a capa final.",
     );
   });
 });

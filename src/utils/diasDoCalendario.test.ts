@@ -107,6 +107,37 @@ describe("modelo Calendário na página", () => {
     expect(getTexts()).toEqual(["photo", "dump"]);
   });
 
+  it("guarda o excesso ao ir para um mês menor e recupera na volta", () => {
+    vi.useFakeTimers({ now: new Date(2027, 2, 10) });
+    getState().setModel("calendar");
+    getState().setCalendarMonth(MIN_CALENDAR_MONTH);
+    getState().startProcessing("importacao");
+    for (let index = 0; index < 31; index += 1) {
+      getState().addPhoto({
+        name: `${index}.png`,
+        lastModified: 0,
+        source: { width: 1, height: 1 } as HTMLCanvasElement,
+        frames: null,
+        clip: null,
+        color: "#141416",
+      });
+    }
+    getState().placePhotos();
+    getState().finishProcessing("importacao");
+    const countPlaced = () =>
+      getState().photos.filter(({ day }) => day !== null).length;
+    expect(countPlaced()).toBe(31);
+    getState().setCalendarMonth(MIN_CALENDAR_MONTH + 1);
+    expect(countPlaced()).toBe(28);
+    expect(getState().photos).toHaveLength(31);
+    expect(getCalendarNotice(getState())).toBe(
+      "O mês tem 28 dias: 3 itens ficaram fora do calendário.",
+    );
+    getState().setCalendarMonth(MIN_CALENDAR_MONTH);
+    expect(countPlaced()).toBe(31);
+    expect(getCalendarNotice(getState())).toBeNull();
+  });
+
   it("devolve o texto padrão ao sair do modelo", () => {
     const before = [getState().leftText, getState().rightText];
     getState().setModel("calendar");

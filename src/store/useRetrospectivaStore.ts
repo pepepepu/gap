@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import {
   DEFAULT_FRAMING,
-  MAX_PHOTOS,
   type BackgroundImage,
   type Framing,
   type Model,
@@ -19,6 +18,7 @@ import type { Trim } from "../constants/clipe";
 import { getSeason, type Season } from "../constants/temporada";
 import { getCoverIndex } from "../render/retrospectiva/tempo";
 import { theme } from "../styles/theme";
+import { getItemLimit } from "../utils/lote";
 import { assignDays, changeDay, moveToMonth } from "../utils/diasDoCalendario";
 import { releaseCanvas } from "../utils/imagem";
 
@@ -249,8 +249,11 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
     set({ seed: Math.floor(Math.random() * 1000000) });
   },
   addPhoto: (newPhoto) => {
-    const { photos, processing } = get();
-    if (processing !== "importacao" || photos.length >= MAX_PHOTOS) {
+    const state = get();
+    if (
+      state.processing !== "importacao" ||
+      state.photos.length >= getItemLimit(state)
+    ) {
       releasePhotos([newPhoto]);
       return;
     }
@@ -263,7 +266,7 @@ export const useRetrospectivaStore = create<RetrospectivaState>((set, get) => ({
       day: null,
       hasOwnDay: false,
     };
-    set((state) => ({ photos: [...state.photos, photo] }));
+    set({ photos: [...state.photos, photo] });
   },
   setFraming: (id, framing) => {
     if (get().processing !== null) return;

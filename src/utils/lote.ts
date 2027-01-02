@@ -1,6 +1,7 @@
 import {
   MAX_PHOTOS,
   MAX_VIDEOS,
+  SAMPLE_LENGTH,
   type RetrospectivePhoto,
   type RetrospectiveScene,
 } from "../constants/retrospectiva";
@@ -30,14 +31,28 @@ export const getItemSize = (items: Item[], kind: "photo" | "video") => {
   return (SIZES.find(({ maxWeight }) => weight < maxWeight) ?? SIZES[2])[kind];
 };
 
-export const selectFiles = (files: File[], items: Item[]) => {
+type Limits = Pick<RetrospectiveScene, "model" | "calendarMonth">;
+
+export const getItemLimit = ({ model, calendarMonth }: Limits) =>
+  model === "calendar" ? getMonthDays(calendarMonth) : MAX_PHOTOS;
+
+export const getMediaHint = (limits: Limits) =>
+  [
+    `Até ${getItemLimit(limits)} fotos e vídeos (no máximo ${MAX_VIDEOS} vídeos).`,
+    `De cada vídeo entram até ${SAMPLE_LENGTH.toLocaleString("pt-BR")}s, sem som, no trecho que você escolher.`,
+    limits.model === "calendar"
+      ? "Cada item preenche um dia do mês."
+      : "O último item vira a capa final.",
+  ].join(" ");
+
+export const selectFiles = (files: File[], items: Item[], limit: number) => {
   let videos = countItemVideos(items);
   const allowed = files.filter((file) => {
     if (!isVideoFile(file)) return true;
     videos += 1;
     return videos <= MAX_VIDEOS;
   });
-  const accepted = allowed.slice(0, MAX_PHOTOS - items.length);
+  const accepted = allowed.slice(0, Math.max(0, limit - items.length));
   return {
     accepted,
     excessVideos: files.length - allowed.length,
@@ -62,10 +77,11 @@ export const getCalendarNotice = ({
 export const getImportNotice = (
   { excessItems, excessVideos }: { excessItems: number; excessVideos: number },
   { images, heics, videos }: ImportFailures,
+  limit: number,
 ) =>
   [
     ...describe(excessItems, "ficou de fora.", "ficaram de fora.").map(
-      (text) => `O limite é de ${MAX_PHOTOS} itens: ${text}`,
+      (text) => `O limite é de ${limit} itens: ${text}`,
     ),
     ...describe(excessVideos, "ficou de fora.", "ficaram de fora.").map(
       (text) => `O limite é de ${MAX_VIDEOS} vídeos: ${text}`,
