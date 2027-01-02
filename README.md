@@ -25,7 +25,7 @@ O **gap[]** nasceu de uma vontade simples: fazer colagens com cara de zine e pá
  
 A ideia cabe em um gesto. Você recorta a foto, e o que saiu dela vai parar no meio da frase. O buraco fica na imagem, o pedaço preenche o texto, e os dois contam a mesma história.
  
-A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`, grafite `#141416` e ciano `#00AEEF` só nos detalhes.
+A linguagem visual é reta: nenhum canto arredondado, papel off-white `#F2F2EC`, grafite `#141416` e ciano `#00AEEF` só nos detalhes. Cada modo tem a sua cor: vermelho no Live, verde na Galeria, azul na Retrospectiva e amarelo `#F5C400` no Rastro.
  
 ---
  
@@ -150,7 +150,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 330 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, fila de busca da trilha, botão único de exportar, vídeos na Retrospectiva com trecho e enquadramento por item, dias, datas e animações do Calendário, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 334 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, fila de busca da trilha, botão único de exportar, vídeos na Retrospectiva com trecho e enquadramento por item, dias, datas e animações do Calendário, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

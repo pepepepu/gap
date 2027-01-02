@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
-import { theme } from "../../../styles/theme";
+import {
+  GALLERY_MODE,
+  LIVE_MODE,
+  RETROSPECTIVE_MODE,
+  TRACE_MODE,
+} from "../../../constants/modos";
 
 interface CarregandoProps {
   label?: string;
@@ -14,7 +19,9 @@ const CELLS = { pequeno: 2, medio: 4 };
 const STEP_DURATION = 110;
 const STEP_JUMP = 31;
 const STEPS_PER_COLOR = 6;
-const COLORS = [theme.colors.cyan, "#FF2A2A", "#00B84C", "#1A5CFF"];
+const COLORS = [TRACE_MODE, LIVE_MODE, GALLERY_MODE, RETROSPECTIVE_MODE].map(
+  ({ color }) => color,
+);
 
 const Status = styled.span`
   flex-shrink: 0;

@@ -1,3 +1,4 @@
+import { TRACE_MODE } from "../../constants/modos";
 import {
   TARGET_WINDOWS,
   TRACE_SIZES,
@@ -32,7 +33,7 @@ export const drawAnchors = (
 ) => {
   const page = TRACE_SIZES[format];
   const cover = getCoverArea(source, page);
-  const { ink, background, cyan } = theme.colors;
+  const { ink, background } = theme.colors;
 
   context.save();
   const scale = getPageScale(context, page);
@@ -53,7 +54,8 @@ export const drawAnchors = (
     context.strokeStyle = ink;
     context.strokeRect(left, top, side, side);
     context.lineWidth = LINE_WIDTH;
-    context.strokeStyle = target.id === selectedTarget ? cyan : background;
+    context.strokeStyle =
+      target.id === selectedTarget ? TRACE_MODE.color : background;
     context.strokeRect(left, top, side, side);
 
     const plateLeft = Math.min(
@@ -66,7 +68,8 @@ export const drawAnchors = (
         : top + side + LINE_WIDTH;
     context.fillStyle = ink;
     context.fillRect(plateLeft, plateTop, PLATE.width, PLATE.height);
-    context.fillStyle = target.id === selectedTarget ? cyan : background;
+    context.fillStyle =
+      target.id === selectedTarget ? TRACE_MODE.color : background;
     context.fillText(
       getTargetLabel(target.id),
       plateLeft + PLATE.width / 2,

@@ -10,6 +10,7 @@ import {
   type TraceSettings,
 } from "../constants/rastro";
 import { fitPulse } from "../render/rastro/pulso";
+import { TRACE_MODE } from "../constants/modos";
 import { theme } from "../styles/theme";
 import type { ClipPlayer } from "../utils/clipe";
 
@@ -86,7 +87,7 @@ export const useRastroStore = create<RastroState>((set, get) => ({
   pulseFlash: 500,
   pulseStart: "vazado",
   markColorMode: "fixo",
-  markColor: theme.colors.cyan,
+  markColor: TRACE_MODE.color,
   font: "mono",
   grain: 0,
   hasCaption: true,

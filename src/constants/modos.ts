@@ -37,7 +37,7 @@ export const TRACE_MODE: Mode = {
   id: "rastro",
   name: "Rastro",
   delimiters: ["/", "/"],
-  color: "#00AEEF",
+  color: "#F5C400",
 };
 
 export const getRetrospectiveMode = ({ name, detail }: Season): Mode => ({

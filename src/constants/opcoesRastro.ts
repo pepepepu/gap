@@ -1,4 +1,5 @@
 import type { ColorSwatch } from "./cores";
+import { TRACE_MODE } from "./modos";
 import type { SelectionOption } from "./opcoes";
 import type {
   Detection,
@@ -83,6 +84,7 @@ const NEUTRALS: ColorSwatch[] = [
 ];
 
 const ACCENTS: ColorSwatch[] = [
+  { name: "Amarelo", value: TRACE_MODE.color },
   { name: "Ciano", value: "#00AEEF" },
   { name: "Vermelho", value: "#FF2A2A" },
   { name: "Verde", value: "#00B84C" },
@@ -94,7 +96,6 @@ export const TRACE_PAPER_COLORS: ColorSwatch[] = [
   { name: "Branco", value: "#FFFFFF" },
   ...ACCENTS,
   { name: "Magenta", value: "#EC008C" },
-  { name: "Amarelo", value: "#FFD600" },
 ];
 
 export const MARK_COLORS: ColorSwatch[] = [...ACCENTS, ...NEUTRALS];

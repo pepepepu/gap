@@ -1,4 +1,5 @@
 import type { FontId } from "../../constants/composicao";
+import { TRACE_MODE } from "../../constants/modos";
 import {
   DEFAULT_WORD,
   type TraceMark,
@@ -33,9 +34,9 @@ const LINK_REACH = 0.42;
 const LINKS_PER_TARGET = 2;
 const MIN_BRAND_CONTRAST = 1.5;
 const RANDOM_COLORS = [
-  "#00AEEF",
+  TRACE_MODE.color,
   "#FF2A2A",
-  "#FFD600",
+  "#00AEEF",
   "#00B84C",
   "#EC008C",
   "#1A5CFF",
