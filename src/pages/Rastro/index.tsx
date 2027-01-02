@@ -14,12 +14,16 @@ import {
   cancelAnalysis,
   loadTraceVideo,
   releaseTargetReader,
-  showExample,
+  openExample,
 } from "../../hooks/analiseDoRastro";
 import { useTelaAcesa } from "../../hooks/useTelaAcesa";
 import { releasePageGrain } from "../../render/retrospectiva/graoDaPagina";
 import { useLacunaStore } from "../../store/useLacunaStore";
-import { selectHasChanges, useRastroStore } from "../../store/useRastroStore";
+import {
+  selectHasChanges,
+  selectMedia,
+  useRastroStore,
+} from "../../store/useRastroStore";
 import { canExportVideo, UNSUPPORTED_VIDEO_NOTICE } from "../../utils/gravacao";
 
 const startExport = () => {
@@ -31,6 +35,12 @@ const startExport = () => {
   const state = useRastroStore.getState();
   if (selectHasChanges(state)) {
     setNotice("Há alvos sem rastreio. Toque em Rastrear antes de exportar.");
+    return;
+  }
+  if (!selectMedia(state)) {
+    setNotice(
+      "O vídeo de exemplo ainda não abriu. Tente de novo ou carregue um vídeo.",
+    );
     return;
   }
   if (state.startProcessing("video")) setNotice(null);
@@ -52,8 +62,10 @@ export const Rastro: React.FC = () => {
   useTelaAcesa(processing === "analise");
 
   useEffect(() => {
-    showExample();
+    const controller = new AbortController();
+    void openExample(controller.signal);
     return () => {
+      controller.abort();
       cancelAnalysis();
       releaseTargetReader();
       useRastroStore.getState().reset();

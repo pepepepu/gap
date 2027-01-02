@@ -78,7 +78,7 @@ Até 60 fotos e vídeos em cortes secos, em uma página 9:16 de 1080 × 1920. A 
  
 ### `ga/■/p` Rastro
  
-Os objetos em movimento de um vídeo viram os vãos da composição, em tela cheia. Uma cena de exemplo já abre rastreada, para testar marcações e estilos antes de carregar um vídeo.
+Os objetos em movimento de um vídeo viram os vãos da composição, em tela cheia. O modo abre com um clipe real de 3,8 segundos, em repetição e já rastreado: uma garça sobre o mar. Dá para testar marcações, fundos e critérios nele antes de carregar um vídeo.
  
 * **Vídeo:** Envio de um arquivo, sem som, com a mesma trilha de trecho da Galeria e até 15 segundos. Funciona melhor quando o objeto está nítido e destacado.
 * **Detecção:** *Movimento* acha o que se desloca, *Escuros* acha objetos escuros sobre fundo claro e *Claros* acha luzes sobre fundo escuro. O trecho é analisado no aparelho, com progresso e cancelamento, e só volta a ser analisado quando o trecho, o critério ou o alvo muda.
@@ -150,7 +150,7 @@ Instala na tela inicial e abre como um app, sem a barra do navegador. As ferrame
 * **Motion:** GSAP 3 na transição entre formatos
 * **Estilização:** styled-components 6 + React Icons (Phosphor) + Fontsource para as fontes locais
 * **Rascunho:** IndexedDB, nativo do navegador
-* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 334 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, fila de busca da trilha, botão único de exportar, vídeos na Retrospectiva com trecho e enquadramento por item, dias, datas e animações do Calendário, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
+* **Qualidade:** ESLint 10 + typescript-eslint 8 + Vitest 5, com 343 testes de geometria, ajuste de texto, duração e ordem do vídeo, trilha de trecho, gravação no Live, arquivo MP4 e ritmo dos quadros, fila de busca da trilha, botão único de exportar, vídeos na Retrospectiva com trecho e enquadramento por item, dias, datas e animações do Calendário, detecção, até 5 alvos com tremor e clarão, câmera na mão, cortes do Pulso e desenho do Rastro, virada de data, exemplo e rascunho
 * **CI:** GitHub Actions com lint, testes e build
 * **Instalação & Deploy:** Web App Manifest + Vercel
  

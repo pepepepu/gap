@@ -10,33 +10,12 @@ import { seekVideo, type ClipPlayer } from "../../utils/clipe";
 import { keepCanvasActive, type VideoRecipe } from "../../utils/gravacao";
 import { createFrameFeed, type FrameFeed } from "../../utils/quadros";
 import { loadFonts } from "../fontes";
-import { createExampleSource, EXAMPLE_DURATION } from "./exemplo";
 import { drawTrace } from "./index";
 
 const LIVE_SCALE = 2 / 3;
 
 const getSceneText = (scene: TraceScene) =>
   `${scene.word}${getTraceCaption(scene)}0123456789`;
-
-export const createExampleRecipe = (
-  map: TraceMap,
-  scene: TraceScene,
-): VideoRecipe => ({
-  ...TRACE_SIZES[scene.format],
-  duration: EXAMPLE_DURATION,
-  getFileName: () => TRACE_FILE_NAME,
-  open: async (context) => {
-    await loadFonts(scene.font, getSceneText(scene));
-    const { source, show, dispose } = createExampleSource();
-    return {
-      drawFrame: (time) => {
-        show(time);
-        drawTrace(context, source, map, scene, time);
-      },
-      dispose,
-    };
-  },
-});
 
 export const createTraceRecipe = (
   player: ClipPlayer,

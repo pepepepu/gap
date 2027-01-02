@@ -1,9 +1,7 @@
 import React, { useState } from "react";
+import { createTraceRecipe } from "../../../render/rastro/gravacao";
 import {
-  createExampleRecipe,
-  createTraceRecipe,
-} from "../../../render/rastro/gravacao";
-import {
+  selectMedia,
   selectTraceScene,
   useRastroStore,
 } from "../../../store/useRastroStore";
@@ -13,12 +11,14 @@ const closeExport = () => useRastroStore.getState().finishProcessing("video");
 
 const createRecipe = () => {
   const state = useRastroStore.getState();
-  const { clip, map } = state;
-  if (!map) return null;
-  const scene = selectTraceScene(state);
-  return clip
-    ? createTraceRecipe(clip.player, clip, map, scene)
-    : createExampleRecipe(map, scene);
+  const media = selectMedia(state);
+  if (!media || !state.map) return null;
+  return createTraceRecipe(
+    media.player,
+    media,
+    state.map,
+    selectTraceScene(state),
+  );
 };
 
 export const ExportacaoDoRastro: React.FC = () => {

@@ -10,11 +10,12 @@ interface PlaybackOptions {
   getRange: () => { start: number; end: number };
   onFrame: (mediaTime?: number) => void;
   onBlocked: () => void;
+  isLoop?: boolean;
 }
 
 export const playRange = (
   video: HTMLVideoElement,
-  { getRange, onFrame, onBlocked }: PlaybackOptions,
+  { getRange, onFrame, onBlocked, isLoop = false }: PlaybackOptions,
 ) => {
   let animationId = 0;
   let lastDraw = 0;
@@ -71,6 +72,7 @@ export const playRange = (
     if (!document.hidden && video.paused) resume();
   };
 
+  video.loop = isLoop;
   resume();
   if (hasCallback) requestId = video.requestVideoFrameCallback(handleFrame);
   animationId = requestAnimationFrame(tick);
@@ -81,5 +83,6 @@ export const playRange = (
     if (hasCallback) video.cancelVideoFrameCallback(requestId);
     document.removeEventListener("visibilitychange", handleVisibility);
     video.pause();
+    video.loop = false;
   };
 };

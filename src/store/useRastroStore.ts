@@ -16,8 +16,11 @@ import type { ClipPlayer } from "../utils/clipe";
 
 type Processing = "analise" | "video";
 
-export interface TraceClip extends Trim {
+export interface TraceMedia extends Trim {
   player: ClipPlayer;
+}
+
+export interface TraceClip extends TraceMedia {
   duration: number;
   filmstrip: HTMLCanvasElement;
   dispose: () => void;
@@ -39,6 +42,7 @@ export interface RastroState extends TraceScene {
   viewTime: number;
   requestedTime: { time: number } | null;
   clip: TraceClip | null;
+  example: TraceMedia | null;
   map: TraceMap | null;
   mediaPalette: string[];
   processing: Processing | null;
@@ -51,6 +55,7 @@ export interface RastroState extends TraceScene {
   updateSettings: (settings: Partial<TraceSettings>) => void;
   setAnalysis: (analysis: Analysis, clip?: TraceClip) => void;
   setClip: (clip: TraceClip) => void;
+  setExample: (example: TraceMedia) => void;
   setTargetSize: (targetSize: TargetSize) => void;
   setTargets: (targets: TargetSetup[], map?: TraceMap | null) => void;
   selectTarget: (id: number | null) => void;
@@ -67,6 +72,7 @@ export const useRastroStore = create<RastroState>((set, get) => ({
   viewTime: 0,
   requestedTime: null,
   clip: null,
+  example: null,
   map: null,
   mediaColor: null,
   mediaPalette: [],
@@ -112,17 +118,27 @@ export const useRastroStore = create<RastroState>((set, get) => ({
     set((state) => ({ ...settings, ...fitPulse({ ...state, ...settings }) }));
   },
   setAnalysis: (analysis, clip) => {
-    const { clip: previous } = get();
+    const { clip: previous, example } = get();
     set({
       ...analysis,
-      ...(clip && { clip }),
+      ...(clip && { clip, example: null }),
       ...(analysis.targets.length === 0 && { selectedTarget: null }),
     });
     if (clip && previous && previous.player !== clip.player) {
       previous.dispose();
     }
+    if (clip) example?.player.dispose();
   },
   setClip: (clip) => set({ clip }),
+  setExample: (example) => {
+    const { clip, example: previous } = get();
+    if (clip) {
+      example.player.dispose();
+      return;
+    }
+    set({ example });
+    previous?.player.dispose();
+  },
   setTargetSize: (targetSize) => {
     if (get().processing === null) set({ targetSize });
   },
@@ -144,9 +160,10 @@ export const useRastroStore = create<RastroState>((set, get) => ({
     }
   },
   reset: () => {
-    const { clip } = get();
+    const { clip, example } = get();
     set({
       clip: null,
+      example: null,
       targets: [],
       selectedTarget: null,
       viewTime: 0,
@@ -159,8 +176,11 @@ export const useRastroStore = create<RastroState>((set, get) => ({
       isScrubbing: false,
     });
     clip?.dispose();
+    example?.player.dispose();
   },
 }));
+
+export const selectMedia = ({ clip, example }: RastroState) => clip ?? example;
 
 export const selectHasChanges = ({ detection, targets }: RastroState) =>
   detection === "alvo" && targets.some(({ isTracked }) => !isTracked);

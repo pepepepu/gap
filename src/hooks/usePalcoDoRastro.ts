@@ -16,24 +16,19 @@ import {
 import { drawPlainFrame, drawTrace } from "../render/rastro";
 import { toSourcePoint } from "../render/rastro/alvos";
 import { drawAnchors } from "../render/rastro/ancoras";
+import { EXAMPLE_SIZE } from "../render/rastro/exemplo";
 import {
-  createExampleSource,
-  EXAMPLE_DURATION,
-  EXAMPLE_SIZE,
-  type ExampleSource,
-} from "../render/rastro/exemplo";
-import {
+  selectMedia,
   selectTraceScene,
   useRastroStore,
-  type TraceClip,
+  type TraceMedia,
 } from "../store/useRastroStore";
-import { moveVideo } from "../utils/clipe";
+import { theme } from "../styles/theme";
+import { moveVideo, seekVideo } from "../utils/clipe";
 import { fitPreview } from "../utils/previa";
 import { playRange } from "../utils/reproducao";
 import { markTarget } from "./analiseDoRastro";
 import { useFontes } from "./useFontes";
-
-const FRAME_INTERVAL = 1000 / 30 - 4;
 
 interface Stage {
   isTarget: boolean;
@@ -41,11 +36,26 @@ interface Stage {
   selectedTarget: number | null;
   scene: TraceScene;
   map: TraceMap;
-  clip: TraceClip | null;
+  media: TraceMedia | null;
 }
 
 const NO_TARGETS: TargetSetup[] = [];
 const VIEW_TIME_STEP = 0.1;
+
+const hasPicture = (video: HTMLVideoElement) =>
+  video.videoWidth > 0 &&
+  video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+
+const fillStage = (context: CanvasRenderingContext2D) => {
+  const { width, height } = context.canvas;
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "source-over";
+  context.fillStyle = theme.colors.ink;
+  context.fillRect(0, 0, width, height);
+  context.restore();
+};
 
 const readContainer = ({ parentElement }: HTMLCanvasElement) => ({
   width: parentElement?.clientWidth ?? 0,
@@ -57,7 +67,8 @@ const prefersReducedMotion = () =>
 
 export const usePalcoDoRastro = () => {
   const scene = useRastroStore(useShallow(selectTraceScene));
-  const clip = useRastroStore((state) => state.clip);
+  const media = useRastroStore(selectMedia);
+  const isExample = useRastroStore((state) => state.clip === null);
   const map = useRastroStore((state) => state.map);
   const isBusy = useRastroStore((state) => state.processing !== null);
   const isScrubbing = useRastroStore((state) => state.isScrubbing);
@@ -73,11 +84,9 @@ export const usePalcoDoRastro = () => {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<Stage | null>(null);
-  const exampleRef = useRef<ExampleSource | null>(null);
-  const elapsedRef = useRef(0);
   const shownTimeRef = useRef(0);
   const containerRef = useRef<{ width: number; height: number } | null>(null);
-  const player = clip?.player ?? null;
+  const player = media?.player ?? null;
 
   const finishDrawing = useCallback(
     (
@@ -109,35 +118,31 @@ export const usePalcoDoRastro = () => {
       const container = (containerRef.current ??= readContainer(canvas));
       fitPreview(canvas, TRACE_SIZES[format], container);
 
-      if (stage.clip) {
-        const { video } = stage.clip.player;
-        if (!video.videoWidth || video.seeking) return;
-        const source = {
-          image: video,
-          width: video.videoWidth,
-          height: video.videoHeight,
-        };
-        if (useRastroStore.getState().isScrubbing) {
-          drawPlainFrame(context, source, format);
-          return;
-        }
-        const shownTime = Math.max(
-          stage.clip.start,
-          frameTime ?? video.currentTime,
-        );
-        shownTimeRef.current = shownTime;
-        const time = (shownTime - stage.clip.start) * 1000;
-        drawTrace(context, source, stage.map, stage.scene, time);
-        finishDrawing(context, source, stage, shownTime, time / 1000);
+      if (!stage.media) {
+        fillStage(context);
         return;
       }
-      exampleRef.current ??= createExampleSource();
-      const { source, show } = exampleRef.current;
-      show(elapsedRef.current);
-      shownTimeRef.current = elapsedRef.current / 1000;
-      drawTrace(context, source, stage.map, stage.scene, elapsedRef.current);
-      const time = elapsedRef.current / 1000;
-      finishDrawing(context, source, stage, time, time);
+      const { player, start } = stage.media;
+      const { video } = player;
+      if (video.seeking) return;
+      if (!hasPicture(video)) {
+        fillStage(context);
+        return;
+      }
+      const source = {
+        image: video,
+        width: video.videoWidth,
+        height: video.videoHeight,
+      };
+      if (useRastroStore.getState().isScrubbing) {
+        drawPlainFrame(context, source, format);
+        return;
+      }
+      const shownTime = Math.max(start, frameTime ?? video.currentTime);
+      shownTimeRef.current = shownTime;
+      const time = (shownTime - start) * 1000;
+      drawTrace(context, source, stage.map, stage.scene, time);
+      finishDrawing(context, source, stage, shownTime, time / 1000);
     },
     [finishDrawing],
   );
@@ -154,12 +159,11 @@ export const usePalcoDoRastro = () => {
   }, [draw]);
 
   useEffect(() => {
-    if (player) return;
-    return () => {
-      exampleRef.current?.dispose();
-      exampleRef.current = null;
-    };
-  }, [player]);
+    if (!player || !isExample || !prefersReducedMotion()) return;
+    const controller = new AbortController();
+    seekVideo(player.video, 0, controller.signal).catch(() => undefined);
+    return () => controller.abort();
+  }, [player, isExample]);
 
   useLayoutEffect(() => {
     stageRef.current =
@@ -167,7 +171,7 @@ export const usePalcoDoRastro = () => {
         ? {
             scene: { ...scene, font: readyFont },
             map,
-            clip,
+            media,
             selectedTarget,
             isTarget,
             targets: isTarget ? targets : NO_TARGETS,
@@ -177,7 +181,7 @@ export const usePalcoDoRastro = () => {
   }, [
     scene,
     map,
-    clip,
+    media,
     isBusy,
     isScrubbing,
     readyFont,
@@ -190,24 +194,22 @@ export const usePalcoDoRastro = () => {
 
   useEffect(
     () =>
-      useRastroStore.subscribe(({ requestedTime, clip: current }, previous) => {
+      useRastroStore.subscribe((state, previous) => {
+        const { requestedTime } = state;
         if (!requestedTime || requestedTime === previous.requestedTime) return;
-        const { time } = requestedTime;
         setIsPlaying(false);
-        if (current) {
-          moveVideo(current.player.video, current.start + time);
-          return;
-        }
-        elapsedRef.current = Math.min(EXAMPLE_DURATION - 1, time * 1000);
-        draw();
+        const current = selectMedia(state);
+        if (!current) return;
+        const { player, start } = current;
+        moveVideo(player.video, start + requestedTime.time);
       }),
-    [draw],
+    [],
   );
 
   useEffect(() => {
     if (!player || isBusy) return;
     const { video } = player;
-    const events = ["seeked", "pause"];
+    const events = ["loadeddata", "seeked", "pause"];
     const redraw = () => draw();
     events.forEach((event) => video.addEventListener(event, redraw));
     return () =>
@@ -215,32 +217,18 @@ export const usePalcoDoRastro = () => {
   }, [player, isBusy, draw]);
 
   useEffect(() => {
-    if (!isPlaying || isBusy || isScrubbing) return;
-    if (clip) {
-      const { start, length } = clip;
-      return playRange(clip.player.video, {
-        getRange: () => ({ start, end: start + length }),
-        onFrame: draw,
-        onBlocked: () => setIsPlaying(false),
-      });
-    }
-
-    let animationId = 0;
-    let lastTime = performance.now();
-    const tick = (now: number) => {
-      animationId = requestAnimationFrame(tick);
-      if (now - lastTime < FRAME_INTERVAL) return;
-      elapsedRef.current =
-        (elapsedRef.current + now - lastTime) % EXAMPLE_DURATION;
-      lastTime = now;
-      draw();
-    };
-    animationId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(animationId);
-  }, [clip, isPlaying, isBusy, isScrubbing, draw]);
+    if (!media || !isPlaying || isBusy || isScrubbing) return;
+    const { start, length, player } = media;
+    return playRange(player.video, {
+      getRange: () => ({ start, end: start + length }),
+      onFrame: draw,
+      onBlocked: () => setIsPlaying(false),
+      isLoop: isExample,
+    });
+  }, [media, isExample, isPlaying, isBusy, isScrubbing, draw]);
 
   const pickTarget = (point: { x: number; y: number }) => {
-    const video = clip?.player.video;
+    const video = player?.video;
     const source = video
       ? { width: video.videoWidth, height: video.videoHeight }
       : EXAMPLE_SIZE;
